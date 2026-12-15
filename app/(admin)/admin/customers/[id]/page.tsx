@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/admin";
+import { formatJalali } from "@/lib/jalali";
+import { formatToman, faNumber } from "@/lib/money";
+import CustomerActions from "@/components/admin/CustomerActions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "جزئیات مشتری | پنل مدیریت نان تارت" };
+
+const statusLabels: Record<string, string> = {
+  new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
+  out_for_delivery: "در مسیر ارسال", delivered: "تحویل‌شده", cancelled: "لغوشده", returned: "برگشتی"
+};
+
+export default async function CustomerDetailPage({ params }: { params: { id: string } }) {
+  await requireAdmin("staff");
+  const supabase = getSupabaseAdmin();
+  if (!supabase) notFound();
+
+  const { data: customer } = await supabase.from("customers").select("*").eq("id", params.id).maybeSingle();
+  if (!customer) notFound();
+
+  const [orders, addresses] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id, order_number, status, total, created_at")
+      .eq("customer_id", params.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("customer_addresses").select("*").eq("customer_id", params.id)
+  ]);
+
+  const stats = [
+    { label: "تعداد سفارش", value: faNumber(customer.total_orders ?? 0) },
+    { label: "مجموع خرید", value: formatToman(customer.total_spent ?? 0) },
+    { label: "میانگین سفارش", value: formatToman(customer.total_orders ? Math.round((customer.total_spent ?? 0) / customer.total_orders) : 0) },
+    { label: "عضویت از", value: formatJalali(customer.registered_at, true) }
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link href="/admin/customers" className="text-xs font-bold text-tart-red-dark">← همهٔ مشتریان</Link>
+        <h1 className="mt-1 text-2xl font-extrabold">{customer.full_name}</h1>
+        <p dir="ltr" className="mt-1 font-nums text-sm text-tart-muted">
+          {customer.phone}
+          {customer.email && ` · ${customer.email}`}
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        {stats.map((stat) => (
+          <div key={stat.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+            <b className="block font-nums text-lg font-extrabold text-tart-red">{stat.value}</b>
+            <span className="text-[11px] font-semibold text-tart-muted">{stat.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+            <h2 className="mb-3 text-base font-extrabold">سفارش‌های اخیر</h2>
+            {(orders.data ?? []).length === 0 ? (
+              <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">هنوز سفارشی ثبت نکرده است.</p>
+            ) : (
+              <ul className="divide-y divide-tart-charcoal/6 text-sm">
+                {(orders.data ?? []).map((order: any) => (
+                  <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
+                    <span className="rounded-full bg-tart-red/8 px-2.5 py-0.5 text-[10px] font-bold text-tart-red-dark">{statusLabels[order.status] ?? order.status}</span>
+                    <span className="font-nums text-xs">{formatToman(order.total, false)}</span>
+                    <span className="font-nums text-[11px] text-tart-muted">{formatJalali(order.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+            <h2 className="mb-3 text-base font-extrabold">نشانی‌های ذخیره‌شده</h2>
+            {(addresses.data ?? []).length === 0 ? (
+              <p className="text-sm text-tart-muted">نشانی ذخیره‌شده ندارد.</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {(addresses.data ?? []).map((address: any) => (
+                  <li key={address.id} className="rounded-xl bg-tart-cream p-3">
+                    <strong className="text-xs">{address.title || "نشانی"}</strong>
+                    <p className="text-xs leading-6">{address.full_address}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <CustomerActions customerId={customer.id} isBlocked={customer.is_blocked} isVip={customer.is_vip} notes={customer.notes} />
+      </div>
+    </div>
+  );
+}

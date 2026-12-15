@@ -1,82 +1,198 @@
+import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
-import { formatJalali } from "@/lib/jalali";
 import { requireAdmin } from "@/lib/auth/admin";
-import { formatToman } from "@/lib/money";
+import { tehranToday, tehranDateNDaysAgo, dayStartISO, dayEndISO, sumByDay } from "@/lib/admin/tehran";
+import { formatJalali } from "@/lib/jalali";
+import { formatToman, faNumber } from "@/lib/money";
+import SalesChart from "@/components/admin/SalesChart";
 
 export const dynamic = "force-dynamic";
-
 export const metadata = { title: "داشبورد | پنل مدیریت نان تارت" };
+
+const statusLabels: Record<string, string> = {
+  new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
+  out_for_delivery: "در مسیر ارسال", delivered: "تحویل‌شده", cancelled: "لغوشده", returned: "برگشتی"
+};
+
+function changePercent(today: number, yesterday: number): { text: string; up: boolean } | null {
+  if (yesterday === 0 && today === 0) return null;
+  if (yesterday === 0) return { text: "از صفر شروع شد", up: true };
+  const change = Math.round(((today - yesterday) / yesterday) * 100);
+  return { text: `${change >= 0 ? "▲" : "▼"} ${faNumber(Math.abs(change))}٪ نسبت به دیروز`, up: change >= 0 };
+}
 
 export default async function AdminDashboardPage() {
   const admin = await requireAdmin("accountant");
   const supabase = getSupabaseAdmin();
-  let counts = { products: 0, orders: 0, customers: 0 };
+  const configured = isSupabaseConfigured();
+
+  const today = tehranToday();
+  const yesterday = tehranDateNDaysAgo(1);
+  const todayStart = dayStartISO(today);
+  const yesterdayStart = dayStartISO(yesterday);
+  const yesterdayEnd = dayEndISO(yesterday);
+  const monthStart = dayStartISO(tehranDateNDaysAgo(29));
+
+  let kpis = { salesToday: 0, salesYesterday: 0, ordersToday: 0, ordersYesterday: 0, pending: 0, newCustomers: 0 };
+  let chartData: { label: string; value: number }[] = [];
+  let recentOrders: any[] = [];
+  let lowStock: any[] = [];
+  let dbError: string | null = null;
 
   if (supabase) {
-    const [products, orders, customers] = await Promise.all([
-      supabase.from("products").select("id", { count: "exact", head: true }),
-      supabase.from("orders").select("id", { count: "exact", head: true }),
-      supabase.from("customers").select("id", { count: "exact", head: true })
-    ]);
-    counts = {
-      products: products.count ?? 0,
-      orders: orders.count ?? 0,
-      customers: customers.count ?? 0
+    const [todayOrders, yesterdayOrders, pending, newCustomers, monthOrders, recent, stockProducts] =
+      await Promise.all([
+        supabase.from("orders").select("total, created_at").gte("created_at", todayStart).neq("status", "cancelled"),
+        supabase.from("orders").select("total, created_at").gte("created_at", yesterdayStart).lte("created_at", yesterdayEnd).neq("status", "cancelled"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["new", "confirmed", "baking", "ready"]),
+        supabase.from("customers").select("id", { count: "exact", head: true }).gte("registered_at", todayStart),
+        supabase.from("orders").select("total, created_at").gte("created_at", monthStart).neq("status", "cancelled"),
+        supabase.from("orders").select("id, order_number, customer_name, customer_phone, total, status, created_at").order("created_at", { ascending: false }).limit(10),
+        supabase.from("products").select("id, name, slug, daily_stock, daily_stock_used, is_available_today").eq("is_active", true).gt("daily_stock", 0)
+      ]);
+
+    if (todayOrders.error || monthOrders.error) dbError = todayOrders.error?.message ?? monthOrders.error?.message ?? null;
+
+    kpis = {
+      salesToday: (todayOrders.data ?? []).reduce((sum, o) => sum + o.total, 0),
+      salesYesterday: (yesterdayOrders.data ?? []).reduce((sum, o) => sum + o.total, 0),
+      ordersToday: (todayOrders.data ?? []).length,
+      ordersYesterday: (yesterdayOrders.data ?? []).length,
+      pending: pending.count ?? 0,
+      newCustomers: newCustomers.count ?? 0
     };
+
+    const days = Array.from({ length: 30 }, (_, i) => tehranDateNDaysAgo(29 - i));
+    const sums = sumByDay(monthOrders.data ?? [], days);
+    chartData = days.map((day) => {
+      const [jy, jm, jd] = day.split("-").map(Number);
+      return { label: formatJalali(`${jy}-${String(jm).padStart(2, "0")}-${String(jd).padStart(2, "0")}`).slice(5), value: sums.get(day) ?? 0 };
+    });
+
+    recentOrders = recent.data ?? [];
+    lowStock = (stockProducts.data ?? []).filter(
+      (product: any) => product.daily_stock - product.daily_stock_used <= 5
+    );
   }
 
-  const kpis = [
-    { label: "محصولات", value: counts.products },
-    { label: "سفارش‌ها", value: counts.orders },
-    { label: "مشتریان", value: counts.customers }
+  const salesChange = changePercent(kpis.salesToday, kpis.salesYesterday);
+  const ordersChange = changePercent(kpis.ordersToday, kpis.ordersYesterday);
+
+  const cards = [
+    {
+      label: "فروش امروز",
+      value: formatToman(kpis.salesToday),
+      change: salesChange,
+      sub: `دیروز: ${formatToman(kpis.salesYesterday)}`
+    },
+    {
+      label: "سفارش‌های امروز",
+      value: faNumber(kpis.ordersToday),
+      change: ordersChange,
+      sub: `دیروز: ${faNumber(kpis.ordersYesterday)}`
+    },
+    {
+      label: "سفارش‌های در انتظار",
+      value: faNumber(kpis.pending),
+      change: null,
+      sub: "جدید تا آمادهٔ تحویل"
+    },
+    {
+      label: "مشتریان جدید امروز",
+      value: faNumber(kpis.newCustomers),
+      change: null,
+      sub: `امروز ${formatJalali(new Date(), true)}`
+    }
   ];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold">داشبورد</h1>
-        <p className="mt-1 text-sm text-tart-muted">امروز {formatJalali(new Date(), true)}</p>
+        <p className="mt-1 text-sm text-tart-muted">خلاصهٔ امروز و ۳۰ روز اخیر · {admin.full_name}</p>
       </div>
 
-      {admin.must_change_password && (
-        <p className="rounded-2xl border border-tart-warning/40 bg-tart-warning/10 p-4 text-sm leading-7 text-[#7c4a03]">
-          امنیت حساب شما هنوز با رمز پیش‌فرض است؛ به‌زودی در بخش پروفایل، رمز جدید تعیین کنید. (تغییر رمز از صفحهٔ ورود هم امکان‌پذیر است)
-        </p>
-      )}
-
-      {!isSupabaseConfigured() && (
+      {!configured && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
           {missingConfigMessage()}
         </p>
       )}
+      {dbError && (
+        <p className="rounded-2xl border border-tart-red/25 bg-tart-red/5 p-4 text-sm text-tart-red-dark">خطای دیتابیس: {dbError}</p>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-            <b className="block font-nums text-3xl font-extrabold text-tart-red">{kpi.value.toLocaleString("fa-IR")}</b>
-            <span className="text-xs font-semibold text-tart-muted">{kpi.label}</span>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => (
+          <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+            <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
+            <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">{card.value}</b>
+            {card.change ? (
+              <span className={`mt-1 block text-[11px] font-bold ${card.change.up ? "text-tart-green" : "text-tart-red"}`}>
+                {card.change.text}
+              </span>
+            ) : (
+              <span className="mt-1 block text-[11px] text-tart-muted">{card.sub}</span>
+            )}
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <h2 className="text-lg font-extrabold">سشن و امنیت</h2>
-        <ul className="mt-3 space-y-2 text-sm leading-8 text-[#3a3a3a]">
-          <li>نقش شما: <strong>{admin.role === "super_admin" ? "مدیر ارشد" : admin.role === "admin" ? "مدیر" : admin.role === "staff" ? "کارمند" : "حسابدار"}</strong> — دسترسی‌ها سمت سرور اعمال می‌شود.</li>
-          <li>سشن شما ۲ ساعته است و با فعالیت تمدید می‌شود؛ خروج از دکمهٔ بالای صفحه.</li>
-          <li>هر اقدام شما در تاریخچهٔ Audit Log ثبت می‌شود.</li>
-          <li>مبلغ نمونه برای قالب گزارش: {formatToman(125000)}</li>
-        </ul>
-      </div>
+      <SalesChart data={chartData} />
 
-      <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <h2 className="text-lg font-extrabold">فاز بعدی پنل</h2>
-        <p className="mt-2 text-sm leading-8 text-[#3a3a3a]">
-          احراز هویت فعال است: ورود مدیر با ایمیل و رمز، قفل بعد از تلاش‌های ناموفق، اجبار تغییر رمز
-          اولین ورود و ثبت همهٔ اقدامات. مدیریت کامل محصولات، سفارش‌ها، مشتریان و گزارش‌ها در فازهای
-          بعدی نقشهٔ راه فعال می‌شود.
-        </p>
+      <div className="grid gap-6 lg:grid-cols-7">
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:col-span-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-extrabold">سفارش‌های اخیر</h2>
+            <Link href="/admin/orders" className="text-xs font-bold text-tart-red-dark">همه ←</Link>
+          </div>
+          {recentOrders.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">سفارشی ثبت نشده است.</p>
+          ) : (
+            <ul className="divide-y divide-tart-charcoal/6 text-sm">
+              {recentOrders.map((order) => (
+                <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">
+                    {order.order_number}
+                  </Link>
+                  <span className="text-xs">{order.customer_name}</span>
+                  <span dir="ltr" className="font-nums text-xs text-tart-muted">{order.customer_phone}</span>
+                  <span className="rounded-full bg-tart-red/8 px-2.5 py-0.5 text-[10px] font-bold text-tart-red-dark">
+                    {statusLabels[order.status] ?? order.status}
+                  </span>
+                  <span className="font-nums text-xs">{formatToman(order.total)}</span>
+                  <span className="font-nums text-[10px] text-tart-muted">{formatJalali(order.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:col-span-3">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-extrabold">هشدار موجودی کم</h2>
+            <Link href="/admin/products" className="text-xs font-bold text-tart-red-dark">محصولات ←</Link>
+          </div>
+          {lowStock.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">
+              موجودی همهٔ محصولات کافی است (سقف روزانه یا نامحدود).
+            </p>
+          ) : (
+            <ul className="space-y-2.5 text-sm">
+              {lowStock.map((product: any) => {
+                const remaining = product.daily_stock - product.daily_stock_used;
+                return (
+                  <li key={product.id} className="flex items-center justify-between gap-2 rounded-xl bg-tart-cream px-3 py-2.5">
+                    <Link href={`/admin/products/${product.id}`} className="text-xs font-bold">{product.name}</Link>
+                    <span className={`font-nums text-xs font-bold ${remaining <= 2 ? "text-tart-red" : "text-tart-brown"}`}>
+                      {remaining > 0 ? `${faNumber(remaining)} باقی‌مانده از ${faNumber(product.daily_stock)}` : "ناموجود امروز"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

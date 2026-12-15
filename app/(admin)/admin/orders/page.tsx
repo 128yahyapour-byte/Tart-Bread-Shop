@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
+import { requireAdmin } from "@/lib/auth/admin";
+import { formatJalali } from "@/lib/jalali";
+import { formatToman, faNumber } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
+
+const PAGE_SIZE = 15;
+
+const statusLabels: Record<string, string> = {
+  new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
+  out_for_delivery: "در مسیر ارسال", delivered: "تحویل‌شده", cancelled: "لغوشده", returned: "برگشتی"
+};
+const paymentLabels: Record<string, string> = {
+  pending: "در انتظار", paid: "پرداخت‌شده", failed: "ناموفق", refunded: "برگشت‌خورده", partially_refunded: "برگشت جزئی"
+};
+
+export default async function AdminOrdersPage({
+  searchParams
+}: {
+  searchParams: { q?: string; status?: string; payment?: string; page?: string };
+}) {
+  await requireAdmin("accountant");
+  const supabase = getSupabaseAdmin();
+  const q = (searchParams.q ?? "").trim();
+  const status = searchParams.status ?? "";
+  const payment = searchParams.payment ?? "";
+  const page = Math.max(1, Number(searchParams.page) || 1);
+
+  let count = 0;
+  let orders: any[] = [];
+  if (supabase) {
+    let query = supabase
+      .from("orders")
+      .select("id, order_number, customer_name, customer_phone, delivery_method, status, payment_status, total, created_at", { count: "exact" });
+    if (q) query = query.or(`order_number.ilike.%${q}%,customer_phone.ilike.%${q}%,customer_name.ilike.%${q}%`);
+    if (status) query = query.eq("status", status);
+    if (payment) query = query.eq("payment_status", payment);
+    const from = (page - 1) * PAGE_SIZE;
+    const { data, error, count: exact } = await query
+      .order("created_at", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+    if (!error) {
+      orders = data ?? [];
+      count = exact ?? 0;
+    }
+  }
+
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const buildUrl = (over: Record<string, string>) => {
+    const params = new URLSearchParams({ q, status, payment, page: String(page), ...over });
+    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
+    return `/admin/orders?${params.toString()}`;
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-extrabold">سفارش‌ها</h1>
+        <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
+      </div>
+
+      {!isSupabaseConfigured() && (
+        <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
+      )}
+
+      <form className="flex flex-wrap items-center gap-2 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="شمارهٔ سفارش، نام یا تلفن…"
+          className="min-w-56 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
+        />
+        <select name="status" defaultValue={status} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+          <option value="">همهٔ وضعیت‌ها</option>
+          {Object.entries(statusLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <select name="payment" defaultValue={payment} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+          <option value="">همهٔ پرداخت‌ها</option>
+          {Object.entries(paymentLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
+      </form>
+
+      <div className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead>
+            <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
+              <th className="p-3 text-right font-bold">شماره</th>
+              <th className="p-3 text-right font-bold">مشتری</th>
+              <th className="p-3 text-right font-bold">تحویل</th>
+              <th className="p-3 text-right font-bold">وضعیت</th>
+              <th className="p-3 text-right font-bold">پرداخت</th>
+              <th className="p-3 text-right font-bold">مبلغ</th>
+              <th className="p-3 text-right font-bold">تاریخ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
+                <td className="p-3">
+                  <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
+                </td>
+                <td className="p-3 text-xs">
+                  {order.customer_name}
+                  <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{order.customer_phone}</span>
+                </td>
+                <td className="p-3 text-xs">{order.delivery_method === "pickup" ? "حضوری" : "پیک"}</td>
+                <td className="p-3">
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                    order.status === "cancelled" ? "bg-tart-red/10 text-tart-red-dark"
+                    : order.status === "delivered" ? "bg-tart-green/10 text-tart-green"
+                    : "bg-tart-gold/15 text-tart-brown"
+                  }`}>
+                    {statusLabels[order.status] ?? order.status}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${order.payment_status === "paid" ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted"}`}>
+                    {paymentLabels[order.payment_status] ?? order.payment_status}
+                  </span>
+                </td>
+                <td className="p-3 font-nums text-xs">{formatToman(order.total, false)}</td>
+                <td className="p-3 font-nums text-[11px] text-tart-muted">{formatJalali(order.created_at)}</td>
+              </tr>
+            ))}
+            {orders.length === 0 && (
+              <tr><td colSpan={7} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-2 text-xs font-bold">
+          {page > 1 && <Link href={buildUrl({ page: String(page - 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">قبلی</Link>}
+          <span className="text-tart-muted">صفحهٔ {faNumber(page)} از {faNumber(pages)}</span>
+          {page < pages && <Link href={buildUrl({ page: String(page + 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">بعدی</Link>}
+        </div>
+      )}
+    </div>
+  );
+}

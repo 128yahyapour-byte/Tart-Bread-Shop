@@ -42,3 +42,20 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* چاپ فاکتور سفارش: فقط ناحیهٔ فاکتور چاپ می‌شود */
+@media print {
+  body {
+    background: #fff;
+  }
+  header,
+  aside,
+  [data-print-hide],
+  .skip-link {
+    display: none !important;
+  }
+  [data-print-area] {
+    display: block !important;
+    width: 100%;
+  }
+}
