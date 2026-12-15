@@ -1,0 +1,22 @@
+import Link from "next/link";
+import LoginForm from "@/components/auth/LoginForm";
+
+export const metadata = { title: "ورود | نان تارت کاشمر" };
+
+export default function LoginPage() {
+  return (
+    <div className="mx-auto grid min-h-[70vh] max-w-6xl place-items-center px-5 py-12">
+      <div className="w-full max-w-md text-center">
+        <p className="text-xs font-bold text-tart-red-dark">حساب کاربری نان تارت</p>
+        <h1 className="mb-7 mt-1 text-3xl font-extrabold">به تارت خوش آمدید.</h1>
+        <LoginForm />
+        <p className="mt-6 text-xs leading-6 text-tart-muted">
+          با ورود، تاریخچهٔ سفارش‌ها، نشانی‌های ذخیره‌شده و تخفیف‌های اختصاصی در دسترس شماست.
+        </p>
+        <p className="mt-3 text-xs">
+          <Link href="/" className="font-bold text-tart-red-dark">بازگشت به صفحهٔ اصلی</Link>
+        </p>
+      </div>
+    </div>
+  );
+}

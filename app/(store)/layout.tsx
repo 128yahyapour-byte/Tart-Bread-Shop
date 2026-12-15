@@ -45,6 +45,9 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             >
               ۰۵۱-۵۵۲۵۳۵۱۰
             </a>
+            <Link href="/account" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
+              حساب من
+            </Link>
             <Link href="/cart" className="rounded-full bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
               سبد خرید
             </Link>

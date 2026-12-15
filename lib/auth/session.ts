@@ -1,0 +1,190 @@
+import { createHash, randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export const CUSTOMER_COOKIE = "tart_customer_session";
+export const ADMIN_COOKIE = "tart_admin_session";
+
+/** سشن مشتری: ۳۰ روز · سشن مدیر: ۲ ساعت با تمدید لغزان */
+const CUSTOMER_TTL_SECONDS = 30 * 24 * 60 * 60;
+const ADMIN_TTL_SECONDS = 2 * 60 * 60;
+
+export interface CustomerRecord {
+  id: string;
+  phone: string;
+  full_name: string;
+  email: string | null;
+  is_vip: boolean;
+  is_blocked: boolean;
+  phone_verified: boolean;
+  has_password: boolean;
+}
+
+export interface AdminRecord {
+  id: string;
+  email: string;
+  full_name: string;
+  role: "super_admin" | "admin" | "staff" | "accountant";
+  must_change_password: boolean;
+}
+
+const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
+
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict" as const,
+    path: "/",
+    maxAge
+  };
+}
+
+/** ساخت سشن در جدول sessions و بازگرداندن توکن خام (فقط داخل کوکی می‌رود) */
+export async function createSession(
+  supabase: SupabaseClient,
+  userType: "customer" | "admin",
+  userId: string,
+  meta: { ip?: string | null; userAgent?: string | null } = {}
+): Promise<string> {
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(
+    Date.now() + (userType === "admin" ? ADMIN_TTL_SECONDS : CUSTOMER_TTL_SECONDS) * 1000
+  ).toISOString();
+  const { error } = await supabase.from("sessions").insert({
+    user_type: userType,
+    user_id: userId,
+    token_hash: sha256(token),
+    ip_address: meta.ip ?? null,
+    user_agent: meta.userAgent ?? null,
+    expires_at: expiresAt
+  });
+  if (error) throw new Error("ساخت نشست ناموفق بود؛ دوباره تلاش کنید.");
+  return token;
+}
+
+export async function setSessionCookie(name: string, token: string, userType: "customer" | "admin") {
+  const store = cookies();
+  store.set(name, token, cookieOptions(userType === "admin" ? ADMIN_TTL_SECONDS : CUSTOMER_TTL_SECONDS));
+}
+
+export async function clearSessionCookie(name: string) {
+  const store = cookies();
+  store.set(name, "", { ...cookieOptions(0), maxAge: 0 });
+}
+
+async function readSession(
+  supabase: SupabaseClient,
+  userType: "customer" | "admin",
+  token: string
+) {
+  const { data, error } = await supabase
+    .from("sessions")
+    .select("id, user_id, expires_at, revoked_at")
+    .eq("token_hash", sha256(token))
+    .eq("user_type", userType)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (error || !data) return null;
+  if (new Date(data.expires_at).getTime() < Date.now()) return null;
+  return data;
+}
+
+/** سشن مشتری جاری یا null */
+export async function getCustomerSession(): Promise<{ session: { id: string }; customer: CustomerRecord } | null> {
+  const supabase = getSupabaseAdmin();
+  const token = cookies().get(CUSTOMER_COOKIE)?.value;
+  if (!supabase || !token) return null;
+  const session = await readSession(supabase, "customer", token);
+  if (!session) return null;
+  const { data: customer, error } = await supabase
+    .from("customers")
+    .select("id, phone, full_name, email, is_vip, is_blocked, phone_verified, password_hash")
+    .eq("id", session.user_id)
+    .maybeSingle();
+  if (error || !customer || customer.is_blocked) return null;
+  return {
+    session: { id: session.id },
+    customer: {
+      id: customer.id,
+      phone: customer.phone,
+      full_name: customer.full_name,
+      email: customer.email,
+      is_vip: customer.is_vip,
+      is_blocked: customer.is_blocked,
+      phone_verified: customer.phone_verified,
+      has_password: Boolean(customer.password_hash)
+    }
+  };
+}
+
+/**
+ * سشن مدیر جاری یا null. با allowRefresh=true (فقط در Route Handlerها) انقضا
+ * به‌صورت لغزان تمدید می‌شود؛ در صفحه‌ها فقط خوانده می‌شود.
+ */
+export async function getAdminSession(allowRefresh = false): Promise<{ sessionId: string; admin: AdminRecord } | null> {
+  const supabase = getSupabaseAdmin();
+  const token = cookies().get(ADMIN_COOKIE)?.value;
+  if (!supabase || !token) return null;
+  const session = await readSession(supabase, "admin", token);
+  if (!session) return null;
+
+  if (allowRefresh) {
+    const remaining = new Date(session.expires_at).getTime() - Date.now();
+    if (remaining < (ADMIN_TTL_SECONDS * 1000) / 2) {
+      const nextExpiry = new Date(Date.now() + ADMIN_TTL_SECONDS * 1000).toISOString();
+      await supabase.from("sessions").update({ expires_at: nextExpiry }).eq("id", session.id);
+      try {
+        cookies().set(ADMIN_COOKIE, token, cookieOptions(ADMIN_TTL_SECONDS));
+      } catch {
+        /* در Server Component مقدور نیست؛ کوکی فعلی معتبر می‌ماند */
+      }
+    }
+  }
+
+  const { data: admin, error } = await supabase
+    .from("admin_users")
+    .select("id, email, full_name, role, must_change_password, is_active")
+    .eq("id", session.user_id)
+    .maybeSingle();
+  if (error || !admin || !admin.is_active) return null;
+  return {
+    sessionId: session.id,
+    admin: {
+      id: admin.id,
+      email: admin.email,
+      full_name: admin.full_name,
+      role: admin.role,
+      must_change_password: admin.must_change_password
+    }
+  };
+}
+
+/** باطل‌کردن یک سشن با توکن کوکی (برای خروج) */
+export async function revokeSession(userType: "customer" | "admin", token: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !token) return;
+  await supabase
+    .from("sessions")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("token_hash", sha256(token))
+    .eq("user_type", userType);
+}
+
+/** باطل‌کردن همهٔ سشن‌های یک کاربر (مثلاً بعد از تغییر رمز) */
+export async function revokeAllSessions(
+  supabase: SupabaseClient,
+  userType: "customer" | "admin",
+  userId: string,
+  exceptSessionId?: string
+): Promise<void> {
+  let query = supabase
+    .from("sessions")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("user_type", userType)
+    .eq("user_id", userId)
+    .is("revoked_at", null);
+  if (exceptSessionId) query = query.neq("id", exceptSessionId);
+  await query;
+}

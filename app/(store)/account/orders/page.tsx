@@ -1,0 +1,55 @@
+import { getCustomerSession } from "@/lib/auth/session";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { formatJalali } from "@/lib/jalali";
+import { formatToman } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "سفارش‌های من | نان تارت کاشمر" };
+
+const statusLabels: Record<string, string> = {
+  new: "جدید",
+  confirmed: "تأییدشده",
+  baking: "در حال پخت",
+  ready: "آمادهٔ تحویل",
+  out_for_delivery: "در مسیر ارسال",
+  delivered: "تحویل‌شده",
+  cancelled: "لغوشده",
+  returned: "برگشتی"
+};
+
+export default async function OrdersPage() {
+  const session = await getCustomerSession();
+  const supabase = getSupabaseAdmin();
+  const { data: orders } = supabase
+    ? await supabase
+        .from("orders")
+        .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
+        .eq("customer_id", session!.customer.id)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+
+  return (
+    <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+      <h2 className="text-lg font-extrabold">تاریخچهٔ سفارش‌ها</h2>
+      {(orders ?? []).length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-tart-charcoal/15 p-6 text-center text-sm text-tart-muted">
+          هنوز سفارشی ثبت نشده است. سفارش آنلاین در فاز بعدی فعال می‌شود؛ تا آن زمان با ۰۵۱-۵۵۲۵۳۵۱۰ سفارش بدهید.
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-tart-charcoal/6">
+          {(orders ?? []).map((order: any) => (
+            <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
+              <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
+                {statusLabels[order.status] ?? order.status}
+              </span>
+              <span>{order.delivery_method === "pickup" ? "تحویل حضوری" : "ارسال با پیک"}</span>
+              <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
+              <strong className="font-nums">{formatToman(order.total)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
