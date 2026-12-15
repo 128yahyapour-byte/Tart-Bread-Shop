@@ -1,4 +1,5 @@
 import { getCustomerSession } from "@/lib/auth/session";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import ProfileForm from "@/components/auth/ProfileForm";
 
 export const dynamic = "force-dynamic";

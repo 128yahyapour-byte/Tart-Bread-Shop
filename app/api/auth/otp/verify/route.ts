@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyOtp } from "@/lib/auth/otp";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSession, setSessionCookie, CUSTOMER_COOKIE } from "@/lib/auth/session";
 import { requestMeta } from "@/lib/auth/request";
 import { zodFirstError, phoneSchema, otpSchema } from "@/lib/validation";
