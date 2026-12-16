@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "@/lib/db-client";
 
 export interface DiscountCheckInput {
   code: string;
@@ -23,7 +23,7 @@ export interface DiscountCheckResult {
  */
 export async function validateDiscount(
   input: DiscountCheckInput,
-  client?: SupabaseClient | null
+  client?: DbClient | null
 ): Promise<DiscountCheckResult> {
   const supabase = client ?? getSupabaseAdmin();
   if (!supabase) return { ok: false, message: "پایگاه‌داده متصل نیست.", discount: 0 };

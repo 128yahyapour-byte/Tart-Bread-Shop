@@ -26,17 +26,16 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const { data: order } = await supabase.from("orders").select("*").eq("id", params.id).maybeSingle();
   if (!order) notFound();
 
-  const [items, history, receiptResult] = await Promise.all([
+  const [items, history] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", params.id).order("created_at"),
     supabase
       .from("order_status_history")
       .select("id, from_status, to_status, note, created_at, admin_users(full_name)")
       .eq("order_id", params.id)
-      .order("created_at"),
-    order.receipt_path
-      ? supabase.storage.from("payment-receipts").createSignedUrl(order.receipt_path, 600)
-      : Promise.resolve({ data: null, error: null })
+      .order("created_at")
   ]);
+  // رسید از دیسک سرور و از مسیر احراز هویت‌شده سرو می‌شود (نه باکت عمومی).
+  const receiptUrl = order.receipt_path ? `/api/receipts/${order.receipt_path}` : null;
 
   return (
     <div className="space-y-5">
@@ -153,7 +152,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             canRefund={order.payment_status === "paid" && order.payment_method === "online" && order.payment_gateway === "zarinpal" && Boolean(order.payment_authority)}
             receiptStatus={order.receipt_status}
             receiptReviewNote={order.receipt_review_note}
-            receiptUrl={receiptResult.data?.signedUrl ?? null}
+            receiptUrl={receiptUrl}
             adminNotes={order.admin_notes}
           />
         </div>

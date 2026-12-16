@@ -1,19 +1,14 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { env } from "@/lib/env";
-
-let cached: SupabaseClient | null = null;
+import { getDb, type DbClient } from "@/lib/db-client";
 
 /**
- * کلاینت سمت سرور با نقش سرویس — فقط در API Routes و Server Components.
- * همهٔ نوشتن‌ها (سفارش، احراز هویت، پنل) از این مسیر می‌گذرد و RLS را دور می‌زند؛
- * دسترسی نقش‌ها در کد سرور اعمال می‌شود (مدل احراز هویت سفارشی با سشن خودمان).
+ * این فایل دیگر هیچ ارتباطی با Supabase ندارد و فقط برای اینکه ایمپورت‌های
+ * موجود (‎@/lib/supabase/server‎) دست‌نخورده بمانند نگه داشته شده است.
+ * عملیات واقعی روی Postgres سرور شخصی با lib/db.ts انجام می‌شود.
+ *
+ * @deprecated از getDb در «@/lib/db-client» استفاده کنید.
  */
-export function getSupabaseAdmin(): SupabaseClient | null {
-  if (!env.supabaseUrl || !env.supabaseServiceKey) return null;
-  if (!cached) {
-    cached = createClient(env.supabaseUrl, env.supabaseServiceKey, {
-      auth: { autoRefreshToken: false, persistSession: false }
-    });
-  }
-  return cached;
+export function getSupabaseAdmin(): DbClient | null {
+  return getDb();
 }
+
+export type SupabaseClient = DbClient;

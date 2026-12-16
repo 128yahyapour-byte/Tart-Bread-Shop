@@ -9,7 +9,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.zarinpal.com https://api.kavenegar.com https://api.resend.com",
+  "connect-src 'self' https://api.zarinpal.com https://api.kavenegar.com https://api.resend.com",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests"
 ].join("; ");
@@ -34,9 +34,8 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "*.supabase.co" }
-    ]
+    // همهٔ تصاویر از خود اپ سرو می‌شوند؛ دامنهٔ بیرونی لازم نیست.
+    remotePatterns: []
   },
   async headers() {
     return [

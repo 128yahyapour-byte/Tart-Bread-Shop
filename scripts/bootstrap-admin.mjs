@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import postgres from "postgres";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -32,21 +32,23 @@ async function main() {
   const envFile = process.env.TART_BREAD_ENV_FILE || ".env.local";
   loadEnvFile(envFile);
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey || supabaseUrl.includes("YOUR-PROJECT") || serviceRoleKey.includes("…")) {
-    throw new Error(`متغیرهای معتبر Supabase در ${envFile} پیدا نشدند.`);
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error(`متغیر DATABASE_URL در ${envFile} پیدا نشد؛ رشتهٔ اتصال Postgres سرور را بگذارید.`);
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
-  const { data: existingAdmins, error: lookupError } = await supabase
-    .from("admin_users")
-    .select("id")
-    .limit(1);
-  if (lookupError) throw new Error(`بررسی مدیران موجود ناموفق بود: ${lookupError.message}`);
-  if (existingAdmins?.length) throw new Error("حداقل یک حساب مدیر وجود دارد؛ این اسکریپت فقط برای راه‌اندازی نخستین حساب است.");
+  const sql = postgres(databaseUrl, { max: 1, prepare: false });
+  let existingAdmins;
+  try {
+    existingAdmins = await sql`select id from admin_users limit 1`;
+  } catch (error) {
+    await sql.end();
+    throw new Error(`بررسی مدیران موجود ناموفق بود: ${error instanceof Error ? error.message : "خطای پایگاه‌داده"}`);
+  }
+  if (existingAdmins.length) {
+    await sql.end();
+    throw new Error("حداقل یک حساب مدیر وجود دارد؛ این اسکریپت فقط برای راه‌اندازی نخستین حساب است.");
+  }
 
   const prompt = createInterface({ input: stdin, output: stdout });
   let email;
@@ -63,15 +65,14 @@ async function main() {
 
   const password = randomBytes(24).toString("base64url");
   const passwordHash = await bcrypt.hash(password, 12);
-  const { error: insertError } = await supabase.from("admin_users").insert({
-    email,
-    password_hash: passwordHash,
-    full_name: fullName,
-    role: "super_admin",
-    is_active: true,
-    must_change_password: true
-  });
-  if (insertError) throw new Error(`ساخت حساب مدیر ناموفق بود: ${insertError.message}`);
+  try {
+    await sql`insert into admin_users (email, password_hash, full_name, role, is_active, must_change_password)
+      values (${email}, ${passwordHash}, ${fullName}, 'super_admin', true, true)`;
+  } catch (error) {
+    throw new Error(`ساخت حساب مدیر ناموفق بود: ${error instanceof Error ? error.message : "خطای پایگاه‌داده"}`);
+  } finally {
+    await sql.end();
+  }
 
   console.log("\nحساب مدیر ارشد ساخته شد. رمز موقت را اکنون در محل امن نگه دارید؛ دوباره نمایش داده نمی‌شود:");
   console.log(password);

@@ -4,6 +4,7 @@ import { canAccessOrder } from "@/lib/order-access";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { hasValidFileSignature } from "@/lib/file-validation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { saveFile, removeFile } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +45,10 @@ export async function POST(request: Request, { params }: { params: { orderNumber
   if (!(await hasValidFileSignature(file))) return NextResponse.json({ ok: false, message: "محتوای فایل با نوع رسید اعلام‌شده سازگار نیست." }, { status: 400 });
 
   const path = `${order.id}/${randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(path, file, {
-    contentType: file.type,
-    cacheControl: "0",
-    upsert: false
-  });
-  if (uploadError) {
-    return NextResponse.json({ ok: false, message: "بارگذاری رسید انجام نشد؛ migration ذخیره‌سازی رسید را بررسی کنید." }, { status: 503 });
+  try {
+    await saveFile("payment-receipts", path, Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return NextResponse.json({ ok: false, message: "بارگذاری رسید انجام نشد؛ دسترسی نوشتن دیسک را بررسی کنید." }, { status: 503 });
   }
 
   let receiptUpdate = supabase
@@ -66,9 +64,9 @@ export async function POST(request: Request, { params }: { params: { orderNumber
     : receiptUpdate.eq("receipt_status", order.receipt_status);
   const { error: updateError, data: updated } = await receiptUpdate.select("id").maybeSingle();
   if (updateError || !updated) {
-    await supabase.storage.from("payment-receipts").remove([path]);
+    await removeFile("payment-receipts", path);
     return NextResponse.json({ ok: false, message: "ثبت رسید انجام نشد؛ وضعیت سفارش یا رسید هم‌زمان تغییر کرده است." }, { status: updateError ? 503 : 409 });
   }
-  if (order.receipt_path) await supabase.storage.from("payment-receipts").remove([order.receipt_path]);
+  if (order.receipt_path) await removeFile("payment-receipts", order.receipt_path);
   return NextResponse.json({ ok: true, message: "رسید بارگذاری شد و پس از بررسی مدیر اعلام نتیجه می‌شود." });
 }

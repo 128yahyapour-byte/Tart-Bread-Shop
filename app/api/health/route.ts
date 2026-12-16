@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { getDb } from "@/lib/db-client";
+import { isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** بررسی سلامت: وضعیت اتصال پایگاه‌داده برای پیش‌نمایش و مانیتورینگ */
+/** بررسی سلامت: وضعیت اتصال پایگاه‌داده برای مانیتورینگ */
 export async function GET() {
-  const supabase = getSupabaseAdmin();
+  const db = getDb();
   let database: "ok" | "not-configured" | "error" = "not-configured";
-  if (supabase) {
-    const { error } = await supabase.from("settings").select("key").limit(1);
+  if (db) {
+    const { error } = await db.from("settings").select("key").limit(1);
     database = error ? "error" : "ok";
   }
   return NextResponse.json({
     ok: true,
     database,
-    supabaseConfigured: isSupabaseConfigured(),
+    databaseConfigured: isDatabaseConfigured(),
     time: new Date().toISOString()
   });
 }

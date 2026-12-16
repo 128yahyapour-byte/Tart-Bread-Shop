@@ -1,11 +1,11 @@
 /**
  * متغیرهای محیطی — هرگز کلید در کد نمی‌آید. اگر پیکربندی نباشد، برنامه با
  * پیام فارسیِ روشن کار می‌کند و crash نمی‌کند (برای پیش‌نمایش و تست محلی).
+ *
+ * پایگاه‌دادهٔ خودمان روی سرور شخصی است؛ تنها متغیر اجباری DATABASE_URL است.
  */
 export const env = {
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
-  supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  databaseUrl: process.env.DATABASE_URL ?? "",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir",
   zarinpalMerchantId: process.env.ZARINPAL_MERCHANT_ID ?? "",
   kavenegarApiKey: process.env.KAVENEGAR_API_KEY ?? "",
@@ -14,9 +14,9 @@ export const env = {
 };
 
 export function isSupabaseConfigured(): boolean {
-  return Boolean(env.supabaseUrl && env.supabaseAnonKey);
+  return Boolean(env.databaseUrl);
 }
 
 export function missingConfigMessage(): string {
-  return "پایگاه‌داده متصل نیست. متغیرهای SUPABASE را در محیط سرور تنظیم کنید تا داده‌های واقعی نمایش داده شود؛ در این حالت، محتوای پایه از فایل‌های داخلی خوانده می‌شود.";
+  return "پایگاه‌داده متصل نیست. متغیر DATABASE_URL را در محیط سرور تنظیم کنید تا داده‌های واقعی نمایش داده شود؛ در این حالت، محتوای پایه از فایل‌های داخلی خوانده می‌شود.";
 }

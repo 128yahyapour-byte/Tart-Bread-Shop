@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "@/lib/db-client";
 import { formatJalali, isJalaliLeap, toGregorian, toJalali } from "@/lib/jalali";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -72,7 +72,7 @@ function chunks<T>(values: T[], size: number): T[][] {
   return result;
 }
 
-async function fetchOrders(supabase: SupabaseClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
+async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
     ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
@@ -86,7 +86,7 @@ async function fetchOrders(supabase: SupabaseClient, from: number, to: number, f
   return (data ?? []) as ReportOrder[];
 }
 
-async function fetchItems(supabase: SupabaseClient, orderIds: string[]): Promise<ReportItem[]> {
+async function fetchItems(supabase: DbClient, orderIds: string[]): Promise<ReportItem[]> {
   const groups = chunks(orderIds, 100);
   const results: ReportItem[] = [];
   for (let offset = 0; offset < groups.length; offset += 5) {
@@ -113,7 +113,7 @@ async function fetchItems(supabase: SupabaseClient, orderIds: string[]): Promise
   return results;
 }
 
-async function fetchCategoryNames(supabase: SupabaseClient, items: ReportItem[]): Promise<Map<string, string>> {
+async function fetchCategoryNames(supabase: DbClient, items: ReportItem[]): Promise<Map<string, string>> {
   const productIds = [...new Set(items.map((item) => item.product_id).filter((id): id is string => Boolean(id)))];
   const productGroups = chunks(productIds, 500);
   const productRows: { id: string; category_id: string | null }[] = [];
@@ -145,7 +145,7 @@ function percentChange(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 100);
 }
 
-export async function buildOrderReport(supabase: SupabaseClient, fromValue: string, toValue: string) {
+export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
   if (!fromDate || !toDate) throw new Error("تاریخ را به‌شکل سال/ماه/روز جلالی وارد کنید؛ مانند ۱۴۰۴/۰۱/۰۱.");

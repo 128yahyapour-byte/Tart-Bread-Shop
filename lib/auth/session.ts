@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "@/lib/db-client";
 
 export const CUSTOMER_COOKIE = "tart_customer_session";
 export const ADMIN_COOKIE = "tart_admin_session";
@@ -43,7 +43,7 @@ function cookieOptions(maxAge: number) {
 
 /** ساخت سشن در جدول sessions و بازگرداندن توکن خام (فقط داخل کوکی می‌رود) */
 export async function createSession(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   userType: "customer" | "admin",
   userId: string,
   meta: { ip?: string | null; userAgent?: string | null } = {}
@@ -75,7 +75,7 @@ export async function clearSessionCookie(name: string) {
 }
 
 async function readSession(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   userType: "customer" | "admin",
   token: string
 ) {
@@ -174,7 +174,7 @@ export async function revokeSession(userType: "customer" | "admin", token: strin
 
 /** باطل‌کردن همهٔ سشن‌های یک کاربر (مثلاً بعد از تغییر رمز) */
 export async function revokeAllSessions(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   userType: "customer" | "admin",
   userId: string,
   exceptSessionId?: string

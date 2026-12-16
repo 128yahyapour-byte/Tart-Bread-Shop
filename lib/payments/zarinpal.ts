@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "@/lib/db-client";
 import { env } from "@/lib/env";
 
 const REQUESTING_PREFIX = "__zarinpal_requesting__:";
@@ -26,7 +26,7 @@ function gatewayError(result: ZarinpalResponse | null): string {
 }
 
 export async function initiateZarinpalPayment(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   order: {
     id: string;
     order_number: string;
