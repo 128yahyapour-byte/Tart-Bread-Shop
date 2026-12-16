@@ -1,0 +1,42 @@
+import { getCustomerSession } from "@/lib/auth/session";
+import CheckoutFlow from "@/components/cart/CheckoutFlow";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
+import { getCardPaymentDetails } from "@/lib/payment-details";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "تسویه سفارش | نان تارت کاشمر", robots: { index: false } };
+
+export default async function CheckoutPage() {
+  const session = await getCustomerSession();
+  const supabase = getSupabaseAdmin();
+  const [{ data: zones }, { data: paymentSetting }] = supabase
+    ? await Promise.all([
+        supabase.from("delivery_zones").select("id, name, base_cost, free_delivery_threshold, cash_on_delivery_enabled").eq("is_active", true).order("sort_order"),
+        supabase.from("settings").select("value").eq("key", "payment").maybeSingle()
+      ])
+    : [{ data: [] }, { data: null }];
+  const cardPaymentDetails = getCardPaymentDetails(paymentSetting?.value);
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-10">
+      <p className="text-xs font-bold text-tart-red-dark">گام آخر</p>
+      <h1 className="mb-7 mt-1 text-3xl font-extrabold">تسویه سفارش</h1>
+      <CheckoutFlow
+        session={
+          session
+            ? { name: session.customer.full_name, phone: session.customer.phone, email: session.customer.email }
+            : null
+        }
+        zones={(zones ?? []).map((zone) => ({
+          id: zone.id,
+          name: zone.name,
+          baseCost: Number(zone.base_cost ?? 0),
+          freeDeliveryThreshold: zone.free_delivery_threshold === null ? null : Number(zone.free_delivery_threshold),
+          cashOnDeliveryEnabled: Boolean(zone.cash_on_delivery_enabled)
+        }))}
+        onlinePaymentAvailable={Boolean(env.zarinpalMerchantId)}
+        cardPaymentDetails={cardPaymentDetails}
+      />
+    </div>
+  );
+}

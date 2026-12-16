@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { normalizePhone, isValidPhone, createOtp } from "@/lib/auth/otp";
 import { sendSms, allowDevOtp } from "@/lib/auth/sms";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, phoneSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /** گام ۱ بازیابی رمز: ارسال کد بازیابی به شمارهٔ ثبت‌شده */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "password-reset", 6, 60 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد درخواست بازیابی زیاد است؛ یک ساعت دیگر دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const parsed = phoneSchema.safeParse(body?.phone);
   if (!parsed.success) {

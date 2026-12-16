@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { normalizePhone, isValidPhone, createOtp } from "@/lib/auth/otp";
 import { sendSms, allowDevOtp } from "@/lib/auth/sms";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, phoneSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /** درخواست کد ورود/بازیابی: ۶ رقم، اعتبار ۲ دقیقه، حداکثر ۳ کد در دقیقه */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "otp-request", 10, 15 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد درخواست پیامک زیاد است؛ کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const parsed = phoneSchema.safeParse(body?.phone);
   if (!parsed.success) {

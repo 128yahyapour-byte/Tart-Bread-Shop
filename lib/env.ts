@@ -8,7 +8,9 @@ export const env = {
   supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir",
   zarinpalMerchantId: process.env.ZARINPAL_MERCHANT_ID ?? "",
-  kavenegarApiKey: process.env.KAVENEGAR_API_KEY ?? ""
+  kavenegarApiKey: process.env.KAVENEGAR_API_KEY ?? "",
+  resendApiKey: process.env.RESEND_API_KEY ?? "",
+  resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "orders@nantart.ir"
 };
 
 export function isSupabaseConfigured(): boolean {

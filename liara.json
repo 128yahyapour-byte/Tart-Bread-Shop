@@ -1,0 +1,5 @@
+{
+  "app": "128128",
+  "platform": "docker",
+  "port": 3000
+}

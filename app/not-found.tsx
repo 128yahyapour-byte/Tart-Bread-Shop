@@ -4,7 +4,7 @@ export const metadata = { title: "صفحه پیدا نشد" };
 
 export default function NotFound() {
   return (
-    <div className="grid min-h-[70vh] place-items-center px-6 text-center">
+    <main className="grid min-h-[70vh] place-items-center px-6 text-center">
       <div>
         <p className="font-latin text-6xl font-bold text-tart-red">404</p>
         <h1 className="mt-4 text-2xl font-extrabold">این صفحه در تنور گم شد!</h1>
@@ -20,6 +20,6 @@ export default function NotFound() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

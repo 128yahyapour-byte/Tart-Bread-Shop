@@ -4,10 +4,17 @@ import LogoutButton from "@/components/auth/LogoutButton";
 const adminNav = [
   { href: "/admin", label: "داشبورد", icon: "▣" },
   { href: "/admin/products", label: "محصولات", icon: "◍" },
+  { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
+  { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
+  { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
   { href: "/admin/customers", label: "مشتریان", icon: "◉" },
   { href: "/admin/discounts", label: "تخفیف‌ها", icon: "◈" },
   { href: "/admin/blog", label: "مجله", icon: "✎" },
+  { href: "/admin/pages", label: "صفحه‌های ثابت", icon: "▧" },
+  { href: "/admin/faqs", label: "پرسش‌های متداول", icon: "؟" },
+  { href: "/admin/testimonials", label: "بازخورد مشتریان", icon: "☆" },
+  { href: "/admin/reviews", label: "نظرهای محصولات", icon: "★" },
   { href: "/admin/reports", label: "گزارش‌ها", icon: "▥" },
   { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
   { href: "/admin/users", label: "کاربران", icon: "◎" }
@@ -28,8 +35,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return <main className="min-h-screen">{children}</main>;
   }
 
+  const visibleAdminNav = adminNav.filter((item) =>
+    (item.href !== "/admin/users" || session.admin.role === "super_admin") &&
+    (item.href !== "/admin/inventory" || session.admin.role !== "accountant") &&
+    (item.href !== "/admin/delivery-capacity" || session.admin.role === "admin" || session.admin.role === "super_admin") &&
+    (item.href !== "/admin/delivery-blackouts" || session.admin.role === "admin" || session.admin.role === "super_admin")
+  );
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
+      <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-tart-charcoal">رفتن به محتوای اصلی</a>
       <aside className="sticky top-0 hidden h-screen flex-col gap-1.5 overflow-y-auto bg-tart-charcoal p-4 text-[#efe6d8] lg:flex">
         <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-tart-red font-latin text-[11px] font-bold text-white">TART</span>
@@ -38,12 +53,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <small className="font-latin text-[9px] tracking-[0.2em] text-[#b7ab9b]">TART BREAD · ADMIN</small>
           </div>
         </div>
-        {adminNav.map((item) => (
-          <a key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[#cabfb0] transition hover:bg-white/6 hover:text-white">
-            <span aria-hidden className="w-5 text-center">{item.icon}</span>
-            {item.label}
-          </a>
-        ))}
+        <nav aria-label="منوی مدیریت" className="space-y-1.5">
+          {visibleAdminNav.map((item) => (
+            <a key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[#cabfb0] transition-colors hover:bg-white/6 hover:text-white">
+              <span aria-hidden="true" className="w-5 text-center">{item.icon}</span>
+              {item.label}
+            </a>
+          ))}
+        </nav>
         <div className="mt-auto border-t border-white/10 pt-3 text-[11px] text-[#a99e90]">
           <a href="/" className="text-[#f2b0b0]">نمایش سایت ↗</a>
         </div>
@@ -63,7 +80,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <LogoutButton sessionType="admin" />
           </div>
         </header>
-        <main className="p-5 lg:p-7">{children}</main>
+        <nav aria-label="منوی مدیریت" className="flex gap-1.5 overflow-x-auto border-b border-tart-charcoal/8 bg-white px-3 py-2 lg:hidden">
+          {visibleAdminNav.map((item) => (
+            <a key={item.href} href={item.href} className="shrink-0 rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark">
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <main id="admin-main" tabIndex={-1} className="min-w-0 p-4 sm:p-5 lg:p-7">{children}</main>
       </div>
     </div>
   );

@@ -29,8 +29,15 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (value !== undefined) update[key] = value === null || value === "" ? null : String(value);
   }
   if (body?.categoryId !== undefined) update.category_id = body.categoryId || null;
-  for (const key of ["price", "compare_price", "cost_price", "weight_grams", "daily_stock", "min_order_qty", "max_order_qty", "bake_time_minutes"]) {
+  for (const key of ["price", "compare_price", "cost_price", "weight_grams", "min_order_qty", "max_order_qty", "bake_time_minutes"]) {
     if (body?.[key] !== undefined) update[key] = numberField(body[key]);
+  }
+  if (body?.daily_stock !== undefined) {
+    const stock = Number(body.daily_stock);
+    if (!Number.isInteger(stock) || stock < 0) {
+      return NextResponse.json({ ok: false, message: "موجودی روزانه باید عددی صحیح و صفر یا بیشتر باشد." }, { status: 400 });
+    }
+    update.daily_stock = stock;
   }
   for (const key of ["is_active", "is_featured", "is_new", "is_popular", "is_available_today"]) {
     if (body?.[key] !== undefined) update[key] = Boolean(body[key]);

@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatToman, faNumber } from "@/lib/money";
+import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "محصولات | پنل مدیریت نان تارت" };
@@ -30,7 +31,7 @@ export default async function AdminProductsPage({
   if (supabase) {
     let query = supabase
       .from("products")
-      .select("id, name, slug, price, is_active, is_available_today, is_featured, daily_stock, daily_stock_used, category_id, categories(name)", { count: "exact" });
+      .select("id, name, slug, price, is_active, is_available_today, is_featured, daily_stock, daily_stock_used, daily_stock_date, category_id, categories(name)", { count: "exact" });
     if (q) query = query.ilike("name", `%${q}%`);
     if (categoryId) query = query.eq("category_id", categoryId);
     if (status === "active") query = query.eq("is_active", true);
@@ -103,7 +104,7 @@ export default async function AdminProductsPage({
           </thead>
           <tbody>
             {products.map((product) => {
-              const remaining = product.daily_stock - product.daily_stock_used;
+              const remaining = dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
               return (
                 <tr key={product.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
                   <td className="p-3">

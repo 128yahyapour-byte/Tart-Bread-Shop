@@ -9,7 +9,8 @@ const accountNav = [
   { href: "/account", label: "حساب من" },
   { href: "/account/profile", label: "پروفایل" },
   { href: "/account/addresses", label: "نشانی‌ها" },
-  { href: "/account/orders", label: "سفارش‌ها" }
+  { href: "/account/orders", label: "سفارش‌ها" },
+  { href: "/account/favorites", label: "نان‌های محبوب من" }
 ];
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {

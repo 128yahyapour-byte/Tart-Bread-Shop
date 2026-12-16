@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getAdminSession, revokeAllSessions, ADMIN_COOKIE } from "@/lib/auth/session";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { requestMeta } from "@/lib/auth/request";
 import { logAdminAction } from "@/lib/auth/audit";
 import { zodFirstError, adminPasswordSchema } from "@/lib/validation";
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json({ ok: false, message: "ابتدا وارد پنل شوید." }, { status: 401 });
   }
+  const limit = checkRateLimit(request, "admin-password-change", 5, 60 * 60_000, session.admin.id);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد تلاش برای تغییر رمز زیاد است؛ بعداً دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
 
   const body = await request.json().catch(() => null);
   const currentPassword = String(body?.currentPassword ?? "");

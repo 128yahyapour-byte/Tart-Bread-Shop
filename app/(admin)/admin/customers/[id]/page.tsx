@@ -22,21 +22,28 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
   const { data: customer } = await supabase.from("customers").select("*").eq("id", params.id).maybeSingle();
   if (!customer) notFound();
 
-  const [orders, addresses] = await Promise.all([
+  const [orders, addresses, pointsLedger] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_number, status, total, created_at")
       .eq("customer_id", params.id)
       .order("created_at", { ascending: false })
       .limit(20),
-    supabase.from("customer_addresses").select("*").eq("customer_id", params.id)
+    supabase.from("customer_addresses").select("*").eq("customer_id", params.id),
+    supabase
+      .from("customer_points_ledger")
+      .select("id, order_id, entry_type, points_delta, description, created_at")
+      .eq("customer_id", params.id)
+      .order("created_at", { ascending: false })
+      .limit(50)
   ]);
 
   const stats = [
     { label: "تعداد سفارش", value: faNumber(customer.total_orders ?? 0) },
     { label: "مجموع خرید", value: formatToman(customer.total_spent ?? 0) },
     { label: "میانگین سفارش", value: formatToman(customer.total_orders ? Math.round((customer.total_spent ?? 0) / customer.total_orders) : 0) },
-    { label: "عضویت از", value: formatJalali(customer.registered_at, true) }
+    { label: "عضویت از", value: formatJalali(customer.registered_at, true) },
+    { label: "امتیاز قابل‌استفاده", value: `${faNumber(customer.loyalty_points_balance ?? 0)} امتیاز` }
   ];
 
   return (
@@ -50,7 +57,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <b className="block font-nums text-lg font-extrabold text-tart-red">{stat.value}</b>
@@ -77,6 +84,29 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
                 ))}
               </ul>
             )}
+          </div>
+
+          <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+            <h2 className="mb-3 text-base font-extrabold">گردش امتیازها</h2>
+            {(pointsLedger.data ?? []).length === 0 ? (
+              <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">تراکنش امتیازی برای این مشتری ثبت نشده است.</p>
+            ) : (
+              <ul className="divide-y divide-tart-charcoal/6 text-sm">
+                {(pointsLedger.data ?? []).map((entry: any) => (
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div>
+                      <strong className="block text-xs">{entry.description}</strong>
+                      <span className="text-[10px] text-tart-muted">{formatJalali(entry.created_at, true)}</span>
+                      <Link href={`/admin/orders/${entry.order_id}`} className="mr-3 text-[10px] font-bold text-tart-red-dark">سفارش مرتبط</Link>
+                    </div>
+                    <strong dir="ltr" className={`font-nums ${entry.points_delta > 0 ? "text-tart-green" : "text-tart-red-dark"}`}>
+                      {entry.points_delta > 0 ? "+" : "−"}{faNumber(Math.abs(entry.points_delta))}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(pointsLedger.data ?? []).length > 0 && <p className="mt-3 text-[10px] text-tart-muted">۵۰ تراکنش اخیر امتیاز</p>}
           </div>
 
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">

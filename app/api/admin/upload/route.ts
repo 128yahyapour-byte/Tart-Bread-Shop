@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { hasValidFileSignature } from "@/lib/file-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,8 @@ const MAX_SIZE = 5 * 1024 * 1024; // ۵ مگابایت
 export async function POST(request: Request) {
   const guard = await requireApiAdmin("staff");
   if (isGuardError(guard)) return guard;
+  const limit = checkRateLimit(request, "admin-image-upload", 30, 60 * 60_000, guard.admin.id);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد بارگذاری‌ها زیاد است؛ یک ساعت دیگر دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ ok: false, message: "پایگاه‌داده متصل نیست." }, { status: 503 });
 
@@ -27,6 +31,9 @@ export async function POST(request: Request) {
   if (file.size > MAX_SIZE) {
     return NextResponse.json({ ok: false, message: "حجم تصویر باید کمتر از ۵ مگابایت باشد." }, { status: 400 });
   }
+  if (!(await hasValidFileSignature(file))) {
+    return NextResponse.json({ ok: false, message: "محتوای فایل با نوع تصویر اعلام‌شده سازگار نیست." }, { status: 400 });
+  }
 
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
   const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -36,7 +43,7 @@ export async function POST(request: Request) {
     upsert: false
   });
   if (uploadError) {
-    return NextResponse.json({ ok: false, message: "بارگذاری تصویر ناموفق بود: " + uploadError.message }, { status: 500 });
+    return NextResponse.json({ ok: false, message: "بارگذاری تصویر ناموفق بود؛ تنظیمات ذخیره‌سازی را بررسی کنید." }, { status: 503 });
   }
 
   const { data } = supabase.storage.from("media").getPublicUrl(path);

@@ -1,0 +1,289 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { formatJalali } from "@/lib/jalali";
+import { formatToman } from "@/lib/money";
+import type { CardPaymentDetails } from "@/lib/payment-details";
+
+interface TrackingOrder {
+  id: string;
+  order_number: string;
+  delivery_method: string;
+  delivery_address: string | null;
+  delivery_city: string | null;
+  delivery_time_slot: string | null;
+  delivery_date: string | null;
+  payment_method: string;
+  payment_status: string;
+  status: string;
+  subtotal: number;
+  shipping_cost: number;
+  discount_amount: number;
+  discount_code: string | null;
+  total: number;
+  cancellation_reason: string | null;
+  created_at: string;
+  estimated_ready_at: string | null;
+  receipt_status: string | null;
+  receipt_review_note: string | null;
+  items: { product_name: string; quantity: number; unit_price: number; line_total: number }[];
+  history: { to_status: string; note: string | null; created_at: string }[];
+}
+
+const statusLabels: Record<string, string> = {
+  new: "ثبت‌شده", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
+  out_for_delivery: "در مسیر ارسال", delivered: "تحویل‌شده", cancelled: "لغوشده", returned: "برگشتی"
+};
+
+export default function OrderTrackingClient({
+  orderNumber,
+  initialOrder,
+  justCreated = false,
+  paymentResult,
+  whatsappUrl,
+  cardPaymentDetails
+}: {
+  orderNumber: string;
+  initialOrder: TrackingOrder | null;
+  justCreated?: boolean;
+  paymentResult?: "success" | "failed";
+  whatsappUrl: string | null;
+  cardPaymentDetails: CardPaymentDetails;
+}) {
+  const [order, setOrder] = useState(initialOrder);
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  async function findOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(orderNumber)}/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setError(result.message ?? "پیگیری سفارش انجام نشد.");
+        return;
+      }
+      setOrder(result.order as TrackingOrder);
+    } catch {
+      setError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadReceipt() {
+    if (!order || !receiptFile || receiptBusy) return;
+    setReceiptBusy(true);
+    setActionMessage("");
+    setActionError("");
+    const form = new FormData();
+    form.append("file", receiptFile);
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.order_number)}/receipt`, { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setActionError(result.message ?? "بارگذاری رسید انجام نشد.");
+        return;
+      }
+      setOrder({ ...order, receipt_status: "pending", receipt_review_note: null });
+      setReceiptFile(null);
+      setActionMessage(result.message);
+    } catch {
+      setActionError("ارتباط برقرار نشد؛ رسید را دوباره بارگذاری کنید.");
+    } finally {
+      setReceiptBusy(false);
+    }
+  }
+
+  async function continueOnlinePayment() {
+    if (!order || paymentBusy) return;
+    setPaymentBusy(true);
+    setActionError("");
+    setActionMessage("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.order_number)}/payment`, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.paymentUrl) {
+        setActionError(result.message ?? "درگاه پرداخت در دسترس نیست.");
+        return;
+      }
+      window.location.assign(result.paymentUrl);
+    } catch {
+      setActionError("ارتباط با درگاه برقرار نشد؛ دوباره تلاش کنید.");
+    } finally {
+      setPaymentBusy(false);
+    }
+  }
+
+  if (!order) {
+    return (
+      <div className="mx-auto max-w-md px-5 py-14">
+        {justCreated && (
+          <div className="mb-5 rounded-2xl border border-tart-green/25 bg-tart-green/8 p-4 text-sm leading-7 text-tart-green">
+            سفارش ثبت شد. شمارهٔ پیگیری را نگه دارید؛ برای دیدن جزئیات، موبایلی را که هنگام سفارش نوشتید وارد کنید.
+          </div>
+        )}
+        <div className="rounded-3xl border border-tart-charcoal/8 bg-white p-8">
+          <h1 className="text-center text-2xl font-extrabold">پیگیری سفارش</h1>
+          <p className="mt-2 text-center text-sm leading-7 text-tart-muted">
+            سفارش <strong dir="ltr" className="font-latin">{orderNumber}</strong> با موبایل ثبت‌شده بررسی می‌شود.
+          </p>
+          <form onSubmit={(event) => void findOrder(event)} className="mt-6 space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold">شمارهٔ موبایل سفارش</span>
+              <input
+                type="tel"
+                name="phone"
+                dir="ltr"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left"
+                required
+              />
+            </label>
+            {error && <p role="alert" className="rounded-xl bg-tart-red/8 p-3 text-sm text-tart-red-dark">{error}</p>}
+            <button type="submit" disabled={busy} className="w-full rounded-full bg-tart-red py-3 font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60">
+              {busy ? "در حال بررسی…" : "نمایش وضعیت سفارش"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const cancelled = order.status === "cancelled" || order.status === "returned";
+  const uniqueHistory = order.history.reduce<typeof order.history>((events, event) => {
+    if (events[events.length - 1]?.to_status !== event.to_status) events.push(event);
+    return events;
+  }, []);
+  if (!uniqueHistory.length || uniqueHistory[0].to_status !== "new") {
+    uniqueHistory.unshift({ to_status: "new", note: "سفارش ثبت شد", created_at: order.created_at });
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-10">
+      {justCreated && (
+        <div className="mb-6 rounded-3xl border border-tart-green/30 bg-tart-green/8 p-6 text-center">
+          <h1 className="text-2xl font-extrabold text-tart-green">سفارش شما ثبت شد!</h1>
+          <p className="mt-2 text-sm leading-7">شمارهٔ پیگیری را نگه دارید و وضعیت را در همین صفحه دنبال کنید.</p>
+        </div>
+      )}
+      {paymentResult === "success" && <p role="status" className="mb-5 rounded-2xl bg-tart-green/10 p-4 text-sm font-bold text-tart-green">پرداخت زرین‌پال تأیید شد و به سفارش شما پیوست.</p>}
+      {paymentResult === "failed" && <p role="alert" className="mb-5 rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">پرداخت انجام نشد یا از درگاه بازگشتید؛ اگر سفارش آنلاین است، می‌توانید دوباره به درگاه بروید.</p>}
+
+      <section className="rounded-3xl border border-tart-charcoal/8 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-tart-muted">شمارهٔ سفارش</p>
+            <strong dir="ltr" className="font-latin font-nums text-xl">{order.order_number}</strong>
+          </div>
+          <span className={`rounded-full px-4 py-2 text-xs font-bold ${cancelled ? "bg-tart-red/10 text-tart-red-dark" : order.status === "delivered" ? "bg-tart-green/10 text-tart-green" : "bg-tart-gold/15 text-tart-brown"}`}>
+            {statusLabels[order.status] ?? order.status}
+          </span>
+        </div>
+
+        <div className="mt-6 border-t border-tart-charcoal/8 pt-5">
+          <h2 className="mb-3 text-base font-extrabold">روند سفارش</h2>
+          <ol className="space-y-0 border-r-2 border-tart-charcoal/10 pr-4">
+            {uniqueHistory.map((event, index) => (
+              <li key={`${event.to_status}-${event.created_at}-${index}`} className="relative pb-4 last:pb-0">
+                <span className="absolute -right-[22px] top-1 h-3 w-3 rounded-full border-2 border-white bg-tart-red ring-1 ring-tart-red/30" />
+                <p className="text-sm font-bold">{statusLabels[event.to_status] ?? event.to_status}</p>
+                {event.note && <p className="mt-0.5 text-xs leading-6 text-tart-muted">{event.note}</p>}
+                <time className="mt-1 block text-[10px] text-tart-muted">{formatJalali(event.created_at, true)}</time>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {cancelled && order.cancellation_reason && (
+          <p className="mt-4 rounded-xl bg-tart-red/8 p-3 text-xs leading-6 text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</p>
+        )}
+
+        <div className="mt-6 grid gap-4 border-t border-tart-charcoal/8 pt-4 text-sm sm:grid-cols-2">
+          <div>
+            <p className="text-xs text-tart-muted">تحویل</p>
+            <p>{order.delivery_method === "pickup" ? "حضوری از مجتمع (بلوار سید مرتضی)" : `پیک — ${order.delivery_address ?? ""}`}</p>
+            <p className="text-xs text-tart-muted">{order.delivery_time_slot ?? ""} {order.delivery_date ? `· ${formatJalali(order.delivery_date, true)}` : ""}</p>
+          </div>
+          <div>
+            <p className="text-xs text-tart-muted">پرداخت</p>
+            <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "online" ? "زرین‌پال آنلاین" : "پرداخت در محل"}</p>
+            <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده ✓" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : "در انتظار پرداخت"}</p>
+            {order.payment_method === "online" && order.payment_status !== "paid" && order.payment_status !== "refunded" && (
+              <button type="button" onClick={() => void continueOnlinePayment()} disabled={paymentBusy} className="mt-2 rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white disabled:opacity-60">
+                {paymentBusy ? "در حال اتصال…" : "ادامهٔ پرداخت آنلاین"}
+              </button>
+            )}
+            {order.payment_method === "card_to_card" && order.payment_status !== "paid" && (
+              <div className="mt-3 rounded-xl bg-tart-cream p-3">
+                <p className="text-xs font-bold">رسید کارت‌به‌کارت</p>
+                {cardPaymentDetails.cardNumber ? (
+                  <div className="mt-1 text-xs leading-6">
+                    {cardPaymentDetails.bankName && <p>بانک: {cardPaymentDetails.bankName}</p>}
+                    <p>شماره کارت: <strong dir="ltr" className="font-latin font-nums">{cardPaymentDetails.cardNumber}</strong></p>
+                    {cardPaymentDetails.cardHolder && <p>به نام: {cardPaymentDetails.cardHolder}</p>}
+                  </div>
+                ) : (
+                  <p className="mt-1 text-xs leading-6 text-tart-brown">شماره کارت مقصد در تنظیمات پرداخت ثبت نشده است؛ پیش از انتقال وجه با مجتمع تماس بگیرید.</p>
+                )}
+                {order.receipt_status === "pending" ? (
+                  <p className="mt-1 text-xs leading-6 text-tart-muted">رسید دریافت شد و در انتظار بررسی مدیر است.</p>
+                ) : (
+                  <>
+                    {order.receipt_status === "rejected" && <p className="mt-1 text-xs leading-6 text-tart-red-dark">رسید قبلی پذیرفته نشد{order.receipt_review_note ? `: ${order.receipt_review_note}` : "؛ رسید دیگری بارگذاری کنید."}</p>}
+                    <label className="mt-2 block text-xs">
+                      <span className="mb-1 block">تصویر یا فایل PDF رسید (حداکثر ۵ مگابایت)</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)} className="block w-full text-xs" />
+                    </label>
+                    <button type="button" onClick={() => void uploadReceipt()} disabled={!receiptFile || receiptBusy} className="mt-2 rounded-full bg-tart-charcoal px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                      {receiptBusy ? "در حال بارگذاری…" : "بارگذاری رسید"}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-tart-charcoal/8 pt-4">
+          <h2 className="mb-2 text-base font-extrabold">اقلام سفارش</h2>
+          <ul className="space-y-1.5 text-sm">
+            {order.items.map((item, index) => (
+              <li key={`${item.product_name}-${index}`} className="flex justify-between gap-3">
+                <span>{item.product_name} × {item.quantity.toLocaleString("fa-IR")}</span>
+                <span className="font-nums">{formatToman(item.line_total, false)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 space-y-1 border-t border-tart-charcoal/8 pt-3 text-sm">
+            <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(order.subtotal, false)}</span></div>
+            {order.discount_amount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف {order.discount_code ?? ""}</span><span className="font-nums">− {formatToman(order.discount_amount, false)}</span></div>}
+            {order.shipping_cost > 0 && <div className="flex justify-between"><span className="text-tart-muted">ارسال</span><span className="font-nums">{formatToman(order.shipping_cost, false)}</span></div>}
+            <div className="flex justify-between font-extrabold"><span>مبلغ نهایی</span><span className="font-nums text-tart-red">{formatToman(order.total)}</span></div>
+          </div>
+        </div>
+      </section>
+      {(actionMessage || actionError) && <p role={actionError ? "alert" : "status"} className={`mt-4 rounded-xl p-3 text-xs leading-6 ${actionError ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-green/10 text-tart-green"}`}>{actionError || actionMessage}</p>}
+      <p className="mt-5 text-center text-xs text-tart-muted">
+        پرسشی دربارهٔ سفارش دارید؟ <a href="tel:+985155253510" className="font-bold text-tart-red-dark">۰۵۱-۵۵۲۵۳۵۱۰</a>
+        {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mr-3 inline-flex rounded-full bg-tart-green px-4 py-2 font-bold text-white">پیام در واتساپ</a>}
+      </p>
+    </div>
+  );
+}

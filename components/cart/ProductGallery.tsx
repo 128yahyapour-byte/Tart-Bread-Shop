@@ -1,0 +1,39 @@
+"use client";
+
+import { useState } from "react";
+
+export default function ProductGallery({ images, name }: { images: { id: string; url: string; alt_text: string | null; is_cover: boolean }[]; name: string }) {
+  const ordered = [...images].sort((a, b) => (b.is_cover ? 1 : 0) - (a.is_cover ? 1 : 0));
+  const [index, setIndex] = useState(0);
+
+  if (ordered.length === 0) {
+    return (
+      <div className="grid aspect-square place-items-center rounded-3xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
+        <span className="font-latin text-sm font-bold text-tart-brown/70">TART BREAD</span>
+      </div>
+    );
+  }
+
+  const current = ordered[Math.min(index, ordered.length - 1)];
+
+  return (
+    <div className="space-y-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={current.url} alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl object-cover shadow-[0_22px_60px_rgba(139,90,43,.14)]" />
+      {ordered.length > 1 && (
+        <div className="flex justify-center gap-2">
+          {ordered.map((image, dot) => (
+            <button
+              key={image.id}
+              type="button"
+              onClick={() => setIndex(dot)}
+              aria-label={`تصویر ${dot + 1}`}
+              className={`h-2.5 rounded-full transition-all ${dot === index ? "w-8 bg-tart-red" : "w-2.5 bg-tart-charcoal/15"}`}
+              aria-pressed={dot === index}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

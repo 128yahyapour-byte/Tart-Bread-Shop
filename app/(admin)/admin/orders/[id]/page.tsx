@@ -26,13 +26,16 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const { data: order } = await supabase.from("orders").select("*").eq("id", params.id).maybeSingle();
   if (!order) notFound();
 
-  const [items, history] = await Promise.all([
+  const [items, history, receiptResult] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", params.id).order("created_at"),
     supabase
       .from("order_status_history")
       .select("id, from_status, to_status, note, created_at, admin_users(full_name)")
       .eq("order_id", params.id)
-      .order("created_at")
+      .order("created_at"),
+    order.receipt_path
+      ? supabase.storage.from("payment-receipts").createSignedUrl(order.receipt_path, 600)
+      : Promise.resolve({ data: null, error: null })
   ]);
 
   return (
@@ -142,7 +145,17 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             </ul>
           </div>
 
-          <OrderActions orderId={order.id} status={order.status} paymentStatus={order.payment_status} adminNotes={order.admin_notes} />
+          <OrderActions
+            orderId={order.id}
+            status={order.status}
+            paymentStatus={order.payment_status}
+            paymentMethod={order.payment_method}
+            canRefund={order.payment_status === "paid" && order.payment_method === "online" && order.payment_gateway === "zarinpal" && Boolean(order.payment_authority)}
+            receiptStatus={order.receipt_status}
+            receiptReviewNote={order.receipt_review_note}
+            receiptUrl={receiptResult.data?.signedUrl ?? null}
+            adminNotes={order.admin_notes}
+          />
         </div>
       </div>
     </div>

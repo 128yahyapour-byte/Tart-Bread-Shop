@@ -12,11 +12,21 @@ export default function OrderActions({
   orderId,
   status,
   paymentStatus,
+  paymentMethod,
+  canRefund,
+  receiptStatus,
+  receiptReviewNote,
+  receiptUrl,
   adminNotes
 }: {
   orderId: string;
   status: string;
   paymentStatus: string;
+  paymentMethod: string;
+  canRefund: boolean;
+  receiptStatus: string | null;
+  receiptReviewNote: string | null;
+  receiptUrl: string | null;
   adminNotes: string | null;
 }) {
   const router = useRouter();
@@ -25,6 +35,7 @@ export default function OrderActions({
   const [paymentRef, setPaymentRef] = useState("");
   const [notes, setNotes] = useState(adminNotes ?? "");
   const [smsMessage, setSmsMessage] = useState("");
+  const [receiptNote, setReceiptNote] = useState("");
   const [statusState, setStatusState] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,14 +91,49 @@ export default function OrderActions({
         </button>
       </div>
 
-      <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <h2 className="mb-3 text-base font-extrabold">پرداخت دستی (کارت‌به‌کارت)</h2>
-        {paymentStatus === "paid" ? (
-          <p className="rounded-xl bg-tart-green/10 p-3 text-xs font-bold text-tart-green">این سفارش پرداخت‌شده است.</p>
-        ) : (
+      {paymentMethod === "card_to_card" && (
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-3 text-base font-extrabold">رسید کارت‌به‌کارت</h2>
+          {receiptUrl ? (
+            <a href={receiptUrl} target="_blank" rel="noreferrer" className="inline-flex rounded-full border border-tart-charcoal/10 px-4 py-2 text-xs font-bold text-tart-red-dark">نمایش رسید خصوصی</a>
+          ) : receiptStatus ? (
+            <p className="text-xs text-tart-muted">پیوند امن رسید در دسترس نیست؛ اگر فایل تازه بارگذاری شده، صفحه را تازه کنید.</p>
+          ) : (
+            <p className="text-xs text-tart-muted">مشتری هنوز رسیدی بارگذاری نکرده است.</p>
+          )}
+          {receiptStatus === "pending" && paymentStatus !== "paid" && (
+            <div className="mt-3 space-y-2">
+              <p className="text-xs text-tart-brown">رسید در انتظار بررسی است. پس از مشاهدهٔ فایل، پرداخت را تأیید کنید یا دلیل رد را بنویسید.</p>
+              <button
+                type="button"
+                onClick={() => void post(`/api/admin/orders/${orderId}/paid`, { paymentRef: "" })}
+                disabled={busy}
+                className="rounded-full bg-tart-green px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+              >
+                تأیید رسید و پرداخت
+              </button>
+              <textarea rows={2} value={receiptNote} onChange={(event) => setReceiptNote(event.target.value)} className={inputClass} placeholder="دلیل رد رسید" />
+              <button
+                type="button"
+                onClick={() => void post(`/api/admin/orders/${orderId}/receipt`, { note: receiptNote })}
+                disabled={busy || !receiptNote.trim()}
+                className="rounded-full border border-tart-red/20 px-5 py-2.5 text-xs font-bold text-tart-red-dark disabled:opacity-50"
+              >
+                رد رسید
+              </button>
+            </div>
+          )}
+          {receiptStatus === "rejected" && <p className="mt-3 rounded-xl bg-tart-red/8 p-3 text-xs text-tart-red-dark">رسید رد شده است{receiptReviewNote ? `: ${receiptReviewNote}` : "؛ منتظر بارگذاری رسید تازه باشید."}</p>}
+          {paymentStatus === "paid" && <p className="mt-3 text-xs font-bold text-tart-green">پرداخت تأیید شده است.</p>}
+        </div>
+      )}
+
+      {paymentMethod === "card_to_card" && paymentStatus !== "paid" && (
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-3 text-base font-extrabold">تأیید دستی پرداخت</h2>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block flex-1">
-              <span className={labelClass}>شمارهٔ پیگیری</span>
+              <span className={labelClass}>شمارهٔ پیگیری (در صورت نبود رسید)</span>
               <input dir="ltr" value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)} className={`${inputClass} text-left`} />
             </label>
             <button
@@ -99,8 +145,23 @@ export default function OrderActions({
               تأیید پرداخت
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {canRefund && paymentStatus === "paid" && (
+        <div className="rounded-2xl border border-tart-red/15 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-2 text-base font-extrabold">بازپرداخت زرین‌پال</h2>
+          <p className="mb-3 text-xs leading-6 text-tart-muted">ریورس خودکار زرین‌پال فقط تا ۳۰ دقیقه پس از پرداخت و با IP مجاز سرور انجام می‌شود.</p>
+          <button
+            type="button"
+            onClick={() => { if (window.confirm("بازپرداخت کامل این پرداخت زرین‌پال انجام شود؟")) void post(`/api/admin/orders/${orderId}/refund`, {}); }}
+            disabled={busy}
+            className="rounded-full border border-tart-red/25 px-5 py-2.5 text-xs font-bold text-tart-red-dark disabled:opacity-50"
+          >
+            ریورس و ثبت بازپرداخت کامل
+          </button>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="mb-3 text-base font-extrabold">یادداشت داخلی</h2>

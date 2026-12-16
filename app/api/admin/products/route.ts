@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       cost_price: body?.costPrice ? Math.max(0, Number(body.costPrice)) : null,
       health_id: body?.healthId ?? null,
       weight_grams: body?.weightGrams ? Number(body.weightGrams) : null,
-      daily_stock: Math.max(0, Number(body?.dailyStock) || 0),
+      daily_stock: Number.isInteger(Number(body?.daily_stock ?? body?.dailyStock)) ? Math.max(0, Number(body?.daily_stock ?? body?.dailyStock) || 0) : 0,
       min_order_qty: Math.max(1, Number(body?.minOrderQty) || 1),
       max_order_qty: Math.max(1, Number(body?.maxOrderQty) || 20),
       is_active: body?.isActive !== false,

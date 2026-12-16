@@ -3,12 +3,15 @@ import { verifyOtp } from "@/lib/auth/otp";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSession, setSessionCookie, CUSTOMER_COOKIE } from "@/lib/auth/session";
 import { requestMeta } from "@/lib/auth/request";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, phoneSchema, otpSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /** تأیید کد: ورود یا ثبت‌نام خودکار مشتری جدید */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "otp-verify", 20, 15 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد تلاش برای تأیید زیاد است؛ کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const phoneParsed = phoneSchema.safeParse(body?.phone);
   const codeParsed = otpSchema.safeParse(body?.code);

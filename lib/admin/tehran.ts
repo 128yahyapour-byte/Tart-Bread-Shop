@@ -12,6 +12,20 @@ export function tehranDateNDaysAgo(days: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date(iso));
 }
 
+export function dailyStockUsedToday(
+  product: { daily_stock_used?: number | null; daily_stock_date?: string | null },
+  today = tehranToday()
+): number {
+  if (product.daily_stock_date !== today) return 0;
+  const used = Number(product.daily_stock_used ?? 0);
+  return Number.isFinite(used) ? Math.max(0, used) : 0;
+}
+
+export function dailyStockRemaining(stock: number | null | undefined, used: number): number {
+  const planned = Number(stock) || 0;
+  return planned > 0 ? Math.max(0, planned - used) : -1;
+}
+
 /** شروع روز تهران به‌صورت ISO برای gte/lte در دیتابیس */
 export function dayStartISO(dateStr: string): string {
   return `${dateStr}T00:00:00+03:30`;

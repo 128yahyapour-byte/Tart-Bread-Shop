@@ -9,6 +9,8 @@ interface SettingRow {
   group_name: string | null;
 }
 
+type DeliveryZoneSetting = { id: string; name: string; cash_on_delivery_enabled: boolean };
+
 const groupTitles: Record<string, string> = {
   general: "عمومی و برند",
   seo: "سئو",
@@ -17,13 +19,36 @@ const groupTitles: Record<string, string> = {
   notification: "اعلان‌ها"
 };
 
-export default function SettingsForm({ settings }: { settings: SettingRow[] }) {
+export default function SettingsForm({ settings, deliveryZones }: { settings: SettingRow[]; deliveryZones: DeliveryZoneSetting[] }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(settings.map((row) => [row.key, JSON.stringify(row.value, null, 0)]))
   );
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [zoneBusy, setZoneBusy] = useState<string | null>(null);
+  const [zoneFlags, setZoneFlags] = useState<Record<string, boolean>>(
+    Object.fromEntries(deliveryZones.map((zone) => [zone.id, zone.cash_on_delivery_enabled]))
+  );
+
+  async function saveZone(zone: DeliveryZoneSetting) {
+    setZoneBusy(zone.id);
+    setStatus(null);
+    try {
+      const response = await fetch(`/api/admin/delivery-zones/${zone.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cashOnDeliveryEnabled: zoneFlags[zone.id] })
+      });
+      const result = await response.json();
+      setStatus({ type: result.ok ? "ok" : "err", text: result.message });
+      if (result.ok) router.refresh();
+    } catch {
+      setStatus({ type: "err", text: "ذخیرهٔ تنظیم محدوده انجام نشد؛ دوباره تلاش کنید." });
+    } finally {
+      setZoneBusy(null);
+    }
+  }
 
   async function save(row: SettingRow) {
     setBusy(row.key);
@@ -79,8 +104,42 @@ export default function SettingsForm({ settings }: { settings: SettingRow[] }) {
           </div>
         </div>
       ))}
+      <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <h2 className="text-base font-extrabold">پرداخت در محل بر اساس محدوده</h2>
+        <p className="mb-4 mt-1 text-xs leading-6 text-tart-muted">امکان پرداخت هنگام تحویل را برای هر محدودهٔ فعال جداگانه روشن یا خاموش کنید.</p>
+        {deliveryZones.length ? (
+          <div className="space-y-3">
+            {deliveryZones.map((zone) => (
+              <div key={zone.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tart-cream px-4 py-3">
+                <span className="text-sm font-bold">{zone.name}</span>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(zoneFlags[zone.id])}
+                      onChange={(event) => setZoneFlags({ ...zoneFlags, [zone.id]: event.target.checked })}
+                      className="h-4 w-4 accent-tart-red"
+                    />
+                    پرداخت در محل مجاز است
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void saveZone(zone)}
+                    disabled={zoneBusy === zone.id}
+                    className="rounded-full border border-tart-charcoal/15 bg-white px-4 py-2 text-xs font-bold disabled:opacity-50"
+                  >
+                    {zoneBusy === zone.id ? "…" : "ذخیره"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl bg-tart-gold/10 p-3 text-xs text-tart-brown">پس از اجرای migration پرداخت‌ها، محدوده‌های فعال اینجا نمایش داده می‌شوند.</p>
+        )}
+      </section>
       <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-3 text-xs leading-6 text-tart-muted">
-        مقدار هر تنظیم یک شیء JSON است (مثلاً {"{"}"phoneDisplay":"۰۵۱-۵۵۲۵۳۵۱۰"{ "}"}). تغییرات در تاریخچهٔ Audit Log ثبت می‌شود.
+        مقدار هر تنظیم یک شیء JSON است (مثلاً {"{"}"phoneDisplay":"۰۵۱-۵۵۲۵۳۵۱۰"{ "}"}). برای مقصد کارت‌به‌کارت، در تنظیم «payment» فیلدهای bankName، cardNumber و cardHolder را وارد کنید؛ برای واتساپ، mobile معتبر را در «social.whatsapp» ثبت کنید. تغییرات در تاریخچهٔ Audit Log ثبت می‌شود.
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import ServiceWorkerRegister from "./ServiceWorkerRegister";
 import "./globals.css";
 
 /* فونت‌های سلف‌هاست — بدون CDN گوگل (قابل دسترس در ایران) */
@@ -46,7 +47,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${spaceGrotesk.variable}`}>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans"><ServiceWorkerRegister />{children}</body>
     </html>
   );
 }

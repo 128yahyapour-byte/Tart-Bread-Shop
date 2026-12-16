@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
-import { formatToman } from "@/lib/money";
+import { formatToman, faNumber } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "حساب من | نان تارت کاشمر" };
@@ -21,16 +21,19 @@ const statusLabels: Record<string, string> = {
 export default async function AccountPage() {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
-  const orders = supabase
-    ? (
-        await supabase
+  const [{ data: customer }, { data: orders }] = supabase
+    ? await Promise.all([
+        supabase.from("customers").select("loyalty_points_balance").eq("id", session!.customer.id).maybeSingle(),
+        supabase
           .from("orders")
           .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
           .eq("customer_id", session!.customer.id)
           .order("created_at", { ascending: false })
           .limit(5)
-      ).data ?? []
-    : [];
+      ])
+    : [{ data: null }, { data: [] }];
+  const pointsBalance = Number(customer?.loyalty_points_balance ?? 0);
+  const recentOrders = orders ?? [];
 
   return (
     <div className="space-y-6">
@@ -53,6 +56,11 @@ export default async function AccountPage() {
             <span className="block text-xs text-tart-muted">رمز عبور</span>
             <strong>{session!.customer.has_password ? "تنظیم شده ✓" : "تنظیم نشده — از پروفایل بسازید"}</strong>
           </li>
+          <li className="rounded-xl border border-tart-gold/30 bg-tart-gold/10 p-3">
+            <span className="block text-xs text-tart-brown">امتیاز خرید</span>
+            <strong className="font-nums text-tart-brown">{faNumber(pointsBalance)} امتیاز</strong>
+            <small className="block text-[10px] text-tart-muted">هر امتیاز ۱۰۰ تومان تخفیف در تسویه</small>
+          </li>
         </ul>
         <Link href="/account/profile" className="mt-4 inline-flex rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark">
           ویرایش پروفایل
@@ -64,13 +72,13 @@ export default async function AccountPage() {
           <h2 className="text-lg font-extrabold">آخرین سفارش‌ها</h2>
           <Link href="/account/orders" className="text-xs font-bold text-tart-red-dark">همهٔ سفارش‌ها ←</Link>
         </div>
-        {orders.length === 0 ? (
+        {recentOrders.length === 0 ? (
           <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-6 text-center text-sm text-tart-muted">
             هنوز سفارشی ثبت نکرده‌اید؛ سفارش آنلاین به‌زودی فعال می‌شود و در همین‌جا تاریخچه می‌گیرد.
           </p>
         ) : (
           <ul className="divide-y divide-tart-charcoal/6">
-            {orders.map((order: any) => (
+            {recentOrders.map((order: any) => (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
                 <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">

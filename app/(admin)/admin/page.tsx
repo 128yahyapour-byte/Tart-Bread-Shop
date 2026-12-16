@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
-import { tehranToday, tehranDateNDaysAgo, dayStartISO, dayEndISO, sumByDay } from "@/lib/admin/tehran";
+import { tehranToday, tehranDateNDaysAgo, dayStartISO, dayEndISO, sumByDay, dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import SalesChart from "@/components/admin/SalesChart";
@@ -49,7 +49,7 @@ export default async function AdminDashboardPage() {
         supabase.from("customers").select("id", { count: "exact", head: true }).gte("registered_at", todayStart),
         supabase.from("orders").select("total, created_at").gte("created_at", monthStart).neq("status", "cancelled"),
         supabase.from("orders").select("id, order_number, customer_name, customer_phone, total, status, created_at").order("created_at", { ascending: false }).limit(10),
-        supabase.from("products").select("id, name, slug, daily_stock, daily_stock_used, is_available_today").eq("is_active", true).gt("daily_stock", 0)
+        supabase.from("products").select("id, name, slug, daily_stock, daily_stock_used, daily_stock_date, is_available_today").eq("is_active", true).gt("daily_stock", 0)
       ]);
 
     if (todayOrders.error || monthOrders.error) dbError = todayOrders.error?.message ?? monthOrders.error?.message ?? null;
@@ -72,7 +72,7 @@ export default async function AdminDashboardPage() {
 
     recentOrders = recent.data ?? [];
     lowStock = (stockProducts.data ?? []).filter(
-      (product: any) => product.daily_stock - product.daily_stock_used <= 5
+      (product: any) => dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product)) <= 5
     );
   }
 
@@ -171,7 +171,7 @@ export default async function AdminDashboardPage() {
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-extrabold">هشدار موجودی کم</h2>
-            <Link href="/admin/products" className="text-xs font-bold text-tart-red-dark">محصولات ←</Link>
+            <Link href="/admin/inventory" className="text-xs font-bold text-tart-red-dark">مدیریت موجودی ←</Link>
           </div>
           {lowStock.length === 0 ? (
             <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">
@@ -180,7 +180,8 @@ export default async function AdminDashboardPage() {
           ) : (
             <ul className="space-y-2.5 text-sm">
               {lowStock.map((product: any) => {
-                const remaining = product.daily_stock - product.daily_stock_used;
+                const used = dailyStockUsedToday(product);
+                const remaining = dailyStockRemaining(product.daily_stock, used);
                 return (
                   <li key={product.id} className="flex items-center justify-between gap-2 rounded-xl bg-tart-cream px-3 py-2.5">
                     <Link href={`/admin/products/${product.id}`} className="text-xs font-bold">{product.name}</Link>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CartProvider } from "@/components/cart/CartProvider";
+import CartBadge from "@/components/cart/CartBadge";
 
 const navItems = [
   { href: "/", label: "خانه" },
@@ -7,12 +9,14 @@ const navItems = [
   { href: "/about-founder", label: "بنیان‌گذار" },
   { href: "/honors", label: "افتخارات" },
   { href: "/blog", label: "مجله" },
+  { href: "/faq", label: "پرسش‌ها" },
   { href: "/contact", label: "تماس" }
 ];
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <CartProvider>
+      <div className="flex min-h-screen flex-col">
       <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
         رفتن به محتوای اصلی
       </a>
@@ -48,15 +52,16 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             <Link href="/account" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
               حساب من
             </Link>
-            <Link href="/cart" className="rounded-full bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
+            <Link href="/cart" className="flex items-center gap-2 rounded-full bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
               سبد خرید
+              <CartBadge />
             </Link>
           </div>
         </div>
       </header>
       <main id="main" className="flex-1">{children}</main>
       <footer className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-4">
           <div>
             <strong className="text-white">مجتمع نان تارت</strong>
             <p className="mt-3 max-w-xs text-sm leading-8 text-[#cabfb0]">
@@ -83,12 +88,22 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               <li className="font-latin text-xs tracking-[0.18em] text-[#a99e90]">TART BREAD · KASHMAR</li>
             </ul>
           </div>
+          <div>
+            <h2 className="mb-3 text-sm font-extrabold text-white">راهنما و تجربه‌ها</h2>
+            <ul className="space-y-2 text-sm text-[#cabfb0]">
+              <li><Link href="/faq" className="hover:text-white">پرسش‌های متداول</Link></li>
+              <li><Link href="/testimonials" className="hover:text-white">بازخورد مشتریان</Link></li>
+              <li><Link href="/blog" className="hover:text-white">مجلهٔ نان تارت</Link></li>
+              <li><Link href="/contact" className="hover:text-white">تماس با مجتمع</Link></li>
+            </ul>
+          </div>
         </div>
         <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
           <span>© ۱۴۰۴ مجتمع نان تارت · کاشمر</span>
           <span>طراحی با ❤ در کاشمر</span>
         </div>
       </footer>
-    </div>
+      </div>
+    </CartProvider>
   );
 }

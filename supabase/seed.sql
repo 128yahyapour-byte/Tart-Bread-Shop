@@ -1,8 +1,7 @@
 -- ============================================================================
 -- NAN TART — seed (اولین اجرا)
--- ادمین اول، دسته‌ها، محصولات واقعی مجتمع، کدهای تخفیف، سؤال‌های متداول و
--- بازخوردهای نمونه. رمز ادمین در همین لحظه هش می‌شود (bcrypt cost 12).
--- super admin: admin@nantart.ir / ChangeMe123!  (must_change_password = true)
+-- دسته‌ها، محصولات، کدهای تخفیف، سؤال‌های متداول و بازخوردهای آغازین.
+-- این فایل حساب مدیر یا رمز پیش‌فرض ایجاد نمی‌کند؛ مدیر با اسکریپت bootstrap ساخته می‌شود.
 -- ============================================================================
 
 -- Settings -------------------------------------------------------------------
@@ -16,11 +15,6 @@ insert into settings (key, value, group_name, description) values
   ('seo', '{"titleSuffix":"| نان تارت کاشمر — TART BREAD","defaultMetaDescription":"نان تازهٔ سالم با شناسهٔ بهداشتی در کاشمر؛ مجوز دانشگاه علوم پزشکی و آزمایشگاه کنترل کیفیت."}', 'seo', 'پیش‌فرض‌های سئو'),
   ('rating', '{"value":4.6,"of":5,"source":"پلتفرم‌های محلی"}', 'general', 'امتیاز کاربران')
 on conflict (key) do nothing;
-
--- Super admin (رمز هش می‌شود؛ باید در اولین ورود عوض شود) ---------------------
-insert into admin_users (email, password_hash, full_name, role, must_change_password)
-values ('admin@nantart.ir', crypt('ChangeMe123!', gen_salt('bf', 12)), 'مدیر ارشد نان تارت', 'super_admin', true)
-on conflict (email) do nothing;
 
 -- Categories -----------------------------------------------------------------
 insert into categories (id, name, slug, sort_order, description) values

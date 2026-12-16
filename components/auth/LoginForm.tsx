@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 
 type Mode = "otp" | "password";
 
+function getLoginDestination(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next?.startsWith("/")) return "/account";
+  const destination = new URL(next, window.location.origin);
+  if (destination.origin !== window.location.origin) return "/account";
+  return `${destination.pathname}${destination.search}${destination.hash}`;
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("otp");
@@ -49,7 +57,7 @@ export default function LoginForm() {
       setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
       return;
     }
-    router.push("/account");
+    router.push(getLoginDestination());
     router.refresh();
   }
 
@@ -62,7 +70,7 @@ export default function LoginForm() {
       setStatus({ type: "err", text: result.message ?? "ورود ناموفق بود." });
       return;
     }
-    router.push("/account");
+    router.push(getLoginDestination());
     router.refresh();
   }
 

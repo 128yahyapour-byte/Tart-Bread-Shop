@@ -1,0 +1,64 @@
+"use client";
+
+import { useState } from "react";
+import { useCart } from "@/components/cart/CartProvider";
+
+export default function AddToCartButton({
+  productId,
+  slug,
+  name,
+  price,
+  minQty = 1,
+  maxQty,
+  image,
+  remaining,
+  hasPrice
+}: {
+  productId: string;
+  slug: string;
+  name: string;
+  price: number;
+  minQty?: number;
+  maxQty: number;
+  image?: string | null;
+  remaining: number;
+  hasPrice: boolean;
+}) {
+  const { add } = useCart();
+  const [added, setAdded] = useState(false);
+  const minimum = Math.max(1, minQty);
+  const maxAvailable = Math.max(1, Math.min(maxQty, remaining < 0 ? maxQty : remaining));
+  const cannotOrder = remaining === 0 || (remaining > 0 && remaining < minimum);
+
+  if (!hasPrice) {
+    return (
+      <a href="tel:+985155253510" className="mt-3 block w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream py-2.5 text-center text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
+        قیمت روز · تماس
+      </a>
+    );
+  }
+
+  if (cannotOrder) {
+    return (
+      <button type="button" disabled className="mt-3 w-full rounded-xl bg-tart-charcoal/10 py-2.5 text-xs font-bold text-tart-muted">
+        {remaining > 0 ? "موجودی کمتر از حداقل سفارش" : "ناموجود امروز"}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        add({ productId, slug, name, price, maxQty: maxAvailable, image }, minimum);
+        setAdded(true);
+        window.setTimeout(() => setAdded(false), 1400);
+      }}
+      className={`mt-3 w-full rounded-xl py-2.5 text-xs font-bold transition ${
+        added ? "bg-tart-green text-white" : "bg-tart-red/8 text-tart-red-dark hover:bg-tart-red hover:text-white"
+      }`}
+    >
+      {added ? "به سبد اضافه شد ✓" : minimum > 1 ? `افزودن ${minimum.toLocaleString("fa-IR")} عدد` : "افزودن سریع"}
+    </button>
+  );
+}

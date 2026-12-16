@@ -25,7 +25,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     .maybeSingle();
   if (!order) return NextResponse.json({ ok: false, message: "سفارش پیدا نشد." }, { status: 404 });
 
-  const result = await sendSms(order.customer_phone, message);
+  const result = await sendSms(order.customer_phone, message, "manual");
   await logAdminAction(
     guard.admin.id, "send_order_sms", "order", params.id, null,
     { phone: order.customer_phone, message, sent: result.sent }, requestMeta(request)

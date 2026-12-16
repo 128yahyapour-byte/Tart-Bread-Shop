@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSession, setSessionCookie, ADMIN_COOKIE } from "@/lib/auth/session";
 import { requestMeta } from "@/lib/auth/request";
 import { logAdminAction } from "@/lib/auth/audit";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ const LOCK_MINUTES = 15;
 
 /** ورود مدیر: ایمیل + رمز؛ ۵ تلاش ناموفق → قفل ۱۵ دقیقه؛ ثبت در Audit Log */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "admin-login", 15, 15 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تلاش‌های ورود زیاد است؛ کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const email = String(body?.email ?? "").trim().toLowerCase();
   const password = String(body?.password ?? "");

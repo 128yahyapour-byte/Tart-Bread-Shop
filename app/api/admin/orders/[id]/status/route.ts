@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { notifyOrderStatus } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, status, customer_id, customer_name, customer_phone, payment_status, cancellation_reason, cancelled_at")
+    .select("id, order_number, status, customer_id, customer_name, customer_phone, customer_email, payment_status, cancellation_reason, cancelled_at")
     .eq("id", params.id)
     .maybeSingle();
   if (!order) return NextResponse.json({ ok: false, message: "سفارش پیدا نشد." }, { status: 404 });
@@ -58,5 +59,12 @@ export async function POST(request: Request, { params }: { params: { id: string 
     { status: order.status }, { status: toStatus, note: note || null }, requestMeta(request)
   );
 
-  return NextResponse.json({ ok: true, message: `وضعیت سفارش «${order.order_number}» به «${statusLabels[toStatus]}» تغییر کرد.` });
+  // پیامک هر تغییر وضعیت به مشتری؛ در صورت نبود تنظیم، نتیجهٔ فارسی و sms_log برمی‌گردد.
+  const notifications = await notifyOrderStatus(params.id, toStatus, order.order_number, order.customer_phone, order.customer_email, order.customer_name);
+  const smsNote = notifications.smsSent ? "" : " پیامک ارسال نشد؛ کلید کاوه‌نگار و اتصال آن را بررسی کنید. تلاش در sms_log ثبت شد.";
+  const emailNote = order.customer_email && !notifications.emailSent
+    ? " ایمیل ارسال نشد؛ کلید RESEND_API_KEY و فرستندهٔ تأییدشدهٔ RESEND_FROM_EMAIL را بررسی کنید."
+    : "";
+
+  return NextResponse.json({ ok: true, message: `وضعیت سفارش «${order.order_number}» به «${statusLabels[toStatus]}» تغییر کرد.${smsNote}${emailNote}` });
 }

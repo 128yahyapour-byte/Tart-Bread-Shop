@@ -1,0 +1,305 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { faNumber, formatToman } from "@/lib/money";
+
+type DailyPoint = { date: string; label: string; orders: number; revenue: number };
+type Report = {
+  from: string;
+  to: string;
+  days: number;
+  totals: {
+    orders: number;
+    paidOrders: number;
+    revenue: number;
+    averageOrderValue: number;
+    previousOrders: number;
+    previousRevenue: number;
+    ordersChange: number | null;
+    revenueChange: number | null;
+  };
+  daily: DailyPoint[];
+  topProducts: { name: string; quantity: number; revenue: number }[];
+  topCustomers: { name: string; phone: string; orders: number; revenue: number }[];
+  categories: { name: string; revenue: number; quantity: number; orders: number }[];
+  heatmap: number[][];
+  paymentMethods: { method: string; orders: number; revenue: number }[];
+  deliveryMethods: { method: string; orders: number; revenue: number }[];
+};
+
+const methodLabels: Record<string, string> = {
+  online: "زرین‌پال",
+  card_to_card: "کارت‌به‌کارت",
+  cash_on_delivery: "پرداخت در محل",
+  pickup: "تحویل حضوری",
+  courier: "ارسال با پیک"
+};
+const weekdays = [
+  { index: 6, label: "شنبه" }, { index: 0, label: "یکشنبه" }, { index: 1, label: "دوشنبه" },
+  { index: 2, label: "سه‌شنبه" }, { index: 3, label: "چهارشنبه" }, { index: 4, label: "پنجشنبه" }, { index: 5, label: "جمعه" }
+];
+const cardClass = "rounded-2xl border border-tart-charcoal/8 bg-white p-4 sm:p-5";
+
+function Change({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-xs text-tart-muted">دورهٔ مبنا ندارد</span>;
+  const positive = value >= 0;
+  return <span className={`text-xs font-bold ${positive ? "text-tart-green" : "text-tart-red-dark"}`}>{positive ? "▲" : "▼"} {faNumber(Math.abs(value))}٪ نسبت به دورهٔ قبل</span>;
+}
+
+function RevenueChart({ points }: { points: DailyPoint[] }) {
+  const max = Math.max(1, ...points.map((point) => point.revenue));
+  const coords = points.map((point, index) => {
+    const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+    const y = 208 - (point.revenue / max) * 184;
+    return `${x},${y}`;
+  });
+  const labels = points.length > 1 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
+  const labelIndexes = points.length > 1 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
+
+  return (
+    <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full overflow-visible" role="img" aria-labelledby="revenue-chart-title revenue-chart-desc">
+      <title id="revenue-chart-title">روند درآمد روزانه</title>
+      <desc id="revenue-chart-desc">درآمد سفارش‌های پرداخت‌شده در روزهای انتخاب‌شده؛ مقیاس عمودی تا {formatToman(max, false)}.</desc>
+      {[0, 1, 2, 3].map((line) => {
+        const y = 24 + line * 61;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+      })}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {coords.length === 1 && <circle cx="350" cy={208 - (points[0].revenue / max) * 184} r="5" fill="#d92626" />}
+      {labels.map((point, index) => (
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+          {point.label}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function OrdersChart({ points }: { points: DailyPoint[] }) {
+  const max = Math.max(1, ...points.map((point) => point.orders));
+  const slot = 676 / Math.max(1, points.length);
+  const width = Math.max(1, slot * 0.66);
+  return (
+    <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full" role="img" aria-labelledby="orders-chart-title orders-chart-desc">
+      <title id="orders-chart-title">تعداد سفارش‌های روزانه</title>
+      <desc id="orders-chart-desc">تعداد سفارش ثبت‌شده در هر روز؛ بیشترین مقدار روزانه {faNumber(max)} سفارش است.</desc>
+      {[0, 1, 2, 3].map((line) => <line key={line} x1="8" x2="692" y1={24 + line * 61} y2={24 + line * 61} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />)}
+      {points.map((point, index) => {
+        const height = (point.orders / max) * 184;
+        return <rect key={point.date} x={12 + index * slot + (slot - width) / 2} y={208 - height} width={width} height={Math.max(1, height)} rx={Math.min(3, width / 2)} fill="#8b5a2b"><title>{point.label}: {faNumber(point.orders)} سفارش</title></rect>;
+      })}
+      {points.length > 0 && <>
+        <text x="12" y="240" textAnchor="start" fill="#6b6b6b" fontSize="11">{points[0].label}</text>
+        {points.length > 2 && <text x="350" y="240" textAnchor="middle" fill="#6b6b6b" fontSize="11">{points[Math.floor((points.length - 1) / 2)].label}</text>}
+        <text x="688" y="240" textAnchor="end" fill="#6b6b6b" fontSize="11">{points[points.length - 1].label}</text>
+      </>}
+    </svg>
+  );
+}
+
+function csvCell(value: string | number): string {
+  const text = String(value);
+  const safeText = /^[\t\r\n ]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+}
+
+export default function ReportsDashboard({ initialFrom, initialTo }: { initialFrom: string; initialTo: string }) {
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
+  const [report, setReport] = useState<Report | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadReport(start: string, end: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const query = new URLSearchParams({ from: start, to: end });
+      const response = await fetch(`/api/admin/reports?${query}`, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setError(result.message ?? "گزارش بارگذاری نشد.");
+        return;
+      }
+      setReport(result.report as Report);
+    } catch {
+      setError("ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadReport(initialFrom, initialTo);
+    // The first request uses the server-rendered default range.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void loadReport(from, to);
+  }
+
+  function exportCsv() {
+    if (!report) return;
+    const rows: (string | number)[][] = [
+      ["بخش", "عنوان", "مقدار", "مقدار دوم"],
+      ["بازه", report.from, report.to, ""],
+      ["خلاصه", "درآمد پرداخت‌شده", report.totals.revenue, "تومان"],
+      ["خلاصه", "سفارش‌ها", report.totals.orders, ""],
+      ["خلاصه", "میانگین سفارش پرداخت‌شده", report.totals.averageOrderValue, "تومان"],
+      ...report.daily.map((point) => ["روزانه", point.label, point.revenue, point.orders]),
+      ...report.topProducts.map((product) => ["محصول", product.name, product.quantity, product.revenue]),
+      ...report.topCustomers.map((customer) => ["مشتری", customer.name, customer.orders, customer.revenue]),
+      ...report.categories.map((category) => ["دسته", category.name, category.revenue, category.orders]),
+      ...report.paymentMethods.map((method) => ["روش پرداخت", methodLabels[method.method] ?? method.method, method.orders, method.revenue]),
+      ...report.deliveryMethods.map((method) => ["روش تحویل", methodLabels[method.method] ?? method.method, method.orders, method.revenue]),
+      ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
+    ];
+    const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `tart-reports-${report.from.replace(/\//g, "-")}-${report.to.replace(/\//g, "-")}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const inputClass = "mt-1 w-full rounded-xl border border-tart-charcoal/12 bg-tart-cream px-3 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red";
+  const maxCategoryRevenue = Math.max(1, ...(report?.categories.map((category) => category.revenue) ?? []));
+  const maxHeat = Math.max(1, ...(report?.heatmap.flat() ?? []));
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold text-tart-red-dark">گزارش عملکرد مجتمع</p>
+          <h1 className="mt-1 text-2xl font-extrabold text-pretty">فروش و سفارش‌ها</h1>
+          <p className="mt-1 text-sm text-tart-muted">روند پرداخت، محصولات پرفروش و ساعت‌های شلوغ را در یک بازه ببینید.</p>
+        </div>
+        <button type="button" onClick={exportCsv} disabled={!report || busy} className="rounded-full border border-tart-charcoal/12 bg-white px-5 py-2.5 text-sm font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-50">
+          دریافت CSV
+        </button>
+      </header>
+
+      <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-tart-charcoal/8 bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label className="block text-xs font-bold" htmlFor="report-from">از تاریخ جلالی
+          <input id="report-from" name="from" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="۱۴۰۴/۰۱/۰۱" value={from} onChange={(event) => setFrom(event.target.value)} className={inputClass} required />
+        </label>
+        <label className="block text-xs font-bold" htmlFor="report-to">تا تاریخ جلالی
+          <input id="report-to" name="to" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="۱۴۰۴/۰۱/۳۰" value={to} onChange={(event) => setTo(event.target.value)} className={inputClass} required />
+        </label>
+        <button type="submit" disabled={busy} className="rounded-full bg-tart-charcoal px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-tart-red-dark disabled:opacity-60">{busy ? "در حال ساخت گزارش…" : "اعمال بازه"}</button>
+      </form>
+
+      {error && <p role="alert" aria-live="polite" className="rounded-xl border border-tart-red/20 bg-tart-red/8 p-4 text-sm leading-7 text-tart-red-dark">{error}</p>}
+      {busy && !report && <div role="status" aria-live="polite" className="rounded-2xl border border-tart-charcoal/8 bg-white p-10 text-center text-sm text-tart-muted">گزارش در حال بارگذاری است…</div>}
+
+      {report && <>
+        <section aria-label="خلاصهٔ بازه" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl border border-tart-red/15 bg-white p-5">
+            <p className="text-xs font-bold text-tart-muted">درآمد پرداخت‌شده</p>
+            <p className="mt-2 font-nums text-2xl font-extrabold text-tart-red-dark">{formatToman(report.totals.revenue, false)}</p>
+            <div className="mt-2"><Change value={report.totals.revenueChange} /></div>
+          </article>
+          <article className="rounded-2xl border border-tart-charcoal/8 bg-white p-5">
+            <p className="text-xs font-bold text-tart-muted">سفارش‌های ثبت‌شده</p>
+            <p className="mt-2 font-nums text-2xl font-extrabold">{faNumber(report.totals.orders)}</p>
+            <div className="mt-2"><Change value={report.totals.ordersChange} /></div>
+          </article>
+          <article className="rounded-2xl border border-tart-charcoal/8 bg-white p-5">
+            <p className="text-xs font-bold text-tart-muted">میانگین سفارش پرداخت‌شده</p>
+            <p className="mt-2 font-nums text-2xl font-extrabold">{formatToman(report.totals.averageOrderValue, false)}</p>
+            <p className="mt-2 text-xs text-tart-muted">از {faNumber(report.totals.paidOrders)} پرداخت موفق</p>
+          </article>
+          <article className="rounded-2xl border border-tart-charcoal/8 bg-tart-charcoal p-5 text-white">
+            <p className="text-xs font-bold text-white/65">دورهٔ پیشین هم‌اندازه</p>
+            <p className="mt-2 font-nums text-2xl font-extrabold">{formatToman(report.totals.previousRevenue, false)}</p>
+            <p className="mt-2 text-xs text-white/65">{faNumber(report.totals.previousOrders)} سفارش</p>
+          </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className={cardClass}>
+            <div className="flex items-start justify-between gap-3"><div><h2 className="font-extrabold">روند درآمد</h2><p className="text-xs text-tart-muted">فقط سفارش‌های پرداخت‌شده</p></div><span aria-hidden="true" className="mt-1 h-3 w-3 rounded-full bg-tart-red" /></div>
+            {report.daily.length ? <RevenueChart points={report.daily} /> : <p className="py-14 text-center text-sm text-tart-muted">در این بازه داده‌ای نیست.</p>}
+          </article>
+          <article className={cardClass}>
+            <div><h2 className="font-extrabold">تعداد سفارش‌ها</h2><p className="text-xs text-tart-muted">همهٔ سفارش‌های ثبت‌شده در هر روز</p></div>
+            {report.daily.length ? <OrdersChart points={report.daily} /> : <p className="py-14 text-center text-sm text-tart-muted">در این بازه داده‌ای نیست.</p>}
+          </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className={cardClass}>
+            <h2 className="font-extrabold">محصولات پرفروش</h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead><tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted"><th scope="col" className="py-2">محصول</th><th scope="col" className="py-2">تعداد</th><th scope="col" className="py-2">درآمد</th></tr></thead>
+                <tbody>{report.topProducts.map((product, index) => <tr key={`${product.name}-${index}`} className="border-b border-tart-charcoal/5 last:border-0"><th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{product.name}</th><td className="py-3 font-nums">{faNumber(product.quantity)}</td><td className="py-3 font-nums">{formatToman(product.revenue, false)}</td></tr>)}
+                  {!report.topProducts.length && <tr><td colSpan={3} className="py-8 text-center text-sm text-tart-muted">فروش پرداخت‌شده‌ای ثبت نشده است.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <article className={cardClass}>
+            <h2 className="font-extrabold">مشتریان بر پایهٔ خرید پرداخت‌شده</h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead><tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted"><th scope="col" className="py-2">مشتری</th><th scope="col" className="py-2">سفارش</th><th scope="col" className="py-2">مجموع خرید</th></tr></thead>
+                <tbody>{report.topCustomers.map((customer, index) => <tr key={`${customer.phone}-${index}`} className="border-b border-tart-charcoal/5 last:border-0"><th scope="row" className="py-3 text-right"><span className="block font-bold">{customer.name}</span><span dir="ltr" className="text-[11px] text-tart-muted">{customer.phone}</span></th><td className="py-3 font-nums">{faNumber(customer.orders)}</td><td className="py-3 font-nums">{formatToman(customer.revenue, false)}</td></tr>)}
+                  {!report.topCustomers.length && <tr><td colSpan={3} className="py-8 text-center text-sm text-tart-muted">مشتری پرداخت‌کننده‌ای در این بازه نیست.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-[1fr_1.35fr]">
+          <article className={cardClass}>
+            <h2 className="font-extrabold">سهم دسته‌ها از درآمد</h2>
+            <div className="mt-4 space-y-4">
+              {report.categories.map((category) => {
+                const percent = Math.round((category.revenue / maxCategoryRevenue) * 100);
+                return <div key={category.name}>
+                  <div className="mb-1 flex justify-between gap-3 text-xs"><span className="font-bold">{category.name}</span><span className="font-nums text-tart-muted">{formatToman(category.revenue, false)}</span></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-tart-wheat" role="progressbar" aria-label={`درآمد دستهٔ ${category.name}`} aria-valuemin={0} aria-valuemax={maxCategoryRevenue} aria-valuenow={category.revenue}><div className="h-full rounded-full bg-tart-red" style={{ width: `${percent}%` }} /></div>
+                </div>;
+              })}
+              {!report.categories.length && <p className="py-8 text-center text-sm text-tart-muted">دادهٔ دسته‌بندی برای این بازه نیست.</p>}
+            </div>
+          </article>
+          <article className={cardClass}>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-extrabold">نقشهٔ ساعت‌های شلوغ</h2><p className="text-xs text-tart-muted">تعداد ثبت سفارش بر اساس روز هفته و ساعت کاشمر</p></div><span className="text-[10px] text-tart-muted">کمتر <span aria-hidden="true" className="mx-1 inline-block h-2.5 w-2.5 rounded-sm bg-tart-red/15" /> بیشتر <span aria-hidden="true" className="mx-1 inline-block h-2.5 w-2.5 rounded-sm bg-tart-red" /></span></div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-[680px] border-separate border-spacing-1 text-center text-[10px]" aria-label="تعداد سفارش‌ها در هر روز و ساعت">
+                <thead><tr><th scope="col" className="p-1 text-right">روز</th>{Array.from({ length: 24 }, (_, hour) => <th key={hour} scope="col" className="p-1 font-normal text-tart-muted">{faNumber(hour)}</th>)}</tr></thead>
+                <tbody>{weekdays.map((day) => <tr key={day.label}><th scope="row" className="whitespace-nowrap p-1 text-right font-bold">{day.label}</th>{report.heatmap[day.index].map((count, hour) => {
+                  const alpha = count ? 0.12 + (count / maxHeat) * 0.78 : 0;
+                  return <td key={hour} className="h-5 min-w-4 rounded-sm" aria-label={`${day.label} ساعت ${faNumber(hour)}: ${faNumber(count)} سفارش`} title={`${day.label}، ${faNumber(hour)}:۰۰ — ${faNumber(count)} سفارش`} style={{ backgroundColor: count ? `rgba(217,38,38,${alpha})` : "#fdf8f0" }} />;
+                })}</tr>)}</tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className={cardClass}>
+            <h2 className="font-extrabold">ترکیب روش‌های پرداخت</h2>
+            <div className="mt-3 divide-y divide-tart-charcoal/6">{report.paymentMethods.map((method) => <div key={method.method} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold">{methodLabels[method.method] ?? method.method}</p><p className="text-xs text-tart-muted">{faNumber(method.orders)} سفارش</p></div><strong className="font-nums text-sm">{formatToman(method.revenue, false)}</strong></div>)}
+              {!report.paymentMethods.length && <p className="py-8 text-center text-sm text-tart-muted">سفارشی در این بازه ثبت نشده است.</p>}
+            </div>
+          </article>
+          <article className={cardClass}>
+            <h2 className="font-extrabold">ترکیب روش‌های تحویل</h2>
+            <div className="mt-3 divide-y divide-tart-charcoal/6">{report.deliveryMethods.map((method) => <div key={method.method} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold">{methodLabels[method.method] ?? method.method}</p><p className="text-xs text-tart-muted">{faNumber(method.orders)} سفارش</p></div><strong className="font-nums text-sm">{formatToman(method.revenue, false)}</strong></div>)}
+              {!report.deliveryMethods.length && <p className="py-8 text-center text-sm text-tart-muted">سفارشی در این بازه ثبت نشده است.</p>}
+            </div>
+          </article>
+        </section>
+        <p className="text-[11px] leading-6 text-tart-muted">درآمد و رتبه‌بندی خرید فقط بر اساس پرداخت‌های موفق محاسبه می‌شود؛ تعداد سفارش‌ها شامل همهٔ وضعیت‌هاست. حداکثر {faNumber(5000)} سفارش در هر بازه گزارش می‌شود.</p>
+      </>}
+      {!busy && !error && report && report.totals.orders === 0 && <p className="sr-only" role="status">در بازهٔ انتخاب‌شده سفارشی ثبت نشده است.</p>}
+    </div>
+  );
+}

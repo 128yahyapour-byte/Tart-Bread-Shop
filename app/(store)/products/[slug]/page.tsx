@@ -1,0 +1,214 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import ProductGallery from "@/components/cart/ProductGallery";
+import ProductOrderBox from "@/components/cart/ProductOrderBox";
+import AddToCartButton from "@/components/cart/AddToCartButton";
+import FavoriteButton from "@/components/cart/FavoriteButton";
+import ProductReviews from "@/components/content/ProductReviews";
+import { getCustomerSession } from "@/lib/auth/session";
+import { formatToman } from "@/lib/money";
+import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: { slug: string } }) {
+  const supabase = getSupabaseAdmin();
+  const { data: product } = supabase
+    ? await supabase.from("products").select("name, meta_title, meta_description, short_description").eq("slug", params.slug).maybeSingle()
+    : { data: null };
+  if (!product) return { title: "محصول پیدا نشد" };
+  return {
+    title: product.meta_title ?? `${product.name} | نان تارت کاشمر`,
+    description: product.meta_description ?? product.short_description ?? undefined
+  };
+}
+
+export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) notFound();
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("*, categories(name, slug)")
+    .eq("slug", params.slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!product) notFound();
+
+  const session = await getCustomerSession();
+  const [imagesResult, relatedResult, reviewsResult] = await Promise.all([
+    supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("created_at"),
+    supabase
+      .from("products")
+      .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty")
+      .eq("is_active", true)
+      .neq("id", product.id)
+      .limit(3),
+    supabase
+      .from("product_reviews")
+      .select("id, rating, title, content, created_at, is_verified_purchase, admin_reply")
+      .eq("product_id", product.id)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(20)
+  ]);
+
+  const images = (imagesResult.data ?? []) as any[];
+  const relatedProducts = relatedResult.data ?? [];
+  const { data: favorites } = session
+    ? await supabase
+        .from("favorites")
+        .select("product_id")
+        .eq("customer_id", session.customer.id)
+        .in("product_id", [product.id, ...relatedProducts.map((related: any) => related.id)])
+    : { data: [] };
+  const favoriteIds = new Set((favorites ?? []).map((favorite) => favorite.product_id));
+  const remaining = dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        name: product.name,
+        description: product.short_description ?? product.description ?? "",
+        sku: product.slug,
+        brand: { "@type": "Brand", name: "مجتمع نان تارت" },
+        ...(Number(product.rating_count) > 0
+          ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(product.rating_average), reviewCount: Number(product.rating_count) } }
+          : {}),
+        manufacturer: { "@id": "https://nantart.ir/#bakery" },
+        additionalProperty: product.weight_grams
+          ? { "@type": "PropertyValue", name: "وزن", value: `${product.weight_grams} گرم` }
+          : undefined,
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "IRR",
+          ...(product.price > 0
+            ? { price: product.price * 10, availability: remaining !== 0 && product.is_available_today ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" }
+            : { availability: "https://schema.org/PreOrder" }),
+          url: `https://nantart.ir/products/${product.slug}`
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "خانه", item: "https://nantart.ir/" },
+          { "@type": "ListItem", position: 2, name: "نان‌های تارت", item: "https://nantart.ir/products" },
+          { "@type": "ListItem", position: 3, name: product.name, item: `https://nantart.ir/products/${product.slug}` }
+        ]
+      }
+    ]
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <nav className="mb-6 text-xs text-tart-muted" aria-label="مسیر">
+        <Link href="/" className="hover:text-tart-red">خانه</Link> / <Link href="/products" className="hover:text-tart-red">نان‌های تارت</Link>
+        {product.categories?.name && <> / <Link href={`/products?category=${product.category_id}`} className="hover:text-tart-red">{product.categories.name}</Link></>}
+      </nav>
+
+      <div className="grid gap-8 md:grid-cols-2">
+        <ProductGallery images={images} name={product.name} />
+
+        <div className="space-y-5">
+          <div>
+            <div className="mb-2 flex flex-wrap gap-2 text-xs font-bold">
+              {product.categories?.name && <span className="rounded-full bg-tart-red/8 px-3 py-1 text-tart-red-dark">{product.categories.name}</span>}
+              {product.is_featured && <span className="rounded-full bg-tart-gold/15 px-3 py-1 text-tart-brown">ویژهٔ تارت</span>}
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-3xl font-extrabold">{product.name}</h1>
+              <FavoriteButton
+                productId={product.id}
+                isSignedIn={Boolean(session)}
+                initialFavorite={favoriteIds.has(product.id)}
+                returnTo={`/products/${product.slug}`}
+              />
+            </div>
+            {product.short_description && <p className="mt-3 text-sm leading-7 text-[#3d3d3d]">{product.short_description}</p>}
+          </div>
+
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            {product.health_id && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-tart-green/10 px-3 py-1.5 text-tart-green">
+                ✓ {product.health_id}
+              </span>
+            )}
+            {product.is_available_today ? (
+              <span className="rounded-full bg-tart-cream px-3 py-1.5 text-tart-brown">پخت امروز</span>
+            ) : (
+              <span className="rounded-full bg-tart-charcoal/6 px-3 py-1.5 text-tart-muted">امروز پخت نمی‌شود</span>
+            )}
+            {product.weight_grams && <span className="rounded-full bg-tart-cream px-3 py-1.5 font-nums text-tart-brown">{product.weight_grams.toLocaleString("fa-IR")} گرم</span>}
+          </div>
+
+          {product.description && <p className="text-sm leading-8 text-[#3a3a3a]">{product.description}</p>}
+
+          <ProductOrderBox
+            productId={product.id}
+            slug={product.slug}
+            name={product.name}
+            price={product.price}
+            image={images.find((image: any) => image.is_cover)?.url ?? images[0]?.url ?? null}
+            minQty={product.min_order_qty ?? 1}
+            maxQty={product.max_order_qty ?? 20}
+            remaining={!product.is_available_today ? 0 : remaining < 0 ? 99 : remaining}
+          />
+
+          {product.storage_instructions && (
+            <p className="rounded-2xl bg-tart-cream p-4 text-xs leading-7 text-tart-brown">نگهداری: {product.storage_instructions}</p>
+          )}
+        </div>
+      </div>
+
+      <ProductReviews
+        productId={product.id}
+        ratingAverage={Number(product.rating_average) || 0}
+        ratingCount={Number(product.rating_count) || 0}
+        reviews={(reviewsResult.data ?? []) as any[]}
+      />
+
+      {(relatedResult.data ?? []).length > 0 && (
+        <section className="mt-14" aria-labelledby="related-title">
+          <h2 id="related-title" className="mb-4 text-xl font-extrabold">نان‌های مرتبط</h2>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {relatedProducts.map((related: any) => {
+              const relatedRemaining = !related.is_available_today ? 0 : dailyStockRemaining(related.daily_stock, dailyStockUsedToday(related));
+              return (
+                <div key={related.id} className="rounded-3xl border border-tart-charcoal/6 bg-white p-4">
+                  <div className="relative mb-3">
+                    <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center rounded-2xl bg-tart-wheat">
+                      <span className="font-latin text-[10px] text-tart-brown/60">PHOTO</span>
+                    </Link>
+                    <FavoriteButton
+                      productId={related.id}
+                      isSignedIn={Boolean(session)}
+                      initialFavorite={favoriteIds.has(related.id)}
+                      returnTo={`/products/${product.slug}`}
+                      className="absolute left-3 top-3 z-10"
+                    />
+                  </div>
+                  <h3 className="text-sm font-extrabold"><Link href={`/products/${related.slug}`} className="hover:text-tart-red">{related.name}</Link></h3>
+                  <p className="mt-1 font-nums text-xs text-tart-red-dark">{related.price > 0 ? formatToman(related.price, false) : "قیمت روز"}</p>
+                  <AddToCartButton
+                    productId={related.id}
+                    slug={related.slug}
+                    name={related.name}
+                    price={related.price}
+                    minQty={related.min_order_qty ?? 1}
+                    maxQty={related.max_order_qty ?? 20}
+                    remaining={relatedRemaining < 0 ? 99 : relatedRemaining}
+                    hasPrice={related.price > 0}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

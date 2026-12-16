@@ -4,11 +4,14 @@ import { normalizePhone } from "@/lib/auth/otp";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSession, setSessionCookie, CUSTOMER_COOKIE } from "@/lib/auth/session";
 import { requestMeta } from "@/lib/auth/request";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 /** ورود اختیاری با رمز عبور (شمارهٔ موبایل یا ایمیل) */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "customer-password-login", 12, 15 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تلاش‌های ورود زیاد است؛ کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const identifierRaw = String(body?.identifier ?? "").trim();
   const password = String(body?.password ?? "");

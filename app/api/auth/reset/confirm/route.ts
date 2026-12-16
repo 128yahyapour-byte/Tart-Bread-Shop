@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { normalizePhone, verifyOtp } from "@/lib/auth/otp";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { revokeAllSessions } from "@/lib/auth/session";
 import { zodFirstError, phoneSchema, otpSchema, customerPasswordSchema } from "@/lib/validation";
 
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 /** گام ۲ بازیابی رمز: تأیید کد و رمز جدید؛ همهٔ سشن‌ها باطل می‌شوند */
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, "password-reset-confirm", 10, 60 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد تلاش‌های بازیابی زیاد است؛ یک ساعت دیگر دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
   const phoneParsed = phoneSchema.safeParse(body?.phone);
   const codeParsed = otpSchema.safeParse(body?.code);

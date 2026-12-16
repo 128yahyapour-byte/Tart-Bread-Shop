@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getCustomerSession, revokeAllSessions } from "@/lib/auth/session";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, customerPasswordSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const session = await getCustomerSession();
   if (!session) return NextResponse.json({ ok: false, message: "ابتدا وارد شوید." }, { status: 401 });
+  const limit = checkRateLimit(request, "customer-password-change", 5, 60 * 60_000, session.customer.id);
+  if (!limit.allowed) return NextResponse.json({ ok: false, message: "تعداد تلاش برای تغییر رمز زیاد است؛ بعداً دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
 
   const body = await request.json().catch(() => null);
   const newPassword = customerPasswordSchema.safeParse(String(body?.newPassword ?? ""));

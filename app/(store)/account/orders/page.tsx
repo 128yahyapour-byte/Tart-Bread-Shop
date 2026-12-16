@@ -2,6 +2,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
+import ReorderOrderButton from "@/components/cart/ReorderOrderButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌های من | نان تارت کاشمر" };
@@ -38,14 +39,17 @@ export default async function OrdersPage() {
       ) : (
         <ul className="mt-4 divide-y divide-tart-charcoal/6">
           {(orders ?? []).map((order: any) => (
-            <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-              <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
-              <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
-                {statusLabels[order.status] ?? order.status}
-              </span>
-              <span>{order.delivery_method === "pickup" ? "تحویل حضوری" : "ارسال با پیک"}</span>
-              <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
-              <strong className="font-nums">{formatToman(order.total)}</strong>
+            <li key={order.id} className="border-b border-tart-charcoal/6 py-4 last:border-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
+                <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
+                  {statusLabels[order.status] ?? order.status}
+                </span>
+                <span>{order.delivery_method === "pickup" ? "تحویل حضوری" : "ارسال با پیک"}</span>
+                <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
+                <strong className="font-nums">{formatToman(order.total)}</strong>
+                <ReorderOrderButton orderId={order.id} />
+              </div>
             </li>
           ))}
         </ul>

@@ -15,33 +15,49 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const body = await request.json().catch(() => null);
   const paymentRef = String(body?.paymentRef ?? "").trim();
-  if (!paymentRef) return NextResponse.json({ ok: false, message: "شمارهٔ پیگیری پرداخت را وارد کنید." }, { status: 400 });
 
   const { data: before } = await supabase
     .from("orders")
-    .select("id, order_number, payment_status, payment_method")
+    .select("id, order_number, payment_status, payment_method, receipt_path, receipt_status")
     .eq("id", params.id)
     .maybeSingle();
   if (!before) return NextResponse.json({ ok: false, message: "سفارش پیدا نشد." }, { status: 404 });
   if (before.payment_status === "paid") {
     return NextResponse.json({ ok: false, message: "این سفارش قبلاً پرداخت‌شده ثبت شده است." }, { status: 409 });
   }
+  if (before.payment_method !== "card_to_card") {
+    return NextResponse.json({ ok: false, message: "تأیید دستی فقط برای سفارش کارت‌به‌کارت مجاز است." }, { status: 409 });
+  }
+  const approvingReceipt = Boolean(before.receipt_path && before.receipt_status === "pending");
+  if (!paymentRef && !approvingReceipt) {
+    return NextResponse.json({ ok: false, message: "شمارهٔ پیگیری پرداخت یا رسید در انتظار بررسی لازم است." }, { status: 400 });
+  }
+  const confirmedRef = paymentRef || "رسید کارت‌به‌کارت تأیید شد";
 
-  const { error } = await supabase
+  let update = supabase
     .from("orders")
     .update({
       payment_status: "paid",
-      payment_ref: paymentRef,
+      payment_ref: confirmedRef,
       payment_gateway: "manual",
-      paid_at: new Date().toISOString()
+      paid_at: new Date().toISOString(),
+      ...(approvingReceipt ? {
+        receipt_status: "approved",
+        receipt_review_note: null,
+        receipt_reviewed_at: new Date().toISOString(),
+        receipt_reviewed_by: guard.admin.id
+      } : {})
     })
-    .eq("id", params.id);
-  if (error) return NextResponse.json({ ok: false, message: "ثبت پرداخت ناموفق بود." }, { status: 500 });
+    .eq("id", params.id)
+    .eq("payment_status", "pending");
+  if (approvingReceipt) update = update.eq("receipt_status", "pending").eq("receipt_path", before.receipt_path);
+  const { error, data: updated } = await update.select("id").maybeSingle();
+  if (error || !updated) return NextResponse.json({ ok: false, message: "ثبت پرداخت ناموفق بود یا وضعیت سفارش/رسید تغییر کرده است؛ صفحه را تازه کنید." }, { status: 409 });
 
   await logAdminAction(
     guard.admin.id, "mark_order_paid", "order", params.id,
     { payment_status: before.payment_status },
-    { payment_status: "paid", payment_ref: paymentRef },
+    { payment_status: "paid", payment_ref: confirmedRef, receipt_status: approvingReceipt ? "approved" : before.receipt_status },
     requestMeta(request)
   );
   return NextResponse.json({ ok: true, message: `پرداخت سفارش «${before.order_number}» تأیید شد.` });
