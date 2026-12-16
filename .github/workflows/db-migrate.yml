@@ -1,0 +1,31 @@
+name: DB migrate
+
+# اعمال schema (۰۰۰۱ تا ۰۰۱۱) روی Postgres سرور شخصی (Liara).
+# secret لازم: LIARA_DATABASE_URL — رشتهٔ اتصال Postgres ساخته‌شده در پنل لیارا.
+# مقدار هرگز در مخزن نمی‌آید.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "deploy/db/**"
+      - ".github/workflows/db-migrate.yml"
+
+jobs:
+  apply-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations to Liara Postgres
+        env:
+          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+        run: bash deploy/db/apply-migrations.sh
+      - name: Report table inventory
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
+            "select table_name from information_schema.tables where table_schema = 'public' order by table_name;"

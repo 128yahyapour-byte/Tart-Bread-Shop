@@ -18,10 +18,16 @@ create unique index if not exists idx_orders_payment_authority
 create index if not exists idx_orders_receipt_status
   on orders(receipt_status) where receipt_status = 'pending';
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('payment-receipts', 'payment-receipts', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-on conflict (id) do update set public = false, file_size_limit = 5242880,
-  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+-- باکت فقط در محیط Supabase ساخته می‌شود؛ روی Postgres ساده (Liara) رسیدها روی دیسک می‌روند.
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('payment-receipts', 'payment-receipts', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+    on conflict (id) do update set public = false, file_size_limit = 5242880,
+      allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+  end if;
+end $$;
 
 -- Keep the existing transactional order creator while adding region selection and
 -- the online-payment method. This wrapper runs in the same transaction.
