@@ -22,6 +22,27 @@ run_sql -c "create table if not exists public.schema_migrations (
   applied_at timestamptz not null default now()
 );"
 
+# ─── نقش‌های سازگار با Supabase ───
+# migrationها در GRANT/REVOKE به نقش‌های anon/authenticated/service_role ارجاع
+# می‌دهند (در Supabase همیشه موجودند). روی Postgres سادهٔ Liara همین‌جا ساخته
+# می‌شوند تا اسکریپت‌ها بدون تغییر اجرا شوند؛ NOLOGIN هستند و هیچ دسترسی
+# ورودی نمی‌دهند.
+run_sql <<'SQL'
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then
+    create role service_role nologin;
+  end if;
+end
+$$;
+SQL
+
 cd "$MIGRATIONS_DIR"
 applied=0
 skipped=0
