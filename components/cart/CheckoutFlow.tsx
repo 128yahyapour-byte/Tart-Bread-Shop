@@ -447,7 +447,7 @@ export default function CheckoutFlow({
               {session ? (
                 <div className="mt-3 space-y-3">
                   <p className="text-xs leading-6 text-tart-muted">
-                    به‌ازای هر {faNumber(LOYALTY_TOMAN_PER_EARNED_POINT)} تومان از مبلغ نهایی نانِ پرداخت‌شده یک امتیاز می‌گیرید؛ هر امتیاز {faNumber(LOYALTY_TOMAN_PER_POINT)} تومان از مبلغ نان کم می‌کند.
+                    به‌ازای هر {faNumber(LOYALTY_TOMAN_PER_EARNED_POINT)} تومان از مبلغ نهایی نانِ پرداخت‌شده یک امتیاز می‌گیرید (سطح نقره‌ای ۱٫۲۵ و سطح طلایی ۱٫۵ برابر)؛ هر امتیاز {faNumber(LOYALTY_TOMAN_PER_POINT)} تومان از مبلغ نان کم می‌کند.
                   </p>
                   {loyaltyQuoteStatus === "ready" && loyaltyQuote ? (
                     <>

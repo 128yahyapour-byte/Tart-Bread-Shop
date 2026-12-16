@@ -3,6 +3,14 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
+import {
+  LOYALTY_TIER_LABELS,
+  loyaltyMultiplierLabel,
+  loyaltyNextTier,
+  loyaltyTierForSpend,
+  loyaltyTierProgressPercent,
+  type LoyaltyTier
+} from "@/lib/loyalty";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "حساب من | نان تارت کاشمر" };
@@ -21,19 +29,25 @@ const statusLabels: Record<string, string> = {
 export default async function AccountPage() {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
-  const [{ data: customer }, { data: orders }] = supabase
+  const [{ data: customer }, { data: orders }, { data: loyalty }] = supabase
     ? await Promise.all([
-        supabase.from("customers").select("loyalty_points_balance").eq("id", session!.customer.id).maybeSingle(),
+        supabase.from("customers").select("loyalty_points_balance, loyalty_tier, total_spent").eq("id", session!.customer.id).maybeSingle(),
         supabase
           .from("orders")
           .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
           .eq("customer_id", session!.customer.id)
           .order("created_at", { ascending: false })
-          .limit(5)
+          .limit(5),
+        supabase.rpc("customer_loyalty_summary", { p_customer: session!.customer.id })
       ])
-    : [{ data: null }, { data: [] }];
+    : [{ data: null }, { data: [] }, { data: null }];
   const pointsBalance = Number(customer?.loyalty_points_balance ?? 0);
   const recentOrders = orders ?? [];
+
+  const lifetimeSpend = Number(loyalty?.spend ?? customer?.total_spent ?? 0);
+  const tier: LoyaltyTier = (loyalty?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
+  const { nextTier, threshold, remaining } = loyaltyNextTier(lifetimeSpend);
+  const progress = loyaltyTierProgressPercent(lifetimeSpend);
 
   return (
     <div className="space-y-6">
@@ -60,6 +74,32 @@ export default async function AccountPage() {
             <span className="block text-xs text-tart-brown">امتیاز خرید</span>
             <strong className="font-nums text-tart-brown">{faNumber(pointsBalance)} امتیاز</strong>
             <small className="block text-[10px] text-tart-muted">هر امتیاز ۱۰۰ تومان تخفیف در تسویه</small>
+          </li>
+          <li className="rounded-xl border border-tart-gold/30 bg-tart-gold/10 p-3 sm:col-span-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-xs text-tart-brown">سطح وفاداری</span>
+              <strong className="text-sm text-tart-brown">
+                {LOYALTY_TIER_LABELS[tier]} — {loyaltyMultiplierLabel(tier)}
+              </strong>
+            </div>
+            <p className="mt-1 font-nums text-[11px] text-tart-muted">
+              خرید خالص شما: {formatToman(lifetimeSpend)}
+            </p>
+            <div
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-tart-charcoal/10"
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="پیشرفت تا سطح بعدی"
+            >
+              <div className="h-full rounded-full bg-tart-gold" style={{ width: `${progress}%` }} />
+            </div>
+            <small className="mt-2 block text-[11px] text-tart-muted">
+              {nextTier && threshold !== null
+                ? `${formatToman(remaining)} خرید دیگر تا سطح ${LOYALTY_TIER_LABELS[nextTier]} (${formatToman(threshold)} خرید خالص)`
+                : "به بالاترین سطح وفاداری رسیده‌اید؛ امتیاز خرید شما ۱٫۵ برابر است."}
+            </small>
           </li>
         </ul>
         <Link href="/account/profile" className="mt-4 inline-flex rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark">

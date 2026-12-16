@@ -394,8 +394,9 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
     const columns = Object.keys(rows[0] ?? {});
     if (!columns.length) return { data: null as unknown as T, error: { message: "داده‌ای برای درج نیست" } };
     const conflict = (this.conflictTarget ?? "").split(",").map((part) => part.trim()).filter(Boolean);
-    const updates = columns.filter((name) => !conflict.includes(name)).map((name) => `${ident(name)} = excluded.${ident(name)}`);
-    const onConflict = conflict.length ? ` on conflict (${conflict.map(ident).join(", ")}) do ${updates.length ? `update set ${updates.join(", ")}` : "nothing"}` : "";
+    const target = conflict.length ? conflict : await primaryKey(sql, this.table);
+    const updates = columns.filter((name) => !target.includes(name)).map((name) => `${ident(name)} = excluded.${ident(name)}`);
+    const onConflict = target.length ? ` on conflict (${target.map(ident).join(", ")}) do ${updates.length ? `update set ${updates.join(", ")}` : "nothing"}` : "";
     const values = rows.flatMap((row) => columns.map((name) => row[name] ?? null));
     const statement =
       `insert into ${ident(this.table)} (${columns.map(ident).join(", ")}) values ` +
@@ -427,6 +428,23 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
   ): PromiseLike<R1 | R2> {
     return this.run().then(onfulfilled, onrejected);
   }
+}
+
+/** کلید اصلی جدول را از کاتالوگ می‌خواند؛ برای upsert بدون onConflict. */
+const PK_CACHE = new Map<string, string[]>();
+
+async function primaryKey(sql: Sql, table: string): Promise<string[]> {
+  const cached = PK_CACHE.get(table);
+  if (cached) return cached;
+  const rows = (await sql.unsafe(
+    `select a.attname as name from pg_index i
+       join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+      where i.indrelid = $1::regclass and i.indisprimary`,
+    [table] as never[]
+  )) as unknown as { name: string }[];
+  const columns = rows.map((row) => row.name);
+  PK_CACHE.set(table, columns);
+  return columns;
 }
 
 /** ستون‌های تودرتو را با کوئری دوم پر می‌کند (مثل select تو در توی PostgREST). */

@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
+import { LOYALTY_TIER_LABELS, loyaltyMultiplierLabel, loyaltyTierForSpend, type LoyaltyTier } from "@/lib/loyalty";
 import CustomerActions from "@/components/admin/CustomerActions";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
   const { data: customer } = await supabase.from("customers").select("*").eq("id", params.id).maybeSingle();
   if (!customer) notFound();
 
-  const [orders, addresses, pointsLedger] = await Promise.all([
+  const [orders, addresses, pointsLedger, loyalty] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_number, status, total, created_at")
@@ -35,15 +36,24 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
       .select("id, order_id, entry_type, points_delta, description, created_at")
       .eq("customer_id", params.id)
       .order("created_at", { ascending: false })
-      .limit(50)
+      .limit(50),
+    supabase.rpc("customer_loyalty_summary", { p_customer: params.id })
   ]);
+
+  const lifetimeSpend = Number(loyalty?.spend ?? customer.total_spent ?? 0);
+  const tier: LoyaltyTier = (loyalty?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
 
   const stats = [
     { label: "تعداد سفارش", value: faNumber(customer.total_orders ?? 0) },
     { label: "مجموع خرید", value: formatToman(customer.total_spent ?? 0) },
     { label: "میانگین سفارش", value: formatToman(customer.total_orders ? Math.round((customer.total_spent ?? 0) / customer.total_orders) : 0) },
     { label: "عضویت از", value: formatJalali(customer.registered_at, true) },
-    { label: "امتیاز قابل‌استفاده", value: `${faNumber(customer.loyalty_points_balance ?? 0)} امتیاز` }
+    { label: "امتیاز قابل‌استفاده", value: `${faNumber(customer.loyalty_points_balance ?? 0)} امتیاز` },
+    {
+      label: "سطح وفاداری",
+      value: LOYALTY_TIER_LABELS[tier],
+      hint: `${loyaltyMultiplierLabel(tier)} · خرید خالص ${formatToman(lifetimeSpend, false)} تومان`
+    }
   ];
 
   return (
@@ -57,11 +67,12 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <b className="block font-nums text-lg font-extrabold text-tart-red">{stat.value}</b>
             <span className="text-[11px] font-semibold text-tart-muted">{stat.label}</span>
+            {stat.hint && <small className="mt-1 block text-[10px] text-tart-muted">{stat.hint}</small>}
           </div>
         ))}
       </div>
