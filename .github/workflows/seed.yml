@@ -1,0 +1,35 @@
+name: Seed content
+
+# درون‌ریزی داده‌های آغازین (دسته‌ها، محصولات، کد تخفیف، پرسش‌ها، بازخوردها)
+# روی Postgres سرور شخصی در Liara. secret لازم: LIARA_DATABASE_URL — همان‌که DB migrate دارد.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/seed.sql"
+      - ".github/workflows/seed.yml"
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply seed content
+        env:
+          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+        run: |
+          : "${DATABASE_URL:?LIARA_DATABASE_URL secret is not set}"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+      - name: Report row counts
+        env:
+          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
+            "select 'categories' as tbl, count(*) from categories union all
+             select 'products', count(*) from products union all
+             select 'discount_codes', count(*) from discount_codes union all
+             select 'faqs', count(*) from faqs union all
+             select 'testimonials', count(*) from testimonials union all
+             select 'delivery_zones', count(*) from delivery_zones;"

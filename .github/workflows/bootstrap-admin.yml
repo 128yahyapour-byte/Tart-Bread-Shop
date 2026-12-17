@@ -1,0 +1,29 @@
+name: Bootstrap admin
+
+# ساخت نخستین مدیر ارشد روی Postgres سرور شخصی در Liara (فقط اگر هیچ مدیری نباشد).
+# رمز موقت فقط یک‌بار در لاگ همین اجرا چاپ می‌شود و در نخستین ورود باید تغییر کند.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/bootstrap-admin-ci.mjs"
+      - ".github/workflows/bootstrap-admin.yml"
+
+jobs:
+  bootstrap-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Create first super admin
+        env:
+          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          ADMIN_NAME: ${{ vars.ADMIN_NAME }}
+        run: node scripts/bootstrap-admin-ci.mjs
