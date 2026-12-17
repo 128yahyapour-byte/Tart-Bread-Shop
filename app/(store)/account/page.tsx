@@ -44,8 +44,8 @@ export default async function AccountPage() {
   const pointsBalance = Number(customer?.loyalty_points_balance ?? 0);
   const recentOrders = orders ?? [];
 
-  const lifetimeSpend = Number(loyalty?.spend ?? customer?.total_spent ?? 0);
-  const tier: LoyaltyTier = (loyalty?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
+  const lifetimeSpend = Number(loyalty?.data?.spend ?? customer?.total_spent ?? 0);
+  const tier: LoyaltyTier = (loyalty?.data?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
   const { nextTier, threshold, remaining } = loyaltyNextTier(lifetimeSpend);
   const progress = loyaltyTierProgressPercent(lifetimeSpend);
 

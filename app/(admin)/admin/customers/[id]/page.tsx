@@ -40,8 +40,8 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
     supabase.rpc("customer_loyalty_summary", { p_customer: params.id })
   ]);
 
-  const lifetimeSpend = Number(loyalty?.spend ?? customer.total_spent ?? 0);
-  const tier: LoyaltyTier = (loyalty?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
+  const lifetimeSpend = Number(loyalty?.data?.spend ?? customer.total_spent ?? 0);
+  const tier: LoyaltyTier = (loyalty?.data?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
 
   const stats = [
     { label: "تعداد سفارش", value: faNumber(customer.total_orders ?? 0) },
