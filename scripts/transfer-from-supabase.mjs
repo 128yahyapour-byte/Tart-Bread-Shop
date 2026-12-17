@@ -39,10 +39,9 @@ async function supabaseTables() {
 }
 
 async function supabaseCount(table) {
-  const res = await fetch(`${supabaseUrl}/rest/v1/${encodeURIComponent(table)}?select=*`, {
-    headers: { ...headers, Prefer: "count=exact", Range: "0-0" }
+  const res = await fetch(`${supabaseUrl}/rest/v1/${encodeURIComponent(table)}?select=*&limit=1&offset=0`, {
+    headers: { ...headers, Prefer: "count=exact" }
   });
-  if (res.status === 416) return 0;
   if (!res.ok) fail(`شمارش جدول ${table} در Supabase ناموفق بود (${res.status}): ${(await res.text()).slice(0, 300)}`);
   const range = res.headers.get("content-range") || "";
   const total = Number(range.split("/")[1]);

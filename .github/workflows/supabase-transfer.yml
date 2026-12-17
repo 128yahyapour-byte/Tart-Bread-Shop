@@ -13,11 +13,6 @@ on:
         type: choice
         options: [report, copy]
         default: report
-  push:
-    branches: [main]
-    paths:
-      - "scripts/transfer-from-supabase.mjs"
-      - ".github/workflows/supabase-transfer.yml"
 
 jobs:
   transfer:
