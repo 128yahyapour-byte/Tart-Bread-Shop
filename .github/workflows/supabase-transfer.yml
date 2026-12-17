@@ -1,0 +1,38 @@
+name: Transfer data from Supabase
+
+# انتقال داده‌های پروژهٔ Supabase (theezqjgbssklisuqzoy) به Postgres سرور شخصی (Liara).
+# secret لازم: SUPABASE_SERVICE_ROLE_KEY (کلید سرویس Supabase) — همان LIARA_DATABASE_URL که DB migrate دارد.
+# حالت report فقط شمارش را گزارش می‌کند؛ حالت copy جدول‌های مقصد را خالی و همهٔ ردیف‌ها را با همان
+# شناسه‌ها و تاریخ‌ها می‌نویسد و سپس شمارش پیش و پس هر جدول را گزارش می‌کند.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "حالت اجرا: report (فقط شمارش) یا copy (انتقال کامل)"
+        type: choice
+        options: [report, copy]
+        default: report
+  push:
+    branches: [main]
+    paths:
+      - "scripts/transfer-from-supabase.mjs"
+      - ".github/workflows/supabase-transfer.yml"
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: https://theezqjgbssklisuqzoy.supabase.co
+      TRANSFER_MODE: ${{ github.event.inputs.mode || 'report' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Transfer data from Supabase to Liara Postgres
+        run: node scripts/transfer-from-supabase.mjs
