@@ -34,3 +34,46 @@ export function orderStatusMessage(orderNumber: string, status: string): string 
   };
   return messages[status] ?? `وضعیت سفارش ${orderNumber} به‌روزرسانی شد.`;
 }
+
+/** برگرداندن خطای پایگاه‌دادهٔ ثبت سفارش به پیام فارسی روشن (مشترک بین فروشگاه و سفارش تلفنی) */
+export function checkoutMessage(error: string): string {
+  if (error.includes("checkout:empty_cart")) return "سبد خرید خالی است.";
+  if (error.includes("checkout:duplicate_products")) return "سبد خرید نامعتبر است؛ صفحه را تازه کنید.";
+  if (error.includes("checkout:invalid_delivery")) return "روش تحویل معتبر نیست.";
+  if (error.includes("checkout:payment_unavailable")) return "روش پرداخت در دسترس نیست؛ روش دیگری انتخاب کنید.";
+  if (error.includes("checkout:zone_required")) return "محدودهٔ ارسال را انتخاب کنید.";
+  if (error.includes("checkout:zone_unavailable")) return "این محدودهٔ ارسال دیگر فعال نیست؛ محدودهٔ دیگری انتخاب کنید.";
+  if (error.includes("checkout:cod_unavailable")) return "پرداخت در محل برای این محدوده فعال نیست؛ کارت‌به‌کارت یا پرداخت آنلاین را انتخاب کنید.";
+  if (error.includes("checkout:idempotency_conflict")) return "روش پرداخت، محدوده یا زمان تحویل این سفارش تغییر کرده است؛ صفحهٔ تسویه را تازه کنید.";
+  if (error.includes("checkout:terms_required")) return "پذیرش شرایط سفارش لازم است.";
+  if (error.includes("checkout:invalid_slot")) return "بازهٔ تحویل معتبر نیست؛ دوباره انتخاب کنید.";
+  if (error.includes("checkout:blackout")) return "این روز یا بازه برای روش تحویل انتخاب‌شده بسته شده است؛ زمان دیگری را انتخاب کنید.";
+  if (error.includes("checkout:slot_unavailable")) return "این بازه برای روز و روش تحویل انتخاب‌شده فعال نیست؛ بازهٔ دیگری برگزینید.";
+  if (error.includes("checkout:slot_full")) return "ظرفیت این بازه تکمیل شد؛ بازهٔ دیگری انتخاب کنید.";
+  if (error.includes("checkout:invalid_date")) return "روز تحویل گذشته یا معتبر نیست؛ روز دیگری انتخاب کنید.";
+  if (error.includes("checkout:address_required")) return "نشانی کامل تحویل را وارد کنید.";
+  if (error.includes("checkout:invalid_contact")) return "نام یا شمارهٔ موبایل معتبر نیست.";
+  if (error.includes("checkout:product_unavailable")) return "یکی از محصولات سبد دیگر موجود نیست؛ سبد را به‌روز کنید.";
+  if (error.includes("checkout:product_not_today")) return "یکی از محصولات امروز پخت نمی‌شود.";
+  if (error.includes("checkout:price_unavailable")) return "قیمت یکی از محصولات ثبت نشده است؛ آن را از سبد حذف کنید.";
+  if (error.includes("checkout:invalid_quantity")) return "تعداد یکی از محصولات معتبر نیست.";
+  if (error.includes("checkout:quantity_limit")) return "تعداد یکی از محصولات از حد مجاز خارج است.";
+  if (error.includes("checkout:stock_unavailable")) return "موجودی یکی از محصولات تمام شده است؛ سبد را به‌روز کنید.";
+  if (error.includes("checkout:customer_unavailable")) return "حساب مشتری در دسترس نیست؛ دوباره وارد شوید.";
+  if (error.includes("checkout:discount_invalid")) return "این کد تخفیف شناخته نشد یا غیرفعال است.";
+  if (error.includes("checkout:discount_not_started")) return "این کد تخفیف هنوز فعال نشده است.";
+  if (error.includes("checkout:discount_expired")) return "این کد تخفیف منقضی شده است.";
+  if (error.includes("checkout:discount_limit")) return "ظرفیت استفاده از این کد تخفیف پر شده است.";
+  if (error.includes("checkout:discount_minimum")) return "جمع سفارش به حداقل مبلغ لازم برای این کد نرسیده است.";
+  if (error.includes("checkout:discount_vip_only")) return "این کد فقط برای مشتریان ویژه است.";
+  if (error.includes("checkout:discount_first_order")) return "این کد فقط برای اولین سفارش است.";
+  if (error.includes("checkout:discount_new_customer")) return "این کد فقط برای مشتریان جدید است.";
+  if (error.includes("checkout:discount_customer_limit")) return "قبلاً از این کد استفاده کرده‌اید.";
+  if (error.includes("checkout:discount_products")) return "این کد فقط برای محصولات خاصی اعتبار دارد.";
+  if (error.includes("checkout:points_login_required")) return "برای مصرف امتیاز باید وارد حساب خود شوید.";
+  if (error.includes("checkout:points_insufficient")) return "موجودی امتیاز برای این سفارش کافی نیست؛ مقدار را به‌روز کنید.";
+  if (error.includes("checkout:points_ineligible")) return "تعداد امتیاز از مبلغ قابل‌تخفیف سفارش بیشتر است.";
+  if (error.includes("checkout:points_invalid")) return "تعداد امتیاز معتبر نیست.";
+  if (error.includes("checkout:courier_unavailable")) return "ارسال با پیک فعلاً در دسترس نیست؛ تحویل حضوری را انتخاب کنید.";
+  return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
+}

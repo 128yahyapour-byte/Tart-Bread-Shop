@@ -5,6 +5,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { getCardPaymentDetails } from "@/lib/payment-details";
+import { computeOrderEta } from "@/lib/order-eta";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "پیگیری سفارش | نان تارت کاشمر", robots: { index: false } };
@@ -41,7 +42,7 @@ export default async function OrderTrackingPage({
         supabase.from("order_status_history").select("to_status, note, created_at").eq("order_id", data.id).order("created_at")
       ]);
       if (!itemsResult.error && !historyResult.error) {
-        order = { ...data, items: itemsResult.data ?? [], history: historyResult.data ?? [] };
+        order = { ...data, items: itemsResult.data ?? [], history: historyResult.data ?? [], eta: computeOrderEta(data) };
       }
     }
   }

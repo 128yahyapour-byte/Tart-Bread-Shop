@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   };
   if (!sent && allowDevOtp()) {
     response.devCode = code;
-    response.message = "پیامک متصل نیست؛ کد فقط برای محیط توسعه نمایش داده می‌شود.";
+    response.message = "سامانهٔ پیامک هنوز متصل نیست؛ کد برای تست نمایش داده می‌شود.";
   }
   return NextResponse.json(response);
 }

@@ -35,7 +35,7 @@ export default async function AdminOrdersPage({
   if (supabase) {
     let query = supabase
       .from("orders")
-      .select("id, order_number, customer_name, customer_phone, delivery_method, status, payment_status, total, created_at", { count: "exact" });
+      .select("id, order_number, customer_name, customer_phone, delivery_method, status, payment_status, total, source, created_at", { count: "exact" });
     if (q) query = query.or(`order_number.ilike.%${q}%,customer_phone.ilike.%${q}%,customer_name.ilike.%${q}%`);
     if (status) query = query.eq("status", status);
     if (payment) query = query.eq("payment_status", payment);
@@ -58,9 +58,17 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold">سفارش‌ها</h1>
-        <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold">سفارش‌ها</h1>
+          <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
+        </div>
+        <Link href="/admin/orders/phone" className="inline-flex items-center gap-2 rounded-full bg-tart-red px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+            <path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" />
+          </svg>
+          سفارش تلفنی
+        </Link>
       </div>
 
       {!isSupabaseConfigured() && (
@@ -107,6 +115,7 @@ export default async function AdminOrdersPage({
               <tr key={order.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
                 <td className="p-3">
                   <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
+                  {order.source === "phone" && <span className="mt-1 block w-fit rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">تلفنی</span>}
                 </td>
                 <td className="p-3 text-xs">
                   {order.customer_name}

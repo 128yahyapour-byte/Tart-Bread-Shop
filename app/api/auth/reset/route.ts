@@ -48,6 +48,7 @@ export async function POST(request: Request) {
   };
   if (!sent && allowDevOtp()) {
     response.devCode = code;
+    response.message = "سامانهٔ پیامک هنوز متصل نیست؛ کد بازیابی برای تست نمایش داده می‌شود.";
   }
   return NextResponse.json(response);
 }

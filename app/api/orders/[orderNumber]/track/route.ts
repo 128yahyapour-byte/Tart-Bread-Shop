@@ -4,6 +4,7 @@ import { z } from "zod";
 import { normalizePhone } from "@/lib/auth/otp";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { computeOrderEta } from "@/lib/order-eta";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
 
   const response = NextResponse.json({
     ok: true,
-    order: { ...order, items: itemsResult.data ?? [], history: historyResult.data ?? [] }
+    order: { ...order, items: itemsResult.data ?? [], history: historyResult.data ?? [], eta: computeOrderEta(order) }
   }, { headers: { "Cache-Control": "no-store" } });
   const cookieOptions = {
     httpOnly: true,

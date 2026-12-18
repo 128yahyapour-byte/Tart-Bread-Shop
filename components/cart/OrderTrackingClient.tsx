@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
 import type { CardPaymentDetails } from "@/lib/payment-details";
+import type { OrderEta } from "@/lib/order-eta";
 
 interface TrackingOrder {
   id: string;
@@ -28,6 +30,7 @@ interface TrackingOrder {
   receipt_review_note: string | null;
   items: { product_name: string; quantity: number; unit_price: number; line_total: number }[];
   history: { to_status: string; note: string | null; created_at: string }[];
+  eta?: OrderEta | null;
 }
 
 const statusLabels: Record<string, string> = {
@@ -51,6 +54,7 @@ export default function OrderTrackingClient({
   cardPaymentDetails: CardPaymentDetails;
 }) {
   const [order, setOrder] = useState(initialOrder);
+  const router = useRouter();
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,6 +63,17 @@ export default function OrderTrackingClient({
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (initialOrder) setOrder(initialOrder);
+  }, [initialOrder]);
+
+  const liveStatus = order?.status;
+  useEffect(() => {
+    if (!liveStatus || !["new", "confirmed", "baking", "ready", "out_for_delivery"].includes(liveStatus)) return;
+    const timer = window.setInterval(() => router.refresh(), 60_000);
+    return () => window.clearInterval(timer);
+  }, [liveStatus, router]);
 
   async function findOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -196,6 +211,36 @@ export default function OrderTrackingClient({
             {statusLabels[order.status] ?? order.status}
           </span>
         </div>
+
+        {order.eta && (
+          <div
+            aria-live="polite"
+            className={`mt-5 flex items-start gap-3 rounded-2xl border p-4 ${
+              order.eta.state === "ready" || order.eta.state === "delivered"
+                ? "border-tart-green/25 bg-tart-green/8"
+                : "border-tart-gold/30 bg-tart-cream"
+            }`}
+          >
+            <span
+              aria-hidden
+              className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${
+                order.eta.state === "ready" || order.eta.state === "delivered" ? "bg-tart-green/15 text-tart-green" : "bg-tart-gold/20 text-tart-brown"
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs text-tart-muted">{order.eta.label}</p>
+              <p className={`mt-1 text-base font-extrabold ${order.eta.state === "ready" || order.eta.state === "delivered" ? "text-tart-green" : "text-tart-charcoal"}`}>
+                {order.eta.value}
+              </p>
+              {order.eta.hint && <p className="mt-1 text-xs leading-6 text-tart-muted">{order.eta.hint}</p>}
+            </div>
+          </div>
+        )}
 
         <div className="mt-6 border-t border-tart-charcoal/8 pt-5">
           <h2 className="mb-3 text-base font-extrabold">روند سفارش</h2>

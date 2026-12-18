@@ -53,5 +53,10 @@ export async function sendSms(
   }
 }
 
+/**
+ * تا زمانی که پنل پیامکی متصل نیست، کد ورود/بازیابی برای تست در پاسخ برمی‌گردد
+ * (حالت تست پروژه)؛ با تنظیم KAVENEGAR_API_KEY دیگر کد در پاسخ نمایش داده نمی‌شود.
+ * ALLOW_DEV_OTP=1 هم در محیط توسعه/تولید نمایش کد را مجاز می‌کند.
+ */
 export const allowDevOtp = (): boolean =>
-  process.env.ALLOW_DEV_OTP === "1" && process.env.NODE_ENV !== "production";
+  !env.kavenegarApiKey || process.env.ALLOW_DEV_OTP === "1";
