@@ -1,9 +1,39 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 import { tehranToday } from "@/lib/admin/tehran";
 import { tehranWeekdayId } from "@/lib/schedule";
 import { SITE_ORIGIN } from "@/lib/seo";
+import {
+  findWholesaleWindow,
+  quoteWholesaleOrder,
+  wholesaleItemsQuantity,
+  wholesaleMinOrderFor,
+  wholesaleTierForQuantity,
+  wholesaleTierRangeLabel,
+  wholesaleTiersFor,
+  wholesaleUnitPrice,
+  wholesaleWindowTimeLabel,
+  wholesaleWindowZoneNames,
+  type WholesaleConfig,
+  type WholesaleDeliveryWindow,
+  type WholesaleDeliveryZone,
+  type WholesalePriceTier
+} from "@/lib/wholesale-pricing";
+
+export {
+  findWholesaleWindow,
+  quoteWholesaleOrder,
+  wholesaleItemsQuantity,
+  wholesaleMinOrderFor,
+  wholesaleTierForQuantity,
+  wholesaleTierRangeLabel,
+  wholesaleTiersFor,
+  wholesaleUnitPrice,
+  wholesaleWindowTimeLabel,
+  wholesaleWindowZoneNames
+};
+export type { WholesaleConfig, WholesaleDeliveryWindow, WholesaleDeliveryZone, WholesalePriceTier };
 
 /**
  * پروندهٔ نانوایی‌های کاشمر (B2B).
@@ -81,6 +111,7 @@ export interface BakeryProduct {
   wholesalePrice: number;
   stock: number;
   wholesaleCapacity: number;
+  wholesaleTiers?: WholesalePriceTier[];
 }
 
 export interface Bakery {
@@ -92,8 +123,13 @@ export interface Bakery {
   neighborhood: string;
   healthId: string;
   healthExpiry: string;
+  wholesaleMinOrder?: number;
   hours: Record<BakeryDayId, BakeryDayHours>;
   products: BakeryProduct[];
+}
+
+export interface BakerySettingsData extends WholesaleConfig {
+  bakeries: Bakery[];
 }
 
 export type BakeryProductState = "in" | "low" | "out";
@@ -179,6 +215,19 @@ const dayHoursSchema = z
     }
   });
 
+const wholesaleTierSchema = z.object({
+  minQty: z
+    .number({ invalid_type_error: "حداقل تعداد پلکان قیمت عمده باید عدد صحیح باشد.", required_error: "حداقل تعداد پلکان قیمت عمده را وارد کنید." })
+    .int("حداقل تعداد پلکان قیمت عمده باید عدد صحیح باشد.")
+    .min(1, "حداقل تعداد پلکان قیمت عمده باید دست‌کم ۱ باشد.")
+    .max(100_000, "حداقل تعداد پلکان قیمت عمده بیش از حد مجاز است."),
+  price: z
+    .number({ invalid_type_error: "قیمت پلکان عمده باید عدد صحیح باشد.", required_error: "قیمت پلکان عمده را وارد کنید." })
+    .int("قیمت پلکان عمده باید عدد صحیح باشد.")
+    .min(1, "قیمت پلکان عمده باید بزرگ‌تر از صفر باشد.")
+    .max(100_000_000, "قیمت پلکان عمده بیش از حد مجاز است.")
+});
+
 const productSchema = z
   .object({
     bread: z.enum(BAKERY_BREAD_IDS, {
@@ -202,7 +251,12 @@ const productSchema = z
       })
       .int("ظرفیت عمده‌فروشی باید عدد صحیح باشد.")
       .min(0, "ظرفیت عمده‌فروشی نمی‌تواند منفی باشد.")
-      .max(100_000, "ظرفیت عمده‌فروشی بیش از حد مجاز است.")
+      .max(100_000, "ظرفیت عمده‌فروشی بیش از حد مجاز است."),
+    wholesaleTiers: z
+      .array(wholesaleTierSchema, { invalid_type_error: "پلکان‌های قیمت عمده باید فهرست باشند." })
+      .min(1, "هر پلکان قیمت عمده باید دست‌کم یک ردیف داشته باشد.")
+      .max(10, "تعداد پلکان‌های قیمت هر محصول بیش از حد مجاز است.")
+      .optional()
   })
   .superRefine((product, ctx) => {
     if (product.wholesaleCapacity > 0 && product.stock > product.wholesaleCapacity) {
@@ -211,6 +265,17 @@ const productSchema = z
         path: ["stock"],
         message: `موجودی «${product.name}» نباید از ظرفیت عمده‌فروشی بیشتر باشد.`
       });
+    }
+    const seen = new Set<number>();
+    for (const [index, tier] of (product.wholesaleTiers ?? []).entries()) {
+      if (seen.has(tier.minQty)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["wholesaleTiers", index, "minQty"],
+          message: `حداقل تعداد پلکان قیمت عمدهٔ «${product.name}» تکراری است.`
+        });
+      }
+      seen.add(tier.minQty);
     }
   });
 
@@ -236,6 +301,12 @@ const bakerySchema = z.object({
     .string({ invalid_type_error: "تاریخ انقضای مجوز بهداشتی معتبر نیست.", required_error: "تاریخ انقضای مجوز بهداشتی را وارد کنید." })
     .trim()
     .refine(isBakeryDate, "تاریخ انقضای مجوز بهداشتی معتبر نیست."),
+  wholesaleMinOrder: z
+    .number({ invalid_type_error: "حداقل سفارش عمده باید عدد صحیح باشد." })
+    .int("حداقل سفارش عمده باید عدد صحیح باشد.")
+    .min(1, "حداقل سفارش عمده باید دست‌کم ۱ عدد باشد.")
+    .max(100_000, "حداقل سفارش عمده بیش از حد مجاز است.")
+    .optional(),
   hours: z.object({
     shanbe: dayHoursSchema,
     yekshanbe: dayHoursSchema,
@@ -251,20 +322,151 @@ const bakerySchema = z.object({
     .max(50, "تعداد محصولات نانوایی بیش از حد مجاز است.")
 });
 
-const bakeriesFileSchema = z.object({
-  bakeries: z
-    .array(bakerySchema, { invalid_type_error: "فهرست نانوایی‌ها باید آرایه باشد.", required_error: "فهرست نانوایی‌ها را وارد کنید." })
-    .max(500, "تعداد نانوایی‌ها بیش از حد مجاز است.")
+/** اعتبارسنجی ساعت کاری یک روز (برای ویرایش ساعت‌ها از پنل نانوایی) */
+export const bakeryDayHoursSchema = dayHoursSchema;
+
+const wholesaleZoneSchema = z.object({
+  id: z
+    .string({ invalid_type_error: "شناسهٔ محدودهٔ ارسال معتبر نیست.", required_error: "شناسهٔ محدودهٔ ارسال را وارد کنید." })
+    .trim()
+    .regex(/^[a-z0-9-]{2,64}$/, "شناسهٔ محدودهٔ ارسال باید حروف کوچک انگلیسی، عدد یا خط تیره باشد."),
+  name: z.string().trim().min(2, "نام محدودهٔ ارسال را وارد کنید.").max(120, "نام محدودهٔ ارسال طولانی است.")
 });
+
+const wholesaleWindowSchema = z
+  .object({
+    id: z
+      .string({ invalid_type_error: "شناسهٔ بازهٔ ارسال معتبر نیست.", required_error: "شناسهٔ بازهٔ ارسال را وارد کنید." })
+      .trim()
+      .regex(/^[a-z0-9-]{2,64}$/, "شناسهٔ بازهٔ ارسال باید حروف کوچک انگلیسی، عدد یا خط تیره باشد."),
+    label: z.string().trim().min(2, "نام بازهٔ ارسال را وارد کنید.").max(100, "نام بازهٔ ارسال طولانی است."),
+    start: z.string().trim().regex(TIME_PATTERN, "ساعت شروع بازهٔ ارسال باید به شکل HH:MM باشد."),
+    end: z.string().trim().regex(TIME_PATTERN, "ساعت پایان بازهٔ ارسال باید به شکل HH:MM باشد."),
+    capacity: z
+      .number({ invalid_type_error: "ظرفیت بازهٔ ارسال باید عدد صحیح باشد.", required_error: "ظرفیت بازهٔ ارسال را وارد کنید." })
+      .int("ظرفیت بازهٔ ارسال باید عدد صحیح باشد.")
+      .min(0, "ظرفیت بازهٔ ارسال نمی‌تواند منفی باشد.")
+      .max(100_000, "ظرفیت بازهٔ ارسال بیش از حد مجاز است."),
+    zoneIds: z
+      .array(z.string().trim().min(1, "محدودهٔ ارسال معتبر نیست."), {
+        invalid_type_error: "محدوده‌های بازهٔ ارسال باید فهرست باشند."
+      })
+      .min(1, "دست‌کم یک محدوده برای هر بازهٔ ارسال انتخاب کنید.")
+      .max(100, "تعداد محدوده‌های بازهٔ ارسال بیش از حد مجاز است.")
+  })
+  .superRefine((window, ctx) => {
+    if (
+      TIME_PATTERN.test(window.start) &&
+      TIME_PATTERN.test(window.end) &&
+      clockMinutes(window.start) >= clockMinutes(window.end)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["end"],
+        message: "ساعت پایان بازهٔ ارسال باید بعد از ساعت شروع باشد."
+      });
+    }
+    const seen = new Set<string>();
+    for (const [index, zoneId] of window.zoneIds.entries()) {
+      if (seen.has(zoneId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["zoneIds", index],
+          message: "محدودهٔ ارسال در یک بازه تکراری است."
+        });
+      }
+      seen.add(zoneId);
+    }
+  });
+
+const bakeriesFileSchema = z
+  .object({
+    bakeries: z
+      .array(bakerySchema, { invalid_type_error: "فهرست نانوایی‌ها باید آرایه باشد.", required_error: "فهرست نانوایی‌ها را وارد کنید." })
+      .max(500, "تعداد نانوایی‌ها بیش از حد مجاز است."),
+    wholesaleDeliveryZones: z
+      .array(wholesaleZoneSchema, { invalid_type_error: "محدوده‌های ارسال عمده باید فهرست باشند." })
+      .max(100, "تعداد محدوده‌های ارسال عمده بیش از حد مجاز است.")
+      .optional()
+      .default([]),
+    wholesaleDeliveryWindows: z
+      .array(wholesaleWindowSchema, { invalid_type_error: "بازه‌های ارسال عمده باید فهرست باشند." })
+      .max(50, "تعداد بازه‌های ارسال عمده بیش از حد مجاز است.")
+      .optional()
+      .default([])
+  })
+  .superRefine((file, ctx) => {
+    const zoneIds = new Set<string>();
+    for (const [index, zone] of file.wholesaleDeliveryZones.entries()) {
+      if (zoneIds.has(zone.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["wholesaleDeliveryZones", index, "id"],
+          message: `شناسهٔ محدودهٔ «${zone.id}» تکراری است.`
+        });
+      }
+      zoneIds.add(zone.id);
+    }
+    const windowIds = new Set<string>();
+    for (const [index, window] of file.wholesaleDeliveryWindows.entries()) {
+      if (windowIds.has(window.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["wholesaleDeliveryWindows", index, "id"],
+          message: `شناسهٔ بازهٔ ارسال «${window.id}» تکراری است.`
+        });
+      }
+      windowIds.add(window.id);
+      for (const [zoneIndex, zoneId] of window.zoneIds.entries()) {
+        if (!zoneIds.has(zoneId)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["wholesaleDeliveryWindows", index, "zoneIds", zoneIndex],
+            message: `محدودهٔ «${zoneId}» در فهرست محدوده‌های کاشمر تعریف نشده است.`
+          });
+        }
+      }
+    }
+  });
 
 export const BAKERIES_FILE = join(process.cwd(), "data", "bakeries.json");
 
-/** خواندن و اعتبارسنجی فهرست نانوایی‌های کاشمر از data/bakeries.json */
-export async function loadBakeries(): Promise<Bakery[]> {
-  let raw: string;
+/**
+ * فایل ذخیره‌سازی ویرایش‌های پنل مدیریت روی دیسک اپ: کنار پوشهٔ آپلود روی دیسک
+ * لیارا (/data/bakeries.json)؛ در نبود آن، فایل همراه data/bakeries.json پیش‌فرض است.
+ */
+export function bakeriesStoreFile(): string {
+  if (process.env.BAKERIES_FILE) return process.env.BAKERIES_FILE;
+  if (process.env.UPLOAD_DIR) return join(dirname(process.env.UPLOAD_DIR), "bakeries.json");
+  return BAKERIES_FILE;
+}
+
+async function readTextFile(file: string): Promise<string | null> {
   try {
-    raw = await readFile(BAKERIES_FILE, "utf8");
+    return await readFile(file, "utf8");
   } catch {
+    return null;
+  }
+}
+
+type ParsedBakeriesFile = z.infer<typeof bakeriesFileSchema>;
+
+function assertUniqueSlugs(bakeries: Bakery[]): void {
+  const slugs = new Set<string>();
+  for (const bakery of bakeries) {
+    if (slugs.has(bakery.slug)) {
+      throw new Error(`فایل data/bakeries.json معتبر نیست: نامک «${bakery.slug}» تکراری است.`);
+    }
+    slugs.add(bakery.slug);
+  }
+}
+
+/** خواندن و اعتبارسنجی فایل کامل نانوایی‌ها و تنظیمات ارسال عمده */
+async function readBakeriesFile(): Promise<ParsedBakeriesFile> {
+  const store = bakeriesStoreFile();
+  let raw = await readTextFile(store);
+  if (raw === null && store !== BAKERIES_FILE) raw = await readTextFile(BAKERIES_FILE);
+  if (raw === null) {
     throw new Error("فهرست نانوایی‌های کاشمر بارگذاری نشد؛ فایل data/bakeries.json را بررسی کنید.");
   }
 
@@ -282,15 +484,105 @@ export async function loadBakeries(): Promise<Bakery[]> {
     throw new Error(`فایل data/bakeries.json معتبر نیست${where}: ${issue?.message ?? "اطلاعات نانوایی‌ها را بررسی کنید."}`);
   }
 
-  const bakeries = parsed.data.bakeries as Bakery[];
-  const slugs = new Set<string>();
-  for (const bakery of bakeries) {
-    if (slugs.has(bakery.slug)) {
-      throw new Error(`فایل data/bakeries.json معتبر نیست: نامک «${bakery.slug}» تکراری است.`);
-    }
-    slugs.add(bakery.slug);
+  const file = parsed.data as ParsedBakeriesFile;
+  const bakeries = file.bakeries as Bakery[];
+  assertUniqueSlugs(bakeries);
+  return {
+    bakeries,
+    wholesaleDeliveryZones: file.wholesaleDeliveryZones as WholesaleDeliveryZone[],
+    wholesaleDeliveryWindows: file.wholesaleDeliveryWindows as WholesaleDeliveryWindow[]
+  };
+}
+
+/** خواندن و اعتبارسنجی فهرست نانوایی‌های کاشمر از دیسک اپ یا فایل همراه پیش‌فرض */
+export async function loadBakeries(): Promise<Bakery[]> {
+  const file = await readBakeriesFile();
+  return file.bakeries;
+}
+
+/** بازه‌ها و محدوده‌های ارسال عمدهٔ کاشمر */
+export async function loadWholesaleConfig(): Promise<WholesaleConfig> {
+  const file = await readBakeriesFile();
+  return {
+    deliveryZones: file.wholesaleDeliveryZones,
+    deliveryWindows: file.wholesaleDeliveryWindows
+  };
+}
+
+/** همهٔ داده‌های تنظیمات B2B برای پنل مدیریت */
+export async function loadBakerySettings(): Promise<BakerySettingsData> {
+  const file = await readBakeriesFile();
+  return {
+    bakeries: file.bakeries,
+    deliveryZones: file.wholesaleDeliveryZones,
+    deliveryWindows: file.wholesaleDeliveryWindows
+  };
+}
+
+async function writeBakeriesFile(file: {
+  bakeries: Bakery[];
+  wholesaleDeliveryZones: WholesaleDeliveryZone[];
+  wholesaleDeliveryWindows: WholesaleDeliveryWindow[];
+}): Promise<void> {
+  const parsed = bakeriesFileSchema.safeParse(file);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.path.length ? ` (${issue.path.join(".")})` : "";
+    throw new Error(`اطلاعات نانوایی‌ها معتبر نیست${where}: ${issue?.message ?? "اطلاعات نانوایی‌ها را بررسی کنید."}`);
   }
-  return bakeries;
+  const data = parsed.data as ParsedBakeriesFile;
+  assertUniqueSlugs(data.bakeries as Bakery[]);
+  const store = bakeriesStoreFile();
+  const text = `${JSON.stringify(
+    {
+      bakeries: data.bakeries,
+      wholesaleDeliveryZones: data.wholesaleDeliveryZones,
+      wholesaleDeliveryWindows: data.wholesaleDeliveryWindows
+    },
+    null,
+    2
+  )}\n`;
+  const temp = `${store}.${process.pid}-${Date.now()}.tmp`;
+  try {
+    await mkdir(dirname(store), { recursive: true });
+    await writeFile(temp, text, "utf8");
+    await rename(temp, store);
+  } catch {
+    throw new Error("ذخیرهٔ فهرست نانوایی‌ها روی دیسک اپ انجام نشد؛ دسترسی نوشتن دیسک را بررسی کنید.");
+  }
+}
+
+/** ذخیرهٔ فهرست نانوایی‌ها پس از اعتبارسنجی فارسی در فایل دیسک اپ (نوشتن اتمیک) */
+export async function saveBakeries(bakeries: Bakery[]): Promise<void> {
+  let wholesaleDeliveryZones: WholesaleDeliveryZone[] = [];
+  let wholesaleDeliveryWindows: WholesaleDeliveryWindow[] = [];
+  try {
+    const current = await readBakeriesFile();
+    wholesaleDeliveryZones = current.wholesaleDeliveryZones;
+    wholesaleDeliveryWindows = current.wholesaleDeliveryWindows;
+  } catch {
+    // اگر فایل فعلی خوانده نشد، تنظیمات ارسال عمده خالی ذخیره می‌شود.
+  }
+  await writeBakeriesFile({ bakeries, wholesaleDeliveryZones, wholesaleDeliveryWindows });
+}
+
+/** ذخیرهٔ همهٔ تنظیمات B2B (نانوایی‌ها، پلکان‌ها، حداقل سفارش و بازه‌های ارسال) در یک نوشتن اتمیک */
+export async function saveBakerySettings(data: BakerySettingsData): Promise<void> {
+  await writeBakeriesFile({
+    bakeries: data.bakeries,
+    wholesaleDeliveryZones: data.deliveryZones,
+    wholesaleDeliveryWindows: data.deliveryWindows
+  });
+}
+
+/** ذخیرهٔ بازه‌ها و محدوده‌های ارسال عمده بدون دست‌زدن به نانوایی‌ها */
+export async function saveWholesaleConfig(config: WholesaleConfig): Promise<void> {
+  const current = await readBakeriesFile();
+  await writeBakeriesFile({
+    bakeries: current.bakeries,
+    wholesaleDeliveryZones: config.deliveryZones,
+    wholesaleDeliveryWindows: config.deliveryWindows
+  });
 }
 
 /** یک نانوایی با نامک؛ اگر نباشد null */

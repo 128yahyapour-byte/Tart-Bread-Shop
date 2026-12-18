@@ -71,6 +71,7 @@ API با `/api` آغاز می‌شود؛ بدنهٔ JSON و پاسخ‌ها UTF-
 | PATCH/DELETE | `/api/admin/products/{id}` | کارمند؛ ویرایش یا حذف محصول. |
 | POST/PATCH/DELETE | `/api/admin/products/{id}/variants` | کارمند؛ مدیریت گونه‌های محصول. |
 | POST/PATCH/DELETE | `/api/admin/products/{id}/images` و `/images/{imageId}` | کارمند؛ مدیریت تصویر. |
+| POST/PATCH/DELETE | `/api/admin/bakeries` | کارمند؛ فهرست نانوایی‌های کاشمر در `data/bakeries.json`: افزودن، ویرایش و حذف نانوایی و محصولات با ثبت در audit log. |
 | POST/PUT | `/api/admin/categories` | مدیر؛ ساخت یا مرتب‌سازی دسته‌ها. |
 | PATCH/DELETE | `/api/admin/categories/{id}` | مدیر؛ ویرایش یا حذف دسته. |
 | PATCH | `/api/admin/customers/{id}` | مدیر؛ تغییر وضعیت مشتری. |

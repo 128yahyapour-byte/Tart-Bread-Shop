@@ -9,6 +9,7 @@
       "neighborhood": "بلوار سید مرتضی",
       "healthId": "162354",
       "healthExpiry": "2027-06-21",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "06:00", "end": "22:00" },
         "yekshanbe": { "open": true, "start": "06:00", "end": "22:00" },
@@ -38,6 +39,7 @@
       "neighborhood": "خیابان مدرس",
       "healthId": "163210",
       "healthExpiry": "2027-03-20",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "06:30", "end": "20:00" },
         "yekshanbe": { "open": true, "start": "06:30", "end": "20:00" },
@@ -63,6 +65,7 @@
       "neighborhood": "بلوار آزادی",
       "healthId": "164075",
       "healthExpiry": "2026-12-01",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "07:00", "end": "21:00" },
         "yekshanbe": { "open": true, "start": "07:00", "end": "21:00" },
@@ -87,6 +90,7 @@
       "neighborhood": "خیابان قائم",
       "healthId": "165119",
       "healthExpiry": "2027-09-22",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "05:30", "end": "22:30" },
         "yekshanbe": { "open": true, "start": "05:30", "end": "22:30" },
@@ -112,6 +116,7 @@
       "neighborhood": "بلوار شهید مدرس",
       "healthId": "166402",
       "healthExpiry": "2027-01-20",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "06:00", "end": "21:00" },
         "yekshanbe": { "open": true, "start": "06:00", "end": "21:00" },
@@ -136,6 +141,7 @@
       "neighborhood": "شهرک امام",
       "healthId": "167883",
       "healthExpiry": "2027-11-21",
+      "wholesaleMinOrder": 10,
       "hours": {
         "shanbe": { "open": true, "start": "06:00", "end": "20:30" },
         "yekshanbe": { "open": true, "start": "06:00", "end": "20:30" },
@@ -151,6 +157,39 @@
         { "bread": "tannouri", "name": "نان تنوری", "wholesalePrice": 7900, "stock": 100, "wholesaleCapacity": 260 },
         { "bread": "other", "name": "نان آرد کامل", "wholesalePrice": 8900, "stock": 16, "wholesaleCapacity": 200 }
       ]
+    }
+  ],
+  "wholesaleDeliveryZones": [
+    { "id": "seyed-mortaza", "name": "بلوار سید مرتضی" },
+    { "id": "modarres", "name": "بلوار مدرس" },
+    { "id": "azadi", "name": "بلوار آزادی" },
+    { "id": "ghaem", "name": "خیابان قائم" },
+    { "id": "emam", "name": "شهرک امام" }
+  ],
+  "wholesaleDeliveryWindows": [
+    {
+      "id": "wholesale-morning",
+      "label": "صبح",
+      "start": "07:00",
+      "end": "10:00",
+      "capacity": 120,
+      "zoneIds": ["seyed-mortaza", "modarres", "azadi", "ghaem"]
+    },
+    {
+      "id": "wholesale-midday",
+      "label": "ظهر",
+      "start": "11:00",
+      "end": "14:00",
+      "capacity": 180,
+      "zoneIds": ["seyed-mortaza", "modarres", "azadi", "ghaem", "emam"]
+    },
+    {
+      "id": "wholesale-evening",
+      "label": "عصر",
+      "start": "16:00",
+      "end": "19:00",
+      "capacity": 150,
+      "zoneIds": ["seyed-mortaza", "modarres", "azadi", "ghaem", "emam"]
     }
   ]
 }

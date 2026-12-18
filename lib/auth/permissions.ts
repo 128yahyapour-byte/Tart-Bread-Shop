@@ -182,6 +182,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ]
   },
   {
+    id: "wholesale",
+    label: "حساب‌های عمده",
+    description: "تنظیم روش پرداخت، سقف اعتبار و مهلت تسویهٔ خریداران عمده",
+    permissions: [
+      { key: "wholesale.manage", label: "مدیریت شرایط حساب و اعتبار خریدار عمده", defaultRole: "admin" }
+    ]
+  },
+  {
     id: "discounts",
     label: "تخفیف‌ها",
     description: "کدهای تخفیف فروشگاه و قواعد استفاده از آن‌ها",
@@ -277,6 +285,15 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ]
   },
   {
+    id: "bakeries",
+    label: "نانوایی‌های کاشمر",
+    description: "فهرست نانوایی‌های طرف قرارداد B2B، ساعت کاری، موجودی محصولات و درخواست‌های عمده",
+    permissions: [
+      { key: "bakeries.view", label: "دیدن نانوایی‌های کاشمر و درخواست‌های B2B", defaultRole: "staff" },
+      { key: "bakeries.edit", label: "ویرایش، افزودن و حذف نانوایی و محصولات", defaultRole: "staff" }
+    ]
+  },
+  {
     id: "audit",
     label: "دفتر حسابرسی",
     description: "تاریخچهٔ اقدام‌های مدیران پنل",
@@ -358,6 +375,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/users": return "users.view";
     case "/admin/permissions": return "permissions.manage";
     case "/admin/alerts": return "alerts.view";
+    case "/admin/bakeries": return "bakeries.view";
     case "/admin/audit": return "audit.view";
     default: return null;
   }
@@ -401,6 +419,7 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "quality") return `quality.${action}`;
   if (first === "delivery-capacity") return verb === "GET" ? "delivery_capacity.view" : "delivery_capacity.edit";
   if (first === "delivery-blackouts") return `delivery_blackouts.${action}`;
+  if (first === "bakeries") return verb === "GET" ? "bakeries.view" : "bakeries.edit";
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
   if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
   if (first === "settings") return verb === "GET" ? "settings.view" : "settings.edit";
@@ -412,7 +431,10 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "faqs") return `faqs.${action}`;
   if (first === "testimonials") return verb === "GET" ? "testimonials.view" : "testimonials.moderate";
   if (first === "reviews") return verb === "GET" ? "reviews.view" : "reviews.moderate";
-  if (first === "customers") return verb === "GET" ? "customers.view" : "customers.edit";
+  if (first === "customers") {
+    if (segments.includes("wholesale-terms")) return "wholesale.manage";
+    return verb === "GET" ? "customers.view" : "customers.edit";
+  }
   return null;
 }
 
@@ -434,6 +456,7 @@ function pagePermission(pathname: string): string | null {
   if (first === "quality") return "quality.view";
   if (first === "delivery-capacity") return "delivery_capacity.view";
   if (first === "delivery-blackouts") return "delivery_blackouts.view";
+  if (first === "bakeries") return "bakeries.view";
   if (first === "orders") {
     if (segments[1] === "phone") return "orders.create_phone";
     return "orders.view";
