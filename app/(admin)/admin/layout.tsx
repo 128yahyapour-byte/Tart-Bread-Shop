@@ -5,6 +5,7 @@ const adminNav = [
   { href: "/admin", label: "داشبورد", icon: "▣" },
   { href: "/admin/products", label: "محصولات", icon: "◍" },
   { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
+  { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
@@ -41,6 +42,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const visibleAdminNav = adminNav.filter((item) =>
     (item.href !== "/admin/users" || session.admin.role === "super_admin") &&
     (item.href !== "/admin/inventory" || session.admin.role !== "accountant") &&
+    (item.href !== "/admin/waste" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/cash-drawer" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/bake-board" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/delivery-capacity" || session.admin.role === "admin" || session.admin.role === "super_admin") &&
