@@ -159,6 +159,17 @@ type SubscriptionSummary = {
   paidOrders: number;
   conversionRate: number | null;
 };
+type LostDemandProduct = { productId: string; name: string; total: number; notified: number; waiting: number };
+type LostDemandDay = { date: string; label: string; total: number; notified: number; waiting: number };
+type LostDemandSummary = {
+  total: number;
+  notified: number;
+  waiting: number;
+  topProducts: LostDemandProduct[];
+  days: LostDemandDay[];
+};
+
+const EMPTY_LOST_DEMAND: LostDemandSummary = { total: 0, notified: 0, waiting: 0, topProducts: [], days: [] };
 
 function orderSourceOf(order: ReportOrder): ReportOrderSource {
   if (order.source === "subscription" || order.subscription_id) return "subscription";
@@ -244,6 +255,101 @@ async function fetchSubscriptionSummary(
   };
 }
 
+/**
+ * تقاضای ازدست‌رفته: درخواست‌های «خبرم کن» برای نان‌های ناموجود در روزهای بازه.
+ * شمارش به تفکیک محصول و روز، با جدا کردن درخواست‌های خبر داده‌شده از در انتظار.
+ */
+async function fetchLostDemand(
+  supabase: DbClient,
+  fromDate: JalaliDateParts,
+  toDate: JalaliDateParts
+): Promise<LostDemandSummary> {
+  const fromDateString = gregorianDateString(fromDate);
+  const toDateString = gregorianDateString(toDate);
+  type WaitRow = { id: string; product_id: string | null; wait_date: string; notified_at: string | null };
+  const rows: WaitRow[] = [];
+  const PAGE = 1000;
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("product_wait_requests")
+      .select("id, product_id, wait_date, notified_at")
+      .gte("wait_date", fromDateString)
+      .lte("wait_date", toDateString)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) {
+      // اگر جدول درخواست‌های انتظار در دسترس نباشد، گزارش کلی نباید از کار بیفتد.
+      if (/does not exist/i.test(error.message ?? "")) return EMPTY_LOST_DEMAND;
+      throw new Error("گزارش تقاضای ازدست‌رفته بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    const page = (data ?? []) as WaitRow[];
+    rows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 20000) throw new Error("تعداد درخواست‌های انتظار در این بازه زیاد است؛ بازهٔ زمانی کوتاه‌تری انتخاب کنید.");
+  }
+  if (!rows.length) return EMPTY_LOST_DEMAND;
+
+  const productIds = [...new Set(rows.map((row) => row.product_id).filter((id): id is string => Boolean(id)))];
+  const productNames = new Map<string, string>();
+  for (const group of chunks(productIds, 500)) {
+    const { data, error } = await supabase.from("products").select("id, name").in("id", group);
+    if (error) throw new Error("نام محصولات گزارش تقاضای ازدست‌رفته بارگذاری نشد.");
+    for (const product of (data ?? []) as { id: string; name: string }[]) productNames.set(product.id, product.name);
+  }
+
+  let total = 0;
+  let notified = 0;
+  let waiting = 0;
+  const perProduct = new Map<string, LostDemandProduct>();
+  const perDay = new Map<string, LostDemandDay>();
+  for (const row of rows) {
+    const isNotified = Boolean(row.notified_at);
+    const productKey = row.product_id ?? "unknown";
+    const product = perProduct.get(productKey) ?? {
+      productId: productKey,
+      name: row.product_id ? productNames.get(row.product_id) ?? "نان حذف‌شده" : "نان حذف‌شده",
+      total: 0,
+      notified: 0,
+      waiting: 0
+    };
+    product.total += 1;
+    if (isNotified) product.notified += 1;
+    else product.waiting += 1;
+    perProduct.set(productKey, product);
+
+    const dayKey = String(row.wait_date ?? "").slice(0, 10);
+    if (dayKey) {
+      const day = perDay.get(dayKey) ?? {
+        date: dayKey,
+        label: formatJalali(new Date(`${dayKey}T12:00:00Z`)),
+        total: 0,
+        notified: 0,
+        waiting: 0
+      };
+      day.total += 1;
+      if (isNotified) day.notified += 1;
+      else day.waiting += 1;
+      perDay.set(dayKey, day);
+    }
+
+    total += 1;
+    if (isNotified) notified += 1;
+    else waiting += 1;
+  }
+
+  return {
+    total,
+    notified,
+    waiting,
+    topProducts: [...perProduct.values()]
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "fa"))
+      .slice(0, 8),
+    days: [...perDay.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -259,10 +365,11 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   }
 
   const previousFrom = from - days * DAY_MS;
-  const [orders, previousOrders, subscriptionSummary] = await Promise.all([
+  const [orders, previousOrders, subscriptionSummary, lostDemand] = await Promise.all([
     fetchOrders(supabase, from, toExclusive, true),
     fetchOrders(supabase, previousFrom, from, false),
-    fetchSubscriptionSummary(supabase, toExclusive, fromDate, toDate)
+    fetchSubscriptionSummary(supabase, toExclusive, fromDate, toDate),
+    fetchLostDemand(supabase, fromDate, toDate)
   ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
@@ -379,6 +486,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     paymentMethods: [...paymentMap.entries()].map(([method, value]) => ({ method, ...value })),
     deliveryMethods: [...deliveryMap.entries()].map(([method, value]) => ({ method, ...value })),
     orderSources: [...orderSourceMap.values()],
-    subscriptionSummary
+    subscriptionSummary,
+    lostDemand
   };
 }

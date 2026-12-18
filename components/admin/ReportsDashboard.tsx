@@ -36,6 +36,13 @@ type Report = {
     paidOrders: number;
     conversionRate: number | null;
   };
+  lostDemand: {
+    total: number;
+    notified: number;
+    waiting: number;
+    topProducts: { productId: string; name: string; total: number; notified: number; waiting: number }[];
+    days: { date: string; label: string; total: number; notified: number; waiting: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -184,6 +191,25 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
             ["اشتراک هفتگی", "هفتهٔ ردشده", report.subscriptionSummary.weeksSkipped, "هفته"],
             ["اشتراک هفتگی", "سفارش پرداخت‌شده از پیش‌نویس", report.subscriptionSummary.paidOrders, "سفارش"],
             ["اشتراک هفتگی", "نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده", report.subscriptionSummary.conversionRate ?? "", report.subscriptionSummary.conversionRate === null ? "بدون پیش‌نویس" : "درصد"]
+          ]),
+      ...(report.lostDemand.total === 0
+        ? [["تقاضای ازدست‌رفته", "در این بازه درخواست «خبرم کن»ی ثبت نشده است.", "", ""]]
+        : [
+            ["تقاضای ازدست‌رفته", "کل درخواست‌های انتظار", report.lostDemand.total, "درخواست"],
+            ["تقاضای ازدست‌رفته", "خبر داده‌شده", report.lostDemand.notified, "درخواست"],
+            ["تقاضای ازدست‌رفته", "در انتظار", report.lostDemand.waiting, "درخواست"],
+            ...report.lostDemand.topProducts.map((product) => [
+              "تقاضای ازدست‌رفته",
+              `محصول: ${product.name}`,
+              product.total,
+              `خبر داده‌شده ${product.notified} · در انتظار ${product.waiting}`
+            ]),
+            ...report.lostDemand.days.map((day) => [
+              "تقاضای ازدست‌رفته",
+              `روز: ${day.label}`,
+              day.total,
+              `خبر داده‌شده ${day.notified} · در انتظار ${day.waiting}`
+            ])
           ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
     ];
@@ -409,6 +435,82 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                     ? `از ${faNumber(report.subscriptionSummary.draftsBuilt)} پیش‌نویس، ${faNumber(report.subscriptionSummary.paidOrders)} سفارش پرداخت‌شده ثبت شده است.`
                     : "برای سنجش نرخ تبدیل، هنوز پیش‌نویسی در این بازه ساخته نشده است."}
                 </p>
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">تقاضای ازدست‌رفته</h2>
+              <p className="text-xs text-tart-muted">درخواست‌های «خبرم کن» برای نان‌های ناموجود در روزهای این بازه؛ تفکیک خبر داده‌شده از در انتظار</p>
+            </div>
+            {report.lostDemand.total === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه «خبرم کن»ی برای نان‌های ناموجود ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">کل درخواست‌ها</p>
+                    <strong className="mt-1 block font-nums text-xl">{faNumber(report.lostDemand.total)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs text-tart-green">خبر داده‌شده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-green">{faNumber(report.lostDemand.notified)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">در انتظار</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{faNumber(report.lostDemand.waiting)}</strong>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">بیشترین تقاضا به تفکیک محصول</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">محصول</th>
+                        <th scope="col" className="py-2">کل</th>
+                        <th scope="col" className="py-2">خبر داده‌شده</th>
+                        <th scope="col" className="py-2">در انتظار</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.lostDemand.topProducts.map((product) => (
+                        <tr key={product.productId} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{product.name}</th>
+                          <td className="py-3 font-nums">{faNumber(product.total)}</td>
+                          <td className="py-3 font-nums">{faNumber(product.notified)}</td>
+                          <td className="py-3 font-nums">{faNumber(product.waiting)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">شمارش روزانه</h3>
+                <div className="mt-2 max-h-72 overflow-y-auto rounded-xl border border-tart-charcoal/8">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2 pr-3">روز</th>
+                        <th scope="col" className="py-2">کل</th>
+                        <th scope="col" className="py-2">خبر داده‌شده</th>
+                        <th scope="col" className="py-2 pl-3">در انتظار</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.lostDemand.days.map((day) => (
+                        <tr key={day.date} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-right font-bold">{day.label}</th>
+                          <td className="py-2.5 font-nums">{faNumber(day.total)}</td>
+                          <td className="py-2.5 font-nums">{faNumber(day.notified)}</td>
+                          <td className="py-2.5 pl-3 font-nums">{faNumber(day.waiting)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </article>
