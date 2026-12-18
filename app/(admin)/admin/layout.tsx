@@ -4,6 +4,7 @@ import LogoutButton from "@/components/auth/LogoutButton";
 
 const adminNav = [
   { href: "/admin", label: "داشبورد", icon: "▣" },
+  { href: "/admin/alerts", label: "هشدارهای امروز", icon: "⚠" },
   { href: "/admin/products", label: "محصولات", icon: "◍" },
   { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
   { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },

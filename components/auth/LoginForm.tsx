@@ -20,7 +20,6 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [referralCode, setReferralCode] = useState(initialReferralCode);
-  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [stage, setStage] = useState<"input" | "code">("input");
   const [status, setStatus] = useState<{ type: "ok" | "err" | "info"; text: string } | null>(null);
@@ -65,7 +64,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   async function loginPassword() {
     setBusy(true);
     setStatus(null);
-    const result = await post("/api/auth/login-password", { identifier, password });
+    const result = await post("/api/auth/login-password", { phone, password });
     setBusy(false);
     if (!result.ok) {
       setStatus({ type: "err", text: result.message ?? "ورود ناموفق بود." });
@@ -198,12 +197,14 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
           className="space-y-4 rounded-3xl border border-tart-charcoal/8 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]"
         >
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">شمارهٔ موبایل یا ایمیل</span>
+            <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">شمارهٔ موبایل</span>
             <input
-              type="text"
+              type="tel"
+              inputMode="numeric"
               dir="ltr"
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="۰۹۱۲۳۴۵۶۷۸۹"
               className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left"
               required
             />
@@ -226,11 +227,14 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
           >
             {busy ? "لطفاً صبر کنید…" : "ورود"}
           </button>
-          <a href="/forgot-password" className="block text-center text-xs font-bold text-tart-red-dark">
-            رمز عبور را فراموش کرده‌اید؟
-          </a>
         </form>
       )}
+
+      <p className="mt-4 text-center text-xs">
+        <a href="/forgot-password" className="font-bold text-tart-red-dark">
+          رمز عبور را فراموش کرده‌اید؟ بازیابی با کد پیامکی
+        </a>
+      </p>
     </div>
   );
 }

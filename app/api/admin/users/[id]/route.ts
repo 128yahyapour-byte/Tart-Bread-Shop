@@ -35,7 +35,7 @@ export async function PATCH(request: Request, { params }: AdminUserRouteParams) 
 
   const { data: before, error: readError } = await supabase
     .from("admin_users")
-    .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
+    .select("id, phone, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
     .eq("id", params.id)
     .maybeSingle();
   if (readError) return NextResponse.json({ ok: false, message: "خواندن حساب کاربری ناموفق بود." }, { status: 503 });
@@ -70,7 +70,7 @@ export async function PATCH(request: Request, { params }: AdminUserRouteParams) 
     .eq("id", params.id)
     .eq("role", before.role)
     .eq("is_active", before.is_active)
-    .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
+    .select("id, phone, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
     .maybeSingle();
   if (updateError) return NextResponse.json({ ok: false, message: "ذخیرهٔ تغییر دسترسی ناموفق بود." }, { status: 503 });
   if (!user) return NextResponse.json({ ok: false, message: "حساب هم‌زمان تغییر کرده است؛ فهرست را تازه کنید." }, { status: 409 });
@@ -84,8 +84,8 @@ export async function PATCH(request: Request, { params }: AdminUserRouteParams) 
     roleChanged ? "change_admin_role" : "deactivate_admin_user",
     "admin_user",
     user.id,
-    { email: before.email, full_name: before.full_name, role: before.role, is_active: before.is_active },
-    { email: user.email, full_name: user.full_name, role: user.role, is_active: user.is_active },
+    { phone: before.phone, full_name: before.full_name, role: before.role, is_active: before.is_active },
+    { phone: user.phone, full_name: user.full_name, role: user.role, is_active: user.is_active },
     requestMeta(request)
   );
 

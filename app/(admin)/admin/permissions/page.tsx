@@ -17,14 +17,14 @@ export default async function AdminPermissionsPage() {
   } else {
     const { data, error } = await supabase
       .from("admin_users")
-      .select("id, email, full_name, role, is_active, permissions, last_login_at")
+      .select("id, phone, full_name, role, is_active, permissions, last_login_at")
       .order("created_at", { ascending: true });
     if (error) {
       loadError = "فهرست اعضای تیم بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.";
     } else {
       users = (data ?? []).map((user: any) => ({
         id: user.id,
-        email: user.email,
+        phone: user.phone,
         full_name: user.full_name,
         role: user.role,
         is_active: Boolean(user.is_active),

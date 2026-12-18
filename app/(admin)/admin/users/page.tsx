@@ -16,7 +16,7 @@ export default async function AdminUsersPage() {
   } else {
     const { data, error } = await supabase
       .from("admin_users")
-      .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
+      .select("id, phone, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
       .order("created_at", { ascending: true });
     if (error) loadError = "فهرست حساب‌های تیم بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.";
     else users = (data ?? []) as TeamMember[];

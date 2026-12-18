@@ -50,7 +50,7 @@ export default async function AuditLogPage({
   if (supabase) {
     let query = supabase
       .from("audit_log")
-      .select("id, action, entity_type, entity_id, created_at, admin_users(full_name, email), ip_address", { count: "exact" });
+      .select("id, action, entity_type, entity_id, created_at, admin_users(full_name, phone), ip_address", { count: "exact" });
     if (q) query = query.or(`action.ilike.%${q}%,entity_type.ilike.%${q}%`);
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
@@ -103,7 +103,7 @@ export default async function AuditLogPage({
                 <td className="p-3 text-xs font-bold">{actionLabels[entry.action] ?? entry.action}</td>
                 <td className="p-3 text-xs">
                   {entry.admin_users?.full_name ?? "—"}
-                  <span dir="ltr" className="block text-[10px] text-tart-muted">{entry.admin_users?.email ?? ""}</span>
+                  <span dir="ltr" className="block text-[10px] text-tart-muted">{entry.admin_users?.phone ?? ""}</span>
                 </td>
                 <td className="p-3 text-xs">
                   <span dir="ltr" className="font-latin">{entry.entity_type ?? "—"}</span>

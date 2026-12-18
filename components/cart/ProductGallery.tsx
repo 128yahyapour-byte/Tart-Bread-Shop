@@ -19,7 +19,7 @@ export default function ProductGallery({ images, name }: { images: { id: string;
   return (
     <div className="space-y-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={current.url} alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl object-cover shadow-[0_22px_60px_rgba(139,90,43,.14)]" />
+      <img src={current.url} alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl bg-white object-contain p-3 shadow-[0_22px_60px_rgba(139,90,43,.14)]" />
       {ordered.length > 1 && (
         <div className="flex justify-center gap-2">
           {ordered.map((image, dot) => (

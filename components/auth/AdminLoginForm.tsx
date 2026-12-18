@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 export default function AdminLoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [mustChange, setMustChange] = useState(false);
@@ -18,7 +18,7 @@ export default function AdminLoginForm() {
     const response = await fetch("/api/auth/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ phone, password })
     });
     const result = await response.json();
     setBusy(false);
@@ -103,8 +103,8 @@ export default function AdminLoginForm() {
         </p>
       )}
       <label className="block">
-        <span className={labelClass}>ایمیل</span>
-        <input type="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} required />
+        <span className={labelClass}>شمارهٔ موبایل</span>
+        <input type="tel" inputMode="numeric" dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={phone} onChange={(event) => setPhone(event.target.value)} className={inputClass} required />
       </label>
       <label className="block">
         <span className={labelClass}>رمز عبور</span>
@@ -113,6 +113,9 @@ export default function AdminLoginForm() {
       <button type="submit" disabled={busy} className="w-full rounded-full bg-tart-red py-3.5 font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60">
         {busy ? "…" : "ورود به پنل"}
       </button>
+      <a href="/admin/forgot-password" className="block text-center text-xs font-bold text-tart-red-dark">
+        رمز عبور را فراموش کرده‌اید؟ بازیابی با کد پیامکی
+      </a>
       <p className="rounded-xl bg-tart-charcoal/4 p-3 text-right text-[11px] leading-6 text-tart-muted">
         امنیت: بعد از ۵ تلاش ناموفق، حساب ۱۵ دقیقه قفل می‌شود. تمام اقدامات در پنل ثبت و قابل پیگیری است.
       </p>

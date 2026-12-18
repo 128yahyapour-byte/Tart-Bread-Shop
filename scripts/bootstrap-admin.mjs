@@ -51,30 +51,40 @@ async function main() {
   }
 
   const prompt = createInterface({ input: stdin, output: stdout });
-  let email;
+  let phone;
   let fullName;
   try {
-    email = (await prompt.question("ایمیل مدیر ارشد: ")).trim().toLowerCase();
+    phone = (await prompt.question("شمارهٔ موبایل مدیر ارشد (مثلاً ۰۹۳۵۸۴۲۴۴۰۲): ")).trim();
     fullName = (await prompt.question("نام مدیر ارشد: ")).trim();
   } finally {
     prompt.close();
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("نشانی ایمیل معتبر وارد کنید.");
+  const faDigits = "۰۱۲۳۴۵۶۷۸۹";
+  const arDigits = "٠١٢٣٤٥٦٧٨٩";
+  const normalizedPhone = phone
+    .replace(/[۰-۹]/g, (d) => String(faDigits.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String(arDigits.indexOf(d)))
+    .replace(/[\s-()]/g, "")
+    .trim()
+    .replace(/^\+98/, "0")
+    .replace(/^0098/, "0")
+    .replace(/^98(?=9)/, "0");
+  if (!/^09\d{9}$/.test(normalizedPhone)) throw new Error("شمارهٔ موبایل معتبر وارد کنید؛ با ۰۹ شروع شود و ۱۱ رقم باشد.");
   if (fullName.length < 2) throw new Error("نام مدیر باید دست‌کم دو نویسه باشد.");
 
   const password = randomBytes(24).toString("base64url");
   const passwordHash = await bcrypt.hash(password, 12);
   try {
-    await sql`insert into admin_users (email, password_hash, full_name, role, is_active, must_change_password)
-      values (${email}, ${passwordHash}, ${fullName}, 'super_admin', true, true)`;
+    await sql`insert into admin_users (phone, email, password_hash, full_name, role, is_active, must_change_password)
+      values (${normalizedPhone}, ${`${normalizedPhone}@admin.nantart.ir`}, ${passwordHash}, ${fullName}, 'super_admin', true, true)`;
   } catch (error) {
     throw new Error(`ساخت حساب مدیر ناموفق بود: ${error instanceof Error ? error.message : "خطای پایگاه‌داده"}`);
   } finally {
     await sql.end();
   }
 
-  console.log("\nحساب مدیر ارشد ساخته شد. رمز موقت را اکنون در محل امن نگه دارید؛ دوباره نمایش داده نمی‌شود:");
+  console.log("\nحساب مدیر ارشد ساخته شد. ورود با شمارهٔ موبایل انجام می‌شود. رمز موقت را اکنون در محل امن نگه دارید؛ دوباره نمایش داده نمی‌شود:");
   console.log(password);
   console.log("در نخستین ورود، رمز جدید تعیین کنید.");
 }

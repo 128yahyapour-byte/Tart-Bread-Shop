@@ -23,7 +23,7 @@ export interface CustomerRecord {
 
 export interface AdminRecord {
   id: string;
-  email: string;
+  phone: string | null;
   full_name: string;
   role: "super_admin" | "admin" | "staff" | "accountant";
   must_change_password: boolean;
@@ -146,7 +146,7 @@ export async function getAdminSession(allowRefresh = false): Promise<{ sessionId
 
   const adminResult = await supabase
     .from("admin_users")
-    .select("id, email, full_name, role, must_change_password, is_active, permissions")
+    .select("id, phone, full_name, role, must_change_password, is_active, permissions")
     .eq("id", session.user_id)
     .maybeSingle();
   let admin: any = adminResult.data;
@@ -154,7 +154,7 @@ export async function getAdminSession(allowRefresh = false): Promise<{ sessionId
   if (error && String(error.message ?? "").includes("permissions")) {
     const fallback = await supabase
       .from("admin_users")
-      .select("id, email, full_name, role, must_change_password, is_active")
+      .select("id, phone, full_name, role, must_change_password, is_active")
       .eq("id", session.user_id)
       .maybeSingle();
     admin = fallback.data;
@@ -169,7 +169,7 @@ export async function getAdminSession(allowRefresh = false): Promise<{ sessionId
     sessionId: session.id,
     admin: {
       id: admin.id,
-      email: admin.email,
+      phone: admin.phone ?? null,
       full_name: admin.full_name,
       role: admin.role,
       must_change_password: admin.must_change_password,

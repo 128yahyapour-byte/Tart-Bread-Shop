@@ -53,7 +53,7 @@ export async function PATCH(request: Request) {
 
   const { data: before, error: readError } = await supabase
     .from("admin_users")
-    .select("id, email, full_name, role, is_active, permissions")
+    .select("id, phone, full_name, role, is_active, permissions")
     .eq("id", userId)
     .maybeSingle();
   if (readError) {
@@ -85,7 +85,7 @@ export async function PATCH(request: Request) {
     .update({ permissions: normalized })
     .eq("id", before.id)
     .eq("role", before.role)
-    .select("id, email, full_name, role, is_active, permissions")
+    .select("id, phone, full_name, role, is_active, permissions")
     .maybeSingle();
   if (updateError) {
     return NextResponse.json({ ok: false, message: "ذخیرهٔ مجوزها ناموفق بود؛ دوباره تلاش کنید." }, { status: 503 });
@@ -99,8 +99,8 @@ export async function PATCH(request: Request) {
     "update_admin_permissions",
     "admin_user",
     user.id,
-    { email: before.email, full_name: before.full_name, role: before.role, permissions: beforePermissions },
-    { email: user.email, full_name: user.full_name, role: user.role, permissions: normalized },
+    { phone: before.phone, full_name: before.full_name, role: before.role, permissions: beforePermissions },
+    { phone: user.phone, full_name: user.full_name, role: user.role, permissions: normalized },
     requestMeta(request)
   );
 

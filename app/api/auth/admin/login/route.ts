@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { normalizePhone, isValidPhone } from "@/lib/auth/otp";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSession, setSessionCookie, ADMIN_COOKIE } from "@/lib/auth/session";
 import { requestMeta } from "@/lib/auth/request";
@@ -11,15 +12,19 @@ export const dynamic = "force-dynamic";
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 
-/** ورود مدیر: ایمیل + رمز؛ ۵ تلاش ناموفق → قفل ۱۵ دقیقه؛ ثبت در Audit Log */
+/** ورود مدیر: شمارهٔ موبایل + رمز؛ ۵ تلاش ناموفق → قفل ۱۵ دقیقه؛ ثبت در Audit Log */
 export async function POST(request: Request) {
   const limit = checkRateLimit(request, "admin-login", 15, 15 * 60_000);
   if (!limit.allowed) return NextResponse.json({ ok: false, message: "تلاش‌های ورود زیاد است؛ کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   const body = await request.json().catch(() => null);
-  const email = String(body?.email ?? "").trim().toLowerCase();
+  const phoneRaw = String(body?.phone ?? "").trim();
   const password = String(body?.password ?? "");
-  if (!email || !password) {
-    return NextResponse.json({ ok: false, message: "ایمیل و رمز عبور را وارد کنید." }, { status: 400 });
+  if (!phoneRaw || !password) {
+    return NextResponse.json({ ok: false, message: "شمارهٔ موبایل و رمز عبور را وارد کنید." }, { status: 400 });
+  }
+  const phone = normalizePhone(phoneRaw);
+  if (!isValidPhone(phone)) {
+    return NextResponse.json({ ok: false, message: "شمارهٔ موبایل معتبر نیست؛ با ۰۹ شروع شود و ۱۱ رقم باشد." }, { status: 400 });
   }
 
   const supabase = getSupabaseAdmin();
@@ -29,15 +34,15 @@ export async function POST(request: Request) {
 
   const { data: admin } = await supabase
     .from("admin_users")
-    .select("id, email, password_hash, full_name, role, is_active, failed_login_attempts, locked_until, must_change_password")
-    .eq("email", email)
+    .select("id, phone, password_hash, full_name, role, is_active, failed_login_attempts, locked_until, must_change_password")
+    .eq("phone", phone)
     .maybeSingle();
 
   const meta = requestMeta(request);
 
   if (!admin) {
-    await logAdminAction(null, "admin_login_failed", "admin_user", null, null, { email }, meta);
-    return NextResponse.json({ ok: false, message: "ایمیل یا رمز عبور نادرست است." }, { status: 401 });
+    await logAdminAction(null, "admin_login_failed", "admin_user", null, null, { phone }, meta);
+    return NextResponse.json({ ok: false, message: "شمارهٔ موبایل یا رمز عبور نادرست است." }, { status: 401 });
   }
   if (!admin.is_active) {
     return NextResponse.json({ ok: false, message: "این حساب غیرفعال شده است." }, { status: 403 });
@@ -66,7 +71,7 @@ export async function POST(request: Request) {
         ok: false,
         message:
           left > 0
-            ? `ایمیل یا رمز عبور نادرست است؛ ${left} تلاش باقی مانده.`
+            ? `شمارهٔ موبایل یا رمز عبور نادرست است؛ ${left} تلاش باقی مانده.`
             : `حساب به‌مدت ${LOCK_MINUTES} دقیقه قفل شد.`
       },
       { status: 401 }
@@ -80,7 +85,7 @@ export async function POST(request: Request) {
 
   const token = await createSession(supabase, "admin", admin.id, meta);
   await setSessionCookie(ADMIN_COOKIE, token, "admin");
-  await logAdminAction(admin.id, "admin_login", "admin_user", admin.id, null, { email: admin.email }, meta);
+  await logAdminAction(admin.id, "admin_login", "admin_user", admin.id, null, { phone: admin.phone }, meta);
 
   return NextResponse.json({
     ok: true,

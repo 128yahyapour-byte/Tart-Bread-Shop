@@ -4,6 +4,9 @@ import { DELIVERY_SLOTS, isDeliveryDate, isDeliveryMethod } from "@/lib/delivery
 
 export const dynamic = "force-dynamic";
 
+/** ظرفیت پیش‌فرض هر بازه وقتی مدیر هنوز ظرفیت روزانه‌ای تعیین نکرده است (سفارش آزمایشی باز می‌ماند). */
+const DEFAULT_SLOT_CAPACITY = 50;
+
 export async function GET(request: Request) {
   const search = new URL(request.url).searchParams;
   const date = search.get("date") ?? "";
@@ -46,7 +49,7 @@ export async function GET(request: Request) {
   }
 
   const slots = occupancy.flatMap(({ slot, count }) => {
-    const capacity = capacityBySlot.get(slot) ?? 0;
+    const capacity = capacityBySlot.get(slot) ?? DEFAULT_SLOT_CAPACITY;
     const remaining = Math.max(0, capacity - count);
     return remaining > 0 && !closedSlots.has(slot) ? [{ slot, remaining }] : [];
   });

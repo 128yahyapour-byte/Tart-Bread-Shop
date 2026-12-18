@@ -8,7 +8,7 @@ import { formatJalali } from "@/lib/jalali";
 type AdminRole = "super_admin" | "admin" | "staff" | "accountant";
 export type TeamMember = {
   id: string;
-  email: string;
+  phone: string | null;
   full_name: string;
   role: AdminRole;
   is_active: boolean;
@@ -19,7 +19,7 @@ export type TeamMember = {
 };
 
 type Notice = { type: "ok" | "err"; text: string };
-type Credential = { email: string; password: string };
+type Credential = { phone: string; password: string };
 
 const roleLabels: Record<AdminRole, string> = {
   super_admin: "مدیر ارشد",
@@ -43,7 +43,7 @@ export default function TeamAccessManager({
   const [roleDrafts, setRoleDrafts] = useState<Record<string, AdminRole>>(
     Object.fromEntries(initialUsers.map((user) => [user.id, user.role]))
   );
-  const [form, setForm] = useState({ full_name: "", email: "", role: "admin" as AdminRole });
+  const [form, setForm] = useState({ full_name: "", phone: "", role: "admin" as AdminRole });
   const [notice, setNotice] = useState<Notice | null>(null);
   const [credential, setCredential] = useState<Credential | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -69,8 +69,8 @@ export default function TeamAccessManager({
       const createdUser = result.user as TeamMember;
       setUsers((current) => [createdUser, ...current]);
       setRoleDrafts((current) => ({ ...current, [createdUser.id]: createdUser.role }));
-      setCredential({ email: createdUser.email, password: result.temporaryPassword });
-      setForm({ full_name: "", email: "", role: "admin" });
+      setCredential({ phone: createdUser.phone ?? "", password: result.temporaryPassword });
+      setForm({ full_name: "", phone: "", role: "admin" });
       setNotice({ type: "ok", text: result.message });
     } catch (error) {
       setNotice({ type: "err", text: error instanceof Error ? error.message : "ساخت حساب کاربری ناموفق بود." });
@@ -155,8 +155,8 @@ export default function TeamAccessManager({
           </div>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-white px-3 py-2.5">
-              <dt className="text-[11px] font-bold text-tart-muted">ایمیل ورود</dt>
-              <dd dir="ltr" className="mt-1 break-all text-left font-latin text-sm">{credential.email}</dd>
+              <dt className="text-[11px] font-bold text-tart-muted">شمارهٔ موبایل ورود</dt>
+              <dd dir="ltr" className="mt-1 break-all text-left font-latin text-sm">{credential.phone}</dd>
             </div>
             <div className="rounded-xl bg-white px-3 py-2.5">
               <dt className="text-[11px] font-bold text-tart-muted">رمز موقت</dt>
@@ -176,8 +176,8 @@ export default function TeamAccessManager({
           <label className="block text-xs font-bold" htmlFor="team-full-name">نام و نام خانوادگی
             <input id="team-full-name" name="full_name" value={form.full_name} onChange={(event) => setForm({ ...form, full_name: event.target.value })} minLength={2} maxLength={255} autoComplete="name" required className={`mt-1.5 ${inputClass}`} />
           </label>
-          <label className="block text-xs font-bold" htmlFor="team-email">ایمیل ورود
-            <input id="team-email" name="email" type="email" dir="ltr" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} maxLength={255} autoComplete="email" required className={`mt-1.5 text-left ${inputClass}`} />
+          <label className="block text-xs font-bold" htmlFor="team-phone">شمارهٔ موبایل ورود
+            <input id="team-phone" name="phone" type="tel" inputMode="numeric" dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} maxLength={20} autoComplete="tel" required className={`mt-1.5 text-left ${inputClass}`} />
           </label>
           <label className="block text-xs font-bold" htmlFor="team-role">نقش
             <select id="team-role" name="role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as AdminRole })} className={`mt-1.5 ${inputClass}`}>
@@ -214,7 +214,7 @@ export default function TeamAccessManager({
                   <li key={user.id} className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[1.45fr_1.4fr_0.9fr_auto] lg:items-center">
                     <div className="min-w-0">
                       <p className="break-words font-bold">{user.full_name}{isCurrentAdmin && <span className="mr-2 rounded-full bg-tart-wheat px-2 py-0.5 text-[10px] font-bold text-tart-brown">حساب جاری</span>}</p>
-                      <p dir="ltr" className="mt-1 break-all text-left font-latin text-xs text-tart-muted">{user.email}</p>
+                      <p dir="ltr" className="mt-1 break-all text-left font-latin text-xs text-tart-muted">{user.phone ?? "بدون شمارهٔ موبایل"}</p>
                       <p className="mt-1 text-[10px] text-tart-muted">ساخته‌شده: {user.created_at ? formatJalali(user.created_at, true) : "—"}</p>
                     </div>
 

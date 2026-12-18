@@ -269,6 +269,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ]
   },
   {
+    id: "alerts",
+    label: "هشدارهای امروز",
+    description: "مرکز هشدارهای کاری امروز برای مدیران و کارکنان",
+    permissions: [
+      { key: "alerts.view", label: "دیدن مرکز هشدارهای امروز", defaultRole: "staff" }
+    ]
+  },
+  {
     id: "audit",
     label: "دفتر حسابرسی",
     description: "تاریخچهٔ اقدام‌های مدیران پنل",
@@ -349,6 +357,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/settings": return "settings.view";
     case "/admin/users": return "users.view";
     case "/admin/permissions": return "permissions.manage";
+    case "/admin/alerts": return "alerts.view";
     case "/admin/audit": return "audit.view";
     default: return null;
   }
@@ -447,6 +456,7 @@ function pagePermission(pathname: string): string | null {
   if (first === "settings") return "settings.view";
   if (first === "users") return "users.view";
   if (first === "permissions") return "permissions.manage";
+  if (first === "alerts") return "alerts.view";
   if (first === "audit") return "audit.view";
   return null;
 }

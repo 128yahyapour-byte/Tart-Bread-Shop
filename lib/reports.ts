@@ -18,6 +18,8 @@ type ReportOrder = {
   subscription_id?: string | null;
   discount_amount?: number | null;
   discount_code?: string | null;
+  status?: string | null;
+  cancellation_reason?: string | null;
 };
 type ReportItem = { order_id: string; product_id: string | null; product_name: string; quantity: number; line_total: number };
 
@@ -78,7 +80,7 @@ function chunks<T>(values: T[], size: number): T[][] {
 
 async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
-    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code", { count: "exact" })
+    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code, status, cancellation_reason", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
   const { data, error, count } = await ordersQuery
     .gte("created_at", new Date(from).toISOString())
@@ -201,6 +203,15 @@ type DiscountSummary = {
   codes: DiscountCodeReport[];
   topCodes: DiscountCodeReport[];
   days: { date: string; label: string; discount: number; orders: number }[];
+};
+
+type CancelledReasonSummary = { reason: string; orders: number; amount: number };
+type CancelledSummary = {
+  cancelledOrders: number;
+  totalOrders: number;
+  rate: number | null;
+  totalAmount: number;
+  reasons: CancelledReasonSummary[];
 };
 
 function roundScore(value: number): number {
@@ -554,6 +565,9 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   const discountCodeTotals = new Map<string, DiscountCodeReport>();
   let totalDiscount = 0;
   let discountedOrders = 0;
+  const cancellationReasons = new Map<string, CancelledReasonSummary>();
+  let cancelledOrders = 0;
+  let cancelledAmount = 0;
 
   for (const order of orders) {
     const created = new Date(order.created_at);
@@ -564,6 +578,16 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     heatmap[weekday][localHour(created)] += 1;
     const paid = order.payment_status === "paid";
     if (paid && day) day.revenue += Number(order.total || 0);
+    if (order.status === "cancelled") {
+      cancelledOrders += 1;
+      const cancelledTotal = Number(order.total || 0);
+      cancelledAmount += cancelledTotal;
+      const reasonKey = (order.cancellation_reason ?? "").trim() || "بدون دلیل ثبت‌شده";
+      const reason = cancellationReasons.get(reasonKey) ?? { reason: reasonKey, orders: 0, amount: 0 };
+      reason.orders += 1;
+      reason.amount += cancelledTotal;
+      cancellationReasons.set(reasonKey, reason);
+    }
     const orderDiscount = Number(order.discount_amount || 0);
     if (orderDiscount > 0) {
       discountedOrders += 1;
@@ -648,6 +672,16 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     }))
   };
 
+  const cancelledSummary: CancelledSummary = {
+    cancelledOrders,
+    totalOrders: orders.length,
+    rate: orders.length ? Math.round((cancelledOrders / orders.length) * 100) : null,
+    totalAmount: cancelledAmount,
+    reasons: [...cancellationReasons.values()].sort(
+      (a, b) => b.orders - a.orders || b.amount - a.amount || a.reason.localeCompare(b.reason, "fa")
+    )
+  };
+
   return {
     from: formatInputDate({ jy: fromDate.year, jm: fromDate.month, jd: fromDate.day }),
     to: formatInputDate({ jy: toDate.year, jm: toDate.month, jd: toDate.day }),
@@ -678,6 +712,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     subscriptionSummary,
     lostDemand,
     quality,
-    discounts: discountSummary
+    discounts: discountSummary,
+    cancelled: cancelledSummary
   };
 }

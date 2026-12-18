@@ -43,7 +43,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
     supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("created_at"),
     supabase
       .from("products")
-      .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty")
+      .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, product_images(url, alt_text, is_cover, sort_order)")
       .eq("is_active", true)
       .neq("id", product.id)
       .limit(3),
@@ -232,11 +232,17 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           <div className="grid gap-5 sm:grid-cols-3">
             {relatedProducts.map((related: any) => {
               const relatedRemaining = !related.is_available_today ? 0 : dailyStockRemaining(related.daily_stock, dailyStockUsedToday(related));
+              const relatedCover = related.product_images?.find((image: any) => image.is_cover) ?? related.product_images?.[0];
               return (
                 <div key={related.id} className="rounded-3xl border border-tart-charcoal/6 bg-white p-4">
                   <div className="relative mb-3">
-                    <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center rounded-2xl bg-tart-wheat">
-                      <span className="font-latin text-[10px] text-tart-brown/60">PHOTO</span>
+                    <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-white">
+                      {relatedCover ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={relatedCover.url} alt={relatedCover.alt_text ?? related.name} className="h-full w-full object-contain p-2" loading="lazy" />
+                      ) : (
+                        <span className="font-latin text-[10px] text-tart-brown/60">TART BREAD</span>
+                      )}
                     </Link>
                     <FavoriteButton
                       productId={related.id}

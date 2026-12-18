@@ -1,0 +1,156 @@
+{
+  "bakeries": [
+    {
+      "slug": "tart",
+      "name": "مجتمع نان تارت",
+      "owner": "محمد یحیی‌پور",
+      "phone": "05155253510",
+      "address": "بلوار سید مرتضی، انتهای میلان، سازمان تعاون روستایی",
+      "neighborhood": "بلوار سید مرتضی",
+      "healthId": "162354",
+      "healthExpiry": "2027-06-21",
+      "hours": {
+        "shanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "yekshanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "doshanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "seshanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "chaharshanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "panjshanbe": { "open": true, "start": "06:00", "end": "22:00" },
+        "jome": { "open": true, "start": "06:00", "end": "22:00" }
+      },
+      "products": [
+        { "bread": "tannouri", "name": "نان تنوری", "wholesalePrice": 8000, "stock": 160, "wholesaleCapacity": 400 },
+        { "bread": "lavash", "name": "لواش اتوماتیک", "wholesalePrice": 5500, "stock": 220, "wholesaleCapacity": 500 },
+        { "bread": "toast", "name": "نان تست", "wholesalePrice": 11000, "stock": 90, "wholesaleCapacity": 200 },
+        { "bread": "baguette", "name": "باگت", "wholesalePrice": 12000, "stock": 70, "wholesaleCapacity": 180 },
+        { "bread": "pizza", "name": "نان پیتزا", "wholesalePrice": 13000, "stock": 30, "wholesaleCapacity": 160 },
+        { "bread": "roghani", "name": "نان روغنی", "wholesalePrice": 9500, "stock": 110, "wholesaleCapacity": 240 },
+        { "bread": "feteer", "name": "فطیر", "wholesalePrice": 10000, "stock": 60, "wholesaleCapacity": 150 },
+        { "bread": "other", "name": "نان آرد کامل", "wholesalePrice": 9000, "stock": 130, "wholesaleCapacity": 300 }
+      ]
+    },
+    {
+      "slug": "sangak-modares",
+      "name": "نانوایی سنگکی مدرس",
+      "owner": "علی رضایی",
+      "phone": "05155251234",
+      "address": "خیابان مدرس، نبش مدرس ۴",
+      "neighborhood": "خیابان مدرس",
+      "healthId": "163210",
+      "healthExpiry": "2027-03-20",
+      "hours": {
+        "shanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "yekshanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "doshanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "seshanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "chaharshanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "panjshanbe": { "open": true, "start": "06:30", "end": "20:00" },
+        "jome": { "open": false, "start": "", "end": "" }
+      },
+      "products": [
+        { "bread": "tannouri", "name": "نان تنوری", "wholesalePrice": 7500, "stock": 80, "wholesaleCapacity": 200 },
+        { "bread": "lavash", "name": "لواش اتوماتیک", "wholesalePrice": 5000, "stock": 28, "wholesaleCapacity": 160 },
+        { "bread": "feteer", "name": "فطیر", "wholesalePrice": 9000, "stock": 0, "wholesaleCapacity": 60 },
+        { "bread": "other", "name": "نان آرد کامل", "wholesalePrice": 8500, "stock": 70, "wholesaleCapacity": 180 }
+      ]
+    },
+    {
+      "slug": "nane-bahar",
+      "name": "نانوایی بهار",
+      "owner": "مریم محمدی",
+      "phone": "05155252718",
+      "address": "بلوار آزادی، نبش خیابان بهار",
+      "neighborhood": "بلوار آزادی",
+      "healthId": "164075",
+      "healthExpiry": "2026-12-01",
+      "hours": {
+        "shanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "yekshanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "doshanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "seshanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "chaharshanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "panjshanbe": { "open": true, "start": "07:00", "end": "21:00" },
+        "jome": { "open": true, "start": "07:00", "end": "13:00" }
+      },
+      "products": [
+        { "bread": "lavash", "name": "لواش اتوماتیک", "wholesalePrice": 5400, "stock": 140, "wholesaleCapacity": 320 },
+        { "bread": "toast", "name": "نان تست", "wholesalePrice": 10500, "stock": 60, "wholesaleCapacity": 180 },
+        { "bread": "baguette", "name": "باگت", "wholesalePrice": 11500, "stock": 25, "wholesaleCapacity": 150 }
+      ]
+    },
+    {
+      "slug": "aftab",
+      "name": "نانوایی آفتاب",
+      "owner": "حسین احمدی",
+      "phone": "05155258840",
+      "address": "خیابان قائم، روبه‌روی پارک قائم",
+      "neighborhood": "خیابان قائم",
+      "healthId": "165119",
+      "healthExpiry": "2027-09-22",
+      "hours": {
+        "shanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "yekshanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "doshanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "seshanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "chaharshanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "panjshanbe": { "open": true, "start": "05:30", "end": "22:30" },
+        "jome": { "open": true, "start": "05:30", "end": "22:30" }
+      },
+      "products": [
+        { "bread": "tannouri", "name": "نان تنوری", "wholesalePrice": 8200, "stock": 140, "wholesaleCapacity": 360 },
+        { "bread": "roghani", "name": "نان روغنی", "wholesalePrice": 9800, "stock": 90, "wholesaleCapacity": 220 },
+        { "bread": "pizza", "name": "نان پیتزا", "wholesalePrice": 13500, "stock": 24, "wholesaleCapacity": 160 },
+        { "bread": "other", "name": "نان آرد کامل", "wholesalePrice": 9200, "stock": 120, "wholesaleCapacity": 300 }
+      ]
+    },
+    {
+      "slug": "razavi",
+      "name": "نانوایی رضوان",
+      "owner": "سعید کریمی",
+      "phone": "05155253361",
+      "address": "بلوار شهید مدرس، نبش مدرس ۱۲",
+      "neighborhood": "بلوار شهید مدرس",
+      "healthId": "166402",
+      "healthExpiry": "2027-01-20",
+      "hours": {
+        "shanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "yekshanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "doshanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "seshanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "chaharshanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "panjshanbe": { "open": true, "start": "06:00", "end": "21:00" },
+        "jome": { "open": false, "start": "", "end": "" }
+      },
+      "products": [
+        { "bread": "toast", "name": "نان تست", "wholesalePrice": 10800, "stock": 55, "wholesaleCapacity": 160 },
+        { "bread": "baguette", "name": "باگت", "wholesalePrice": 11800, "stock": 0, "wholesaleCapacity": 120 },
+        { "bread": "lavash", "name": "لواش اتوماتیک", "wholesalePrice": 5300, "stock": 160, "wholesaleCapacity": 340 }
+      ]
+    },
+    {
+      "slug": "kowsar",
+      "name": "نانوایی کوثر",
+      "owner": "زهرا موسوی",
+      "phone": "05155259124",
+      "address": "شهرک امام، خیابان ۲۲ بهمن، نبش کوثر",
+      "neighborhood": "شهرک امام",
+      "healthId": "167883",
+      "healthExpiry": "2027-11-21",
+      "hours": {
+        "shanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "yekshanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "doshanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "seshanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "chaharshanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "panjshanbe": { "open": true, "start": "06:00", "end": "20:30" },
+        "jome": { "open": true, "start": "06:00", "end": "20:30" }
+      },
+      "products": [
+        { "bread": "feteer", "name": "فطیر", "wholesalePrice": 10200, "stock": 45, "wholesaleCapacity": 150 },
+        { "bread": "roghani", "name": "نان روغنی", "wholesalePrice": 9600, "stock": 85, "wholesaleCapacity": 200 },
+        { "bread": "tannouri", "name": "نان تنوری", "wholesalePrice": 7900, "stock": 100, "wholesaleCapacity": 260 },
+        { "bread": "other", "name": "نان آرد کامل", "wholesalePrice": 8900, "stock": 16, "wholesaleCapacity": 200 }
+      ]
+    }
+  ]
+}

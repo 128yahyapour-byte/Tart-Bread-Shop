@@ -22,6 +22,19 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
           رفتن به محتوای اصلی
         </a>
         <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream/80 backdrop-blur-lg">
+          <Link
+            href="/about"
+            aria-label="آشنایی با مجتمع نان تارت"
+            className="flex items-center justify-center gap-2 border-b border-tart-charcoal/10 bg-tart-charcoal px-4 py-2 text-xs font-bold text-tart-cream transition hover:bg-tart-charcoal/90"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 text-tart-gold">
+              <path d="M4 21V9.5L12 4l8 5.5V21" />
+              <path d="M9 21v-5.5h6V21" />
+              <path d="M9.5 11.5h5" />
+            </svg>
+            مجتمع نان تارت
+            <span aria-hidden="true" className="text-tart-gold">←</span>
+          </Link>
           <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
             <Link href="/" className="flex items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
               <span className="grid h-12 w-12 place-items-center rounded-xl bg-tart-red font-latin text-[13px] font-bold leading-tight text-white">
@@ -67,7 +80,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                 </svg>
               </Link>
               <Link href="/cart" className="flex items-center gap-2 rounded-full bg-tart-red px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
-                سبد خرید
+                سفارش نان
                 <CartBadge />
               </Link>
             </div>

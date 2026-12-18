@@ -25,8 +25,10 @@ export interface OtpResult {
   message: string;
 }
 
+export type OtpPurpose = "login" | "reset_password" | "admin_reset_password";
+
 /** ساخت و ذخیرهٔ کد OTP با محدودیت نرخ ۳ کد در دقیقه */
-export async function createOtp(phone: string, purpose: "login" | "reset_password"): Promise<OtpResult> {
+export async function createOtp(phone: string, purpose: OtpPurpose): Promise<OtpResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: false, message: "پایگاه‌داده متصل نیست؛ بعداً تلاش کنید." };
 
@@ -55,7 +57,7 @@ export async function createOtp(phone: string, purpose: "login" | "reset_passwor
 /** بررسی کد: مصرف‌نشده، منقضی‌نشده، کمتر از سقف تلاش */
 export async function verifyOtp(
   phone: string,
-  purpose: "login" | "reset_password",
+  purpose: OtpPurpose,
   code: string
 ): Promise<OtpResult> {
   const supabase = getSupabaseAdmin();

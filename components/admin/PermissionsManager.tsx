@@ -14,7 +14,7 @@ import {
 
 export type PermissionUser = {
   id: string;
-  email: string;
+  phone: string | null;
   full_name: string;
   role: AdminRole;
   is_active: boolean;
@@ -85,7 +85,7 @@ export default function PermissionsManager({
     if (!query) return users;
     return users.filter((user) =>
       user.full_name.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query) ||
+      (user.phone ?? "").toLowerCase().includes(query) ||
       (ROLE_LABELS[user.role] ?? user.role).toLowerCase().includes(query)
     );
   }, [users, userSearch]);
@@ -240,7 +240,7 @@ export default function PermissionsManager({
             <input
               value={userSearch}
               onChange={(event) => setUserSearch(event.target.value)}
-              placeholder="نام، ایمیل یا نقش…"
+              placeholder="نام، شمارهٔ موبایل یا نقش…"
               className={inputClass}
             />
           </label>
@@ -260,7 +260,7 @@ export default function PermissionsManager({
                     {user.full_name}
                     {user.id === currentAdminId && <span className="mr-1.5 rounded-full bg-tart-wheat px-2 py-0.5 text-[9px] font-bold text-tart-brown">شما</span>}
                   </span>
-                  <span dir="ltr" className="mt-1 block truncate text-left font-latin text-[10px] text-tart-muted">{user.email}</span>
+                  <span dir="ltr" className="mt-1 block truncate text-left font-latin text-[10px] text-tart-muted">{user.phone ?? "بدون شمارهٔ موبایل"}</span>
                   <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
                     <span className="rounded-full bg-tart-charcoal/6 px-2 py-0.5 text-tart-charcoal">{ROLE_LABELS[user.role] ?? user.role}</span>
                     <span className={`rounded-full px-2 py-0.5 ${user.is_active ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/8 text-tart-muted"}`}>
@@ -288,7 +288,7 @@ export default function PermissionsManager({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="text-lg font-extrabold">{selectedUser.full_name}</h2>
-                    <p dir="ltr" className="mt-1 break-all text-left font-latin text-xs text-tart-muted">{selectedUser.email}</p>
+                    <p dir="ltr" className="mt-1 break-all text-left font-latin text-xs text-tart-muted">{selectedUser.phone ?? "بدون شمارهٔ موبایل"}</p>
                     <p className="mt-1 text-xs text-tart-muted">
                       نقش: {ROLE_LABELS[selectedUser.role] ?? selectedUser.role} · آخرین ورود: {selectedUser.last_login_at ? formatJalali(selectedUser.last_login_at, true) : "هنوز وارد نشده"}
                     </p>

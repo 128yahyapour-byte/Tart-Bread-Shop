@@ -29,6 +29,7 @@ jobs:
       - name: Create first super admin
         env:
           DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
-          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          ADMIN_PHONE: ${{ vars.ADMIN_PHONE }}
           ADMIN_NAME: ${{ vars.ADMIN_NAME }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: node scripts/bootstrap-admin-ci.mjs

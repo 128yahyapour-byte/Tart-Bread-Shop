@@ -59,6 +59,13 @@ type Report = {
     topCodes: { code: string; discount: number; orders: number }[];
     days: { date: string; label: string; discount: number; orders: number }[];
   };
+  cancelled: {
+    cancelledOrders: number;
+    totalOrders: number;
+    rate: number | null;
+    totalAmount: number;
+    reasons: { reason: string; orders: number; amount: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -338,6 +345,19 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               `روز: ${day.label}`,
               day.discount,
               `${day.orders} سفارش`
+            ])
+          ]),
+      ...(report.cancelled.cancelledOrders === 0
+        ? [["لغو سفارش‌ها", "در این بازه سفارشی لغو نشده است.", "", ""]]
+        : [
+            ["لغو سفارش‌ها", "تعداد سفارش‌های لغوشده", report.cancelled.cancelledOrders, `از ${report.cancelled.totalOrders} سفارش`],
+            ["لغو سفارش‌ها", "نرخ سفارش‌های لغوشده", report.cancelled.rate ?? "", "درصد"],
+            ["لغو سفارش‌ها", "مبلغ کل لغوشده‌ها", report.cancelled.totalAmount, "تومان"],
+            ...report.cancelled.reasons.map((reason) => [
+              "لغو سفارش‌ها",
+              `دلیل: ${reason.reason}`,
+              reason.orders,
+              reason.amount
             ])
           ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
@@ -757,6 +777,57 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
 
                 <h3 className="mt-4 text-sm font-extrabold">روند تخفیف روزانه</h3>
                 <DiscountTrendChart points={report.discounts.days} />
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">لغو سفارش‌ها</h2>
+              <p className="text-xs text-tart-muted">تعداد و نرخ سفارش‌های لغوشده نسبت به کل سفارش‌های بازه، مبلغ کل لغوشده‌ها و تفکیک دلیل‌های لغو</p>
+            </div>
+            {report.cancelled.cancelledOrders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارشی لغو نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 text-center sm:grid-cols-3">
+                  <div className="rounded-xl bg-tart-red/8 p-3">
+                    <p className="text-xs text-tart-red-dark">تعداد سفارش‌های لغوشده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faNumber(report.cancelled.cancelledOrders)}</strong>
+                    <span className="mt-1 block font-nums text-xs text-tart-red-dark">از {faNumber(report.cancelled.totalOrders)} سفارش بازه</span>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">نرخ سفارش‌های لغوشده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{report.cancelled.rate === null ? "—" : `${faNumber(report.cancelled.rate)}٪`}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">مبلغ کل لغوشده‌ها</p>
+                    <strong className="mt-1 block font-nums text-xl">{formatToman(report.cancelled.totalAmount, false)} <span className="text-xs font-bold">تومان</span></strong>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">تفکیک دلیل‌های لغو</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">دلیل لغو</th>
+                        <th scope="col" className="py-2">تعداد سفارش</th>
+                        <th scope="col" className="py-2">مبلغ سفارش‌ها</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.cancelled.reasons.map((reason) => (
+                        <tr key={reason.reason} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="max-w-[260px] py-3 text-right font-bold text-pretty">{reason.reason}</th>
+                          <td className="py-3 font-nums">{faNumber(reason.orders)}</td>
+                          <td className="py-3 font-nums">{formatToman(reason.amount, false)} تومان</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </article>

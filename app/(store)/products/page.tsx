@@ -156,7 +156,7 @@ export default async function ProductsPage({
                 <Link href={`/products/${product.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover.url} alt={cover.alt_text ?? product.name} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={cover.url} alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" />
                   ) : (
                     <span className="font-latin text-[10px] font-bold text-tart-brown/60">TART BREAD</span>
                   )}
