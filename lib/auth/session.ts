@@ -27,6 +27,7 @@ export interface AdminRecord {
   full_name: string;
   role: "super_admin" | "admin" | "staff" | "accountant";
   must_change_password: boolean;
+  permissions: string[] | null;
 }
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
@@ -143,12 +144,27 @@ export async function getAdminSession(allowRefresh = false): Promise<{ sessionId
     }
   }
 
-  const { data: admin, error } = await supabase
+  const adminResult = await supabase
     .from("admin_users")
-    .select("id, email, full_name, role, must_change_password, is_active")
+    .select("id, email, full_name, role, must_change_password, is_active, permissions")
     .eq("id", session.user_id)
     .maybeSingle();
+  let admin: any = adminResult.data;
+  let error: any = adminResult.error;
+  if (error && String(error.message ?? "").includes("permissions")) {
+    const fallback = await supabase
+      .from("admin_users")
+      .select("id, email, full_name, role, must_change_password, is_active")
+      .eq("id", session.user_id)
+      .maybeSingle();
+    admin = fallback.data;
+    error = fallback.error;
+  }
   if (error || !admin || !admin.is_active) return null;
+  const rawPermissions = admin.permissions;
+  const permissions = Array.isArray(rawPermissions)
+    ? rawPermissions.filter((item: unknown): item is string => typeof item === "string")
+    : null;
   return {
     sessionId: session.id,
     admin: {
@@ -156,7 +172,8 @@ export async function getAdminSession(allowRefresh = false): Promise<{ sessionId
       email: admin.email,
       full_name: admin.full_name,
       role: admin.role,
-      must_change_password: admin.must_change_password
+      must_change_password: admin.must_change_password,
+      permissions
     }
   };
 }

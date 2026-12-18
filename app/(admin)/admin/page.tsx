@@ -22,7 +22,11 @@ function changePercent(today: number, yesterday: number): { text: string; up: bo
   return { text: `${change >= 0 ? "▲" : "▼"} ${faNumber(Math.abs(change))}٪ نسبت به دیروز`, up: change >= 0 };
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams
+}: {
+  searchParams?: { denied?: string };
+}) {
   const admin = await requireAdmin("accountant");
   const supabase = getSupabaseAdmin();
   const configured = isSupabaseConfigured();
@@ -128,6 +132,12 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-extrabold">داشبورد</h1>
         <p className="mt-1 text-sm text-tart-muted">خلاصهٔ امروز و ۳۰ روز اخیر · {admin.full_name}</p>
       </div>
+
+      {searchParams?.denied === "1" && (
+        <p role="alert" className="rounded-2xl border border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
+          به بخشی که باز کردید دسترسی ندارید؛ مجوزهای دقیق حساب شما را مدیر ارشد تنظیم می‌کند.
+        </p>
+      )}
 
       {!configured && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">

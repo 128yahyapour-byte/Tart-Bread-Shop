@@ -1,4 +1,5 @@
 import { getAdminSession } from "@/lib/auth/session";
+import { hasAdminPermission, navPermissionForHref } from "@/lib/auth/permissions";
 import LogoutButton from "@/components/auth/LogoutButton";
 
 const adminNav = [
@@ -23,7 +24,8 @@ const adminNav = [
   { href: "/admin/reviews", label: "نظرهای محصولات", icon: "★" },
   { href: "/admin/reports", label: "گزارش‌ها", icon: "▥" },
   { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
-  { href: "/admin/users", label: "کاربران", icon: "◎" }
+  { href: "/admin/users", label: "کاربران", icon: "◎" },
+  { href: "/admin/permissions", label: "مجوزهای دسترسی", icon: "⚿" }
 ];
 
 const roleLabels: Record<string, string> = {
@@ -41,17 +43,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return <main className="min-h-screen">{children}</main>;
   }
 
-  const visibleAdminNav = adminNav.filter((item) =>
-    (item.href !== "/admin/users" || session.admin.role === "super_admin") &&
-    (item.href !== "/admin/inventory" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/waste" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/flour" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/quality" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/cash-drawer" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/bake-board" || session.admin.role !== "accountant") &&
-    (item.href !== "/admin/delivery-capacity" || session.admin.role === "admin" || session.admin.role === "super_admin") &&
-    (item.href !== "/admin/delivery-blackouts" || session.admin.role === "admin" || session.admin.role === "super_admin")
-  );
+  const visibleAdminNav = adminNav.filter((item) => {
+    const permission = navPermissionForHref(item.href);
+    return !permission || hasAdminPermission(session.admin, permission);
+  });
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">

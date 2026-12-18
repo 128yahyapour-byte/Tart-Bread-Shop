@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       must_change_password: true,
       created_by: guard.admin.id
     })
-    .select("id, email, full_name, role, is_active, must_change_password, created_at, last_login_at")
+    .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
     .single();
 
   if (error || !user) {

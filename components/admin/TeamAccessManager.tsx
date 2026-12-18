@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { faNumber } from "@/lib/money";
 import { formatJalali } from "@/lib/jalali";
@@ -12,6 +13,7 @@ export type TeamMember = {
   role: AdminRole;
   is_active: boolean;
   must_change_password: boolean;
+  permissions?: string[] | null;
   created_at: string;
   last_login_at: string | null;
 };
@@ -130,9 +132,14 @@ export default function TeamAccessManager({
           <h1 className="text-2xl font-extrabold">دسترسی تیم</h1>
           <p className="mt-1 max-w-2xl text-sm leading-7 text-tart-muted">حساب‌های پنل، نقش‌ها و وضعیت دسترسی را مدیریت کنید.</p>
         </div>
-        <p className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold">
-          {faNumber(activeCount)} حساب فعال از {faNumber(users.length)} حساب
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold">
+            {faNumber(activeCount)} حساب فعال از {faNumber(users.length)} حساب
+          </p>
+          <Link href="/admin/permissions" className="rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white transition hover:bg-tart-red-dark">
+            مجوزهای دقیق
+          </Link>
+        </div>
       </header>
 
       {notice && <p role="status" aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}

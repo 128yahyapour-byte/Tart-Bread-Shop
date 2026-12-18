@@ -35,15 +35,15 @@ export async function PATCH(request: Request, { params }: AdminUserRouteParams) 
 
   const { data: before, error: readError } = await supabase
     .from("admin_users")
-    .select("id, email, full_name, role, is_active, must_change_password, created_at, last_login_at")
+    .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
     .eq("id", params.id)
     .maybeSingle();
   if (readError) return NextResponse.json({ ok: false, message: "خواندن حساب کاربری ناموفق بود." }, { status: 503 });
   if (!before) return NextResponse.json({ ok: false, message: "حساب کاربری پیدا نشد." }, { status: 404 });
 
   const roleChanged = parsed.data.role !== undefined;
-  const update: { role?: (typeof roles)[number]; is_active?: boolean } = roleChanged
-    ? { role: parsed.data.role }
+  const update: { role?: (typeof roles)[number]; is_active?: boolean; permissions?: null } = roleChanged
+    ? { role: parsed.data.role, permissions: null }
     : { is_active: false };
   if ((roleChanged && parsed.data.role === before.role) || (parsed.data.is_active === false && !before.is_active)) {
     return NextResponse.json({ ok: true, message: "تغییری اعمال نشد.", user: before });
@@ -70,7 +70,7 @@ export async function PATCH(request: Request, { params }: AdminUserRouteParams) 
     .eq("id", params.id)
     .eq("role", before.role)
     .eq("is_active", before.is_active)
-    .select("id, email, full_name, role, is_active, must_change_password, created_at, last_login_at")
+    .select("id, email, full_name, role, is_active, must_change_password, permissions, created_at, last_login_at")
     .maybeSingle();
   if (updateError) return NextResponse.json({ ok: false, message: "ذخیرهٔ تغییر دسترسی ناموفق بود." }, { status: 503 });
   if (!user) return NextResponse.json({ ok: false, message: "حساب هم‌زمان تغییر کرده است؛ فهرست را تازه کنید." }, { status: 409 });
