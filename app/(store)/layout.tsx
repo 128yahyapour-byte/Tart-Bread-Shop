@@ -36,14 +36,19 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             <span aria-hidden="true" className="text-tart-gold">←</span>
           </Link>
           <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
-            <Link href="/" className="flex items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-tart-red font-latin text-[13px] font-bold leading-tight text-white">
+            <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="مجتمع نان تارت، صفحه اصلی">
+              <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-tart-red font-latin text-[11px] font-bold leading-tight text-white sm:h-12 sm:w-12 sm:text-[13px]">
                 TART
               </span>
-              <span className="leading-tight">
-                <strong className="block text-[15px] font-extrabold">مجتمع نان تارت</strong>
-                <small className="font-latin text-[10px] tracking-[0.2em] text-tart-muted">TART BREAD</small>
-              </span>
+              {/* پس‌زمینهٔ سفید با mix-blend-darken روی کرم هدر حذف می‌شود */}
+              <img
+                src="/content/tart-wordmark.png"
+                alt="نان تارت"
+                width={1080}
+                height={260}
+                decoding="async"
+                className="h-7 w-auto max-w-[128px] flex-none object-contain mix-blend-darken sm:h-10 sm:max-w-[190px]"
+              />
             </Link>
             <nav aria-label="ناوبری اصلی" className="hidden items-center gap-0.5 lg:flex">
               {navItems.map((item) => (
@@ -79,8 +84,9 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                   <path d="m15.8 15.8 4.4 4.4" />
                 </svg>
               </Link>
-              <Link href="/cart" className="flex items-center gap-2 rounded-full bg-tart-red px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
-                سفارش نان
+              <Link href="/cart" className="flex flex-none items-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
+                <span className="hidden sm:inline">سفارش نان</span>
+                <span className="sm:hidden">سبد</span>
                 <CartBadge />
               </Link>
             </div>
