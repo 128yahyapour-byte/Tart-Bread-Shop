@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { tehranToday } from "@/lib/admin/tehran";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
+import { qualityCheckAverage } from "@/lib/quality";
 
 /**
  * تختهٔ پخت امروز برای آشپزخانه: سفارش‌های امروز تهران که در جریان‌اند
@@ -27,9 +28,11 @@ export const BAKE_BOARD_NEXT: Record<string, { status: string; label: string }> 
 };
 
 export interface BakeBoardItem {
+  productId: string | null;
   name: string;
   quantity: number;
   notes: string | null;
+  lowQuality: boolean;
 }
 
 export interface BakeBoardOrder {
@@ -98,15 +101,54 @@ export async function getBakeBoardData(
   }[];
   const orderIds = rows.map((row) => row.id);
   const { data: items, error: itemsError } = orderIds.length
-    ? await supabase.from("order_items").select("order_id, product_name, quantity, notes").in("order_id", orderIds)
+    ? await supabase.from("order_items").select("order_id, product_id, product_name, quantity, notes").in("order_id", orderIds)
     : { data: [], error: null };
   if (itemsError) return { data: null, error: "خواندن اقلام سفارش‌ها انجام نشد؛ دوباره تلاش کنید." };
 
+  // کنترل‌های کیفیت امروز: محصولی که میانگینش ۲ یا کمتر است یا امتیاز ۱ دارد، هشدار می‌گیرد.
+  const lowQualityProducts = new Set<string>();
+  const { data: qualityRows, error: qualityError } = orderIds.length
+    ? await supabase
+        .from("bread_quality_checks")
+        .select("product_id, bake_score, salt_score, texture_score, weight_score")
+        .eq("check_date", today)
+    : { data: [], error: null };
+  if (qualityError) return { data: null, error: "خواندن کنترل‌های کیفیت امروز انجام نشد؛ دوباره تلاش کنید." };
+  for (const check of (qualityRows ?? []) as {
+    product_id: string;
+    bake_score: number;
+    salt_score: number;
+    texture_score: number;
+    weight_score: number;
+  }[]) {
+    const scores = {
+      bake_score: Number(check.bake_score) || 0,
+      salt_score: Number(check.salt_score) || 0,
+      texture_score: Number(check.texture_score) || 0,
+      weight_score: Number(check.weight_score) || 0
+    };
+    const scoresList = [scores.bake_score, scores.salt_score, scores.texture_score, scores.weight_score];
+    const poor = scoresList.some((score) => score === 1) || qualityCheckAverage(scores) <= 2;
+    if (poor) lowQualityProducts.add(check.product_id);
+  }
+
   const itemsByOrder = new Map<string, BakeBoardItem[]>();
-  for (const item of (items ?? []) as { order_id: string; product_name: string; quantity: number; notes: string | null }[]) {
+  for (const item of (items ?? []) as {
+    order_id: string;
+    product_id: string | null;
+    product_name: string;
+    quantity: number;
+    notes: string | null;
+  }[]) {
     itemsByOrder.set(item.order_id, [
       ...(itemsByOrder.get(item.order_id) ?? []),
-      { name: item.product_name, quantity: Number(item.quantity ?? 0), notes: item.notes ?? null }
+      {
+        productId: item.product_id ?? null,
+        name: item.product_name,
+        quantity: Number(item.quantity ?? 0),
+        notes: item.notes ?? null,
+        lowQuality: Boolean(item.product_id && lowQualityProducts.has(item.product_id))
+      }
     ]);
   }
 

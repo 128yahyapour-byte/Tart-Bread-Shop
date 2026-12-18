@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { faNumber } from "@/lib/money";
 import type { BakeBoardColumn, BakeBoardData, BakeBoardOrder } from "@/lib/bake-board";
@@ -67,6 +68,14 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
             {order.statusLabel}
           </span>
         </div>
+        {order.items.some((item) => item.lowQuality) && (
+          <Link
+            href={`/admin/quality?date=${encodeURIComponent(board.date)}`}
+            className="mt-2 inline-flex items-center rounded-full bg-tart-red px-2.5 py-0.5 text-[10px] font-bold text-white transition hover:bg-tart-red-dark"
+          >
+            کیفیت پایین
+          </Link>
+        )}
         <p className="mt-2 text-xs font-bold">{order.customerName}</p>
         <p className="mt-1 text-[10px] text-tart-muted">
           بازهٔ {order.slotLabel}{order.slotTime ? ` · ${order.slotTime}` : ""}

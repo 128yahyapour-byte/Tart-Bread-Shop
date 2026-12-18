@@ -6,6 +6,8 @@ const adminNav = [
   { href: "/admin/products", label: "محصولات", icon: "◍" },
   { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
   { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },
+  { href: "/admin/flour", label: "دفتر تحویل آرد", icon: "◰" },
+  { href: "/admin/quality", label: "کنترل کیفیت نان", icon: "✓" },
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
@@ -43,6 +45,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     (item.href !== "/admin/users" || session.admin.role === "super_admin") &&
     (item.href !== "/admin/inventory" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/waste" || session.admin.role !== "accountant") &&
+    (item.href !== "/admin/flour" || session.admin.role !== "accountant") &&
+    (item.href !== "/admin/quality" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/cash-drawer" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/bake-board" || session.admin.role !== "accountant") &&
     (item.href !== "/admin/delivery-capacity" || session.admin.role === "admin" || session.admin.role === "super_admin") &&

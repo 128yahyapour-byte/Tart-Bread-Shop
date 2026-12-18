@@ -43,6 +43,14 @@ type Report = {
     topProducts: { productId: string; name: string; total: number; notified: number; waiting: number }[];
     days: { date: string; label: string; total: number; notified: number; waiting: number }[];
   };
+  quality: {
+    totalChecks: number;
+    overallAverage: number | null;
+    products: { productId: string; name: string; checks: number; average: number }[];
+    bestProduct: { productId: string; name: string; checks: number; average: number } | null;
+    weakestProduct: { productId: string; name: string; checks: number; average: number } | null;
+    days: { date: string; label: string; checks: number; average: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -116,6 +124,43 @@ function OrdersChart({ points }: { points: DailyPoint[] }) {
         {points.length > 2 && <text x="350" y="240" textAnchor="middle" fill="#6b6b6b" fontSize="11">{points[Math.floor((points.length - 1) / 2)].label}</text>}
         <text x="688" y="240" textAnchor="end" fill="#6b6b6b" fontSize="11">{points[points.length - 1].label}</text>
       </>}
+    </svg>
+  );
+}
+
+function faScore(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return value.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function QualityTrendChart({ points }: { points: { date: string; label: string; average: number }[] }) {
+  const coords = points.map((point, index) => {
+    const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+    const y = 208 - (Math.max(0, Math.min(5, point.average)) / 5) * 184;
+    return `${x},${y}`;
+  });
+  const labels = points.length > 1 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
+  const labelIndexes = points.length > 1 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
+
+  return (
+    <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full overflow-visible" role="img" aria-labelledby="quality-chart-title quality-chart-desc">
+      <title id="quality-chart-title">روند میانگین کیفیت روزانه</title>
+      <desc id="quality-chart-desc">میانگین امتیاز کنترل‌های کیفیت هر روز از ۱ تا ۵.</desc>
+      {[0, 1, 2, 3].map((line) => {
+        const y = 24 + line * 61;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+      })}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {points.map((point, index) => {
+        const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+        const y = 208 - (Math.max(0, Math.min(5, point.average)) / 5) * 184;
+        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: میانگین {faScore(point.average)} از ۵</title></circle>;
+      })}
+      {labels.map((point, index) => (
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+          {point.label}
+        </text>
+      ))}
     </svg>
   );
 }
@@ -209,6 +254,30 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               `روز: ${day.label}`,
               day.total,
               `خبر داده‌شده ${day.notified} · در انتظار ${day.waiting}`
+            ])
+          ]),
+      ...(report.quality.totalChecks === 0
+        ? [["کیفیت نان", "در این بازه کنترل کیفی برای نان‌ها ثبت نشده است.", "", ""]]
+        : [
+            ["کیفیت نان", "تعداد کنترل‌های کیفیت", report.quality.totalChecks, "کنترل"],
+            ["کیفیت نان", "میانگین امتیاز کل", report.quality.overallAverage ?? "", "از ۵"],
+            ...(report.quality.bestProduct
+              ? [["کیفیت نان", `بهترین محصول: ${report.quality.bestProduct.name}`, report.quality.bestProduct.average, "از ۵"]]
+              : []),
+            ...(report.quality.weakestProduct
+              ? [["کیفیت نان", `ضعیف‌ترین محصول: ${report.quality.weakestProduct.name}`, report.quality.weakestProduct.average, "از ۵"]]
+              : []),
+            ...report.quality.products.map((product) => [
+              "کیفیت نان",
+              `محصول: ${product.name}`,
+              product.average,
+              `میانگین از ۵ · ${product.checks} کنترل`
+            ]),
+            ...report.quality.days.map((day) => [
+              "کیفیت نان",
+              `روز: ${day.label}`,
+              day.average,
+              `میانگین از ۵ · ${day.checks} کنترل`
             ])
           ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
@@ -511,6 +580,65 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                     </tbody>
                   </table>
                 </div>
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">کیفیت نان</h2>
+              <p className="text-xs text-tart-muted">میانگین امتیاز کنترل‌های کیفیت هر نان، تعداد کنترل‌ها، بهترین و ضعیف‌ترین محصول و روند میانگین روزانه در این بازه</p>
+            </div>
+            {report.quality.totalChecks === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه کنترل کیفی برای نان‌ها ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 text-center sm:grid-cols-4">
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">تعداد کنترل‌ها</p>
+                    <strong className="mt-1 block font-nums text-xl">{faNumber(report.quality.totalChecks)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-red/8 p-3">
+                    <p className="text-xs text-tart-red-dark">میانگین امتیاز کل</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faScore(report.quality.overallAverage)} <span className="text-xs font-bold">از ۵</span></strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs text-tart-green">بهترین محصول</p>
+                    <strong className="mt-1 block truncate text-sm text-tart-green">{report.quality.bestProduct?.name ?? "—"}</strong>
+                    <span className="mt-1 block font-nums text-xs text-tart-green">میانگین {faScore(report.quality.bestProduct?.average)} از ۵</span>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">ضعیف‌ترین محصول</p>
+                    <strong className="mt-1 block truncate text-sm text-tart-brown">{report.quality.weakestProduct?.name ?? "—"}</strong>
+                    <span className="mt-1 block font-nums text-xs text-tart-brown">میانگین {faScore(report.quality.weakestProduct?.average)} از ۵</span>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">میانگین امتیاز هر نان</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">محصول</th>
+                        <th scope="col" className="py-2">تعداد کنترل‌ها</th>
+                        <th scope="col" className="py-2">میانگین امتیاز</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.quality.products.map((product) => (
+                        <tr key={product.productId} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{product.name}</th>
+                          <td className="py-3 font-nums">{faNumber(product.checks)}</td>
+                          <td className="py-3 font-nums">{faScore(product.average)} از ۵</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">روند میانگین روزانه</h3>
+                <QualityTrendChart points={report.quality.days} />
               </div>
             )}
           </article>

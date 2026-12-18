@@ -171,6 +171,30 @@ type LostDemandSummary = {
 
 const EMPTY_LOST_DEMAND: LostDemandSummary = { total: 0, notified: 0, waiting: 0, topProducts: [], days: [] };
 
+type QualityProductSummary = { productId: string; name: string; checks: number; average: number };
+type QualityDaySummary = { date: string; label: string; checks: number; average: number };
+type QualitySummary = {
+  totalChecks: number;
+  overallAverage: number | null;
+  products: QualityProductSummary[];
+  bestProduct: QualityProductSummary | null;
+  weakestProduct: QualityProductSummary | null;
+  days: QualityDaySummary[];
+};
+
+const EMPTY_QUALITY: QualitySummary = {
+  totalChecks: 0,
+  overallAverage: null,
+  products: [],
+  bestProduct: null,
+  weakestProduct: null,
+  days: []
+};
+
+function roundScore(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 function orderSourceOf(order: ReportOrder): ReportOrderSource {
   if (order.source === "subscription" || order.subscription_id) return "subscription";
   if (order.source === "phone") return "phone";
@@ -350,6 +374,125 @@ async function fetchLostDemand(
   };
 }
 
+/**
+ * کیفیت نان: از کنترل‌های روزانهٔ ثبت‌شده در روزهای بازه، میانگین هر محصول،
+ * تعداد کنترل‌ها، بهترین و ضعیف‌ترین محصول و روند میانگین روزانه.
+ */
+async function fetchQualitySummary(
+  supabase: DbClient,
+  fromDate: JalaliDateParts,
+  toDate: JalaliDateParts
+): Promise<QualitySummary> {
+  const fromDateString = gregorianDateString(fromDate);
+  const toDateString = gregorianDateString(toDate);
+  type QualityRow = {
+    product_id: string | null;
+    check_date: string;
+    bake_score: number;
+    salt_score: number;
+    texture_score: number;
+    weight_score: number;
+  };
+  const rows: QualityRow[] = [];
+  const PAGE = 1000;
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("bread_quality_checks")
+      .select("product_id, check_date, bake_score, salt_score, texture_score, weight_score")
+      .gte("check_date", fromDateString)
+      .lte("check_date", toDateString)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) {
+      // اگر جدول کنترل کیفیت هنوز ساخته نشده باشد، گزارش کلی نباید از کار بیفتد.
+      if (/does not exist/i.test(error.message ?? "")) return EMPTY_QUALITY;
+      throw new Error("گزارش کیفیت نان بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    const page = (data ?? []) as QualityRow[];
+    rows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 20000) throw new Error("تعداد کنترل‌های کیفیت در این بازه زیاد است؛ بازهٔ زمانی کوتاه‌تری انتخاب کنید.");
+  }
+  if (!rows.length) return EMPTY_QUALITY;
+
+  const productIds = [...new Set(rows.map((row) => row.product_id).filter((id): id is string => Boolean(id)))];
+  const productNames = new Map<string, string>();
+  for (const group of chunks(productIds, 500)) {
+    const { data, error } = await supabase.from("products").select("id, name").in("id", group);
+    if (error) throw new Error("نام محصولات گزارش کیفیت نان بارگذاری نشد.");
+    for (const product of (data ?? []) as { id: string; name: string }[]) productNames.set(product.id, product.name);
+  }
+
+  const perProduct = new Map<string, { productId: string; name: string; checks: number; total: number }>();
+  const perDay = new Map<string, { date: string; label: string; checks: number; total: number }>();
+  let totalChecks = 0;
+  let totalScore = 0;
+
+  for (const row of rows) {
+    const score =
+      (Number(row.bake_score) || 0) +
+      (Number(row.salt_score) || 0) +
+      (Number(row.texture_score) || 0) +
+      (Number(row.weight_score) || 0);
+
+    const productKey = row.product_id ?? "unknown";
+    const product = perProduct.get(productKey) ?? {
+      productId: productKey,
+      name: row.product_id ? productNames.get(row.product_id) ?? "نان حذف‌شده" : "نان حذف‌شده",
+      checks: 0,
+      total: 0
+    };
+    product.checks += 1;
+    product.total += score;
+    perProduct.set(productKey, product);
+
+    const dayKey = String(row.check_date ?? "").slice(0, 10);
+    if (dayKey) {
+      const day = perDay.get(dayKey) ?? {
+        date: dayKey,
+        label: formatJalali(new Date(`${dayKey}T12:00:00Z`)),
+        checks: 0,
+        total: 0
+      };
+      day.checks += 1;
+      day.total += score;
+      perDay.set(dayKey, day);
+    }
+
+    totalChecks += 1;
+    totalScore += score;
+  }
+
+  const products: QualityProductSummary[] = [...perProduct.values()]
+    .map((product) => ({
+      productId: product.productId,
+      name: product.name,
+      checks: product.checks,
+      average: roundScore(product.total / (product.checks * 4))
+    }))
+    .sort((a, b) => b.average - a.average || b.checks - a.checks || a.name.localeCompare(b.name, "fa"));
+
+  const days: QualityDaySummary[] = [...perDay.values()]
+    .map((day) => ({
+      date: day.date,
+      label: day.label,
+      checks: day.checks,
+      average: roundScore(day.total / (day.checks * 4))
+    }))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  return {
+    totalChecks,
+    overallAverage: roundScore(totalScore / (totalChecks * 4)),
+    products,
+    bestProduct: products[0] ?? null,
+    weakestProduct: products[products.length - 1] ?? null,
+    days
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -365,11 +508,12 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   }
 
   const previousFrom = from - days * DAY_MS;
-  const [orders, previousOrders, subscriptionSummary, lostDemand] = await Promise.all([
+  const [orders, previousOrders, subscriptionSummary, lostDemand, quality] = await Promise.all([
     fetchOrders(supabase, from, toExclusive, true),
     fetchOrders(supabase, previousFrom, from, false),
     fetchSubscriptionSummary(supabase, toExclusive, fromDate, toDate),
-    fetchLostDemand(supabase, fromDate, toDate)
+    fetchLostDemand(supabase, fromDate, toDate),
+    fetchQualitySummary(supabase, fromDate, toDate)
   ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
@@ -487,6 +631,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     deliveryMethods: [...deliveryMap.entries()].map(([method, value]) => ({ method, ...value })),
     orderSources: [...orderSourceMap.values()],
     subscriptionSummary,
-    lostDemand
+    lostDemand,
+    quality
   };
 }
