@@ -39,6 +39,9 @@ export default async function AdminDashboardPage() {
   let recentOrders: any[] = [];
   let lowStock: any[] = [];
   let dbError: string | null = null;
+  // محصول‌های فعالی که هنوز کنترل کیفیت امروز را ندارند؛ null یعنی داده در دسترس نیست.
+  let missingQuality: { id: string; name: string }[] | null = null;
+  let activeProductCount = 0;
 
   if (supabase) {
     const [todayOrders, yesterdayOrders, pending, newCustomers, monthOrders, recent, stockProducts] =
@@ -74,6 +77,19 @@ export default async function AdminDashboardPage() {
     lowStock = (stockProducts.data ?? []).filter(
       (product: any) => dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product)) <= 5
     );
+
+    if (admin.role !== "accountant") {
+      const [{ data: activeProducts, error: activeProductsError }, { data: qualityToday, error: qualityTodayError }] = await Promise.all([
+        supabase.from("products").select("id, name").eq("is_active", true).order("name"),
+        supabase.from("bread_quality_checks").select("product_id").eq("check_date", today)
+      ]);
+      if (!activeProductsError && !qualityTodayError) {
+        const checked = new Set((qualityToday ?? []).map((row: any) => row.product_id));
+        const products = (activeProducts ?? []) as { id: string; name: string }[];
+        activeProductCount = products.length;
+        missingQuality = products.filter((product) => !checked.has(product.id));
+      }
+    }
   }
 
   const salesChange = changePercent(kpis.salesToday, kpis.salesYesterday);
@@ -139,6 +155,35 @@ export default async function AdminDashboardPage() {
       </div>
 
       <SalesChart data={chartData} />
+
+      {admin.role !== "accountant" && missingQuality !== null && (
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)] sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold">کنترل‌های کیفیت جاماندهٔ امروز</h2>
+              {missingQuality.length > 0 && (
+                <p className="mt-0.5 text-xs text-tart-muted">
+                  {faNumber(missingQuality.length)} نان از {faNumber(activeProductCount)} نان فعال هنوز کنترل کیفیت امروز را ندارد.
+                </p>
+              )}
+            </div>
+            <Link href="/admin/quality" className="text-xs font-bold text-tart-red-dark">صفحهٔ کنترل کیفیت ←</Link>
+          </div>
+          {missingQuality.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-tart-green/40 bg-tart-green/8 px-4 py-2.5 text-sm leading-7 text-tart-green">
+              کنترل کیفیت همهٔ نان‌های فعال امروز ثبت شده است.
+            </p>
+          ) : (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {missingQuality.map((product) => (
+                <li key={product.id} className="rounded-full bg-tart-red/8 px-3 py-1.5 text-xs font-bold text-tart-red-dark">
+                  {product.name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-7">
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:col-span-4">
