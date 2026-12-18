@@ -7,6 +7,7 @@ import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman, faNumber } from "@/lib/money";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
+import { breadSrcSet } from "@/lib/images";
 
 export const dynamic = "force-dynamic";
 
@@ -156,7 +157,7 @@ export default async function ProductsPage({
                 <Link href={`/products/${product.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover.url} alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" />
+                    <img src={cover.url} srcSet={breadSrcSet(cover.url)} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                   ) : (
                     <span className="font-latin text-[10px] font-bold text-tart-brown/60">TART BREAD</span>
                   )}

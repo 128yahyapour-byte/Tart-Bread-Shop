@@ -11,6 +11,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman } from "@/lib/money";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { productIsUnavailableToday } from "@/lib/waitlist";
+import { breadSrcSet } from "@/lib/images";
 
 export const dynamic = "force-dynamic";
 
@@ -239,7 +240,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                     <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-white">
                       {relatedCover ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={relatedCover.url} alt={relatedCover.alt_text ?? related.name} className="h-full w-full object-contain p-2" loading="lazy" />
+                        <img src={relatedCover.url} srcSet={breadSrcSet(relatedCover.url)} sizes="(min-width: 640px) 33vw, 100vw" alt={relatedCover.alt_text ?? related.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                       ) : (
                         <span className="font-latin text-[10px] text-tart-brown/60">TART BREAD</span>
                       )}

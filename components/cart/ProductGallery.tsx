@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { breadSrcSet } from "@/lib/images";
 
 export default function ProductGallery({ images, name }: { images: { id: string; url: string; alt_text: string | null; is_cover: boolean }[]; name: string }) {
   const ordered = [...images].sort((a, b) => (b.is_cover ? 1 : 0) - (a.is_cover ? 1 : 0));
@@ -19,7 +20,7 @@ export default function ProductGallery({ images, name }: { images: { id: string;
   return (
     <div className="space-y-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={current.url} alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl bg-white object-contain p-3 shadow-[0_22px_60px_rgba(139,90,43,.14)]" />
+      <img src={current.url} srcSet={breadSrcSet(current.url)} sizes="(min-width: 768px) 50vw, 100vw" alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl bg-white object-contain p-3 shadow-[0_22px_60px_rgba(139,90,43,.14)]" decoding="async" />
       {ordered.length > 1 && (
         <div className="flex justify-center gap-2">
           {ordered.map((image, dot) => (

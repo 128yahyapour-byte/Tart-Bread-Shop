@@ -4,6 +4,7 @@ import { missingConfigMessage, isSupabaseConfigured } from "@/lib/env";
 import { formatToman } from "@/lib/money";
 import { fallbackFaqs, fallbackTestimonials, type ContentFaq, type ContentTestimonial } from "@/lib/content";
 import { safeJsonLd } from "@/lib/seo";
+import { breadSrcSet } from "@/lib/images";
 
 interface ProductRow {
   id: string;
@@ -221,7 +222,7 @@ export default async function HomePage() {
                 <div className="mb-4 grid aspect-square place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover.url} alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" />
+                    <img src={cover.url} srcSet={breadSrcSet(cover.url)} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                   ) : (
                     <span className="grid h-20 w-20 place-items-center rounded-full bg-white/45">
                       <svg viewBox="0 0 120 96" aria-hidden="true" className="h-14 w-16">

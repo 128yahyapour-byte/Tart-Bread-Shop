@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman } from "@/lib/money";
 import type { CartQuotePayload } from "@/lib/cart-quote";
+import { breadSrcSet } from "@/lib/images";
 
 export default function CartView() {
   const { items, update, remove, clear, ready } = useCart();
@@ -111,7 +112,7 @@ export default function CartView() {
                 <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-white">
                   {itemImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={itemImage} alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" />
+                    <img src={itemImage} srcSet={breadSrcSet(itemImage)} sizes="64px" alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                   ) : (
                     <span className="grid h-full w-full place-items-center font-latin text-[9px] text-tart-brown/60">TART</span>
                   )}
