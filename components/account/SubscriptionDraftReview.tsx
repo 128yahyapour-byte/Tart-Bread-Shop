@@ -15,6 +15,7 @@ export interface DraftReviewItem {
 }
 
 export interface DraftReviewZone {
+  id: string;
   name: string;
   baseCost: number;
   freeDeliveryThreshold: number | null;
@@ -130,7 +131,12 @@ export default function SubscriptionDraftReview({
       const response = await fetch("/api/discount/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: discountInput, itemCounts: chosen.map((item) => ({ productId: item.productId, qty: item.qty })) })
+        body: JSON.stringify({
+          code: discountInput,
+          itemCounts: chosen.map((item) => ({ productId: item.productId, qty: item.qty })),
+          deliveryMethod: method,
+          zoneId: method === "courier" ? zone?.id ?? "" : ""
+        })
       });
       const result = await response.json();
       setDiscount({ ok: Boolean(result.ok), message: result.message ?? "بررسی کد تخفیف انجام نشد.", discount: Number(result.discount ?? 0) });

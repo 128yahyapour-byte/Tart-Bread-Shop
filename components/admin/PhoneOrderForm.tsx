@@ -165,7 +165,12 @@ export default function PhoneOrderForm({
       const response = await fetch("/api/discount/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, itemCounts: selectedItems.map((item) => ({ productId: item.id, qty: item.qty })) })
+        body: JSON.stringify({
+          code,
+          itemCounts: selectedItems.map((item) => ({ productId: item.id, qty: item.qty })),
+          deliveryMethod: method,
+          zoneId: method === "courier" ? zoneId : ""
+        })
       });
       const result = await response.json();
       const next: DiscountState = {

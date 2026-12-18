@@ -52,7 +52,7 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
     subscription.delivery_method === "courier" && subscription.delivery_zone_id
       ? supabase
           .from("delivery_zones")
-          .select("name, base_cost, free_delivery_threshold, cash_on_delivery_enabled")
+          .select("id, name, base_cost, free_delivery_threshold, cash_on_delivery_enabled")
           .eq("id", subscription.delivery_zone_id)
           .maybeSingle()
       : Promise.resolve({ data: null })
@@ -74,6 +74,7 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
 
   const zoneInfo: DraftReviewZone | null = zone
     ? {
+        id: zone.id,
         name: zone.name,
         baseCost: Number(zone.base_cost ?? 0),
         freeDeliveryThreshold: zone.free_delivery_threshold === null ? null : Number(zone.free_delivery_threshold),
