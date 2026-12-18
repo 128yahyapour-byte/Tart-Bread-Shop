@@ -259,6 +259,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                     slug={related.slug}
                     name={related.name}
                     price={related.price}
+                    image={relatedCover?.url ?? null}
                     minQty={related.min_order_qty ?? 1}
                     maxQty={related.max_order_qty ?? 20}
                     remaining={relatedRemaining < 0 ? 99 : relatedRemaining}

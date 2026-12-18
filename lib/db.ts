@@ -475,7 +475,9 @@ async function attachRelations(
       continue;
     }
 
-    const keys = [...new Set(rows.map((row) => row[relation.fk]).filter((value) => value !== null && value !== undefined))];
+    // برای روابط یک‌به‌چند، کلید والد «id» است و کلید فرزند در relation.fk می‌ماند.
+    const parentKey = relation.many ? "id" : relation.fk;
+    const keys = [...new Set(rows.map((row) => row[parentKey]).filter((value) => value !== null && value !== undefined))];
     const requested = splitTopLevel(part.columns);
     const selected = requested.length ? requested.map((value) => (value === "*" ? "*" : ident(value))).join(", ") : "*";
 
@@ -494,7 +496,7 @@ async function attachRelations(
           grouped.set(parent, list);
         }
       }
-      for (const row of rows) row[part.name] = grouped.get(row[relation.fk]) ?? [];
+      for (const row of rows) row[part.name] = grouped.get(row[parentKey]) ?? [];
       continue;
     }
 
@@ -510,7 +512,7 @@ async function attachRelations(
         byId.set(id, row);
       }
     }
-    for (const row of rows) row[part.name] = byId.get(row[relation.fk]) ?? null;
+    for (const row of rows) row[part.name] = byId.get(row[parentKey]) ?? null;
   }
   return rows;
 }

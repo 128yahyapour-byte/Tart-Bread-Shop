@@ -186,6 +186,7 @@ export default async function ProductsPage({
                 slug={product.slug}
                 name={product.name}
                 price={product.price}
+                image={cover?.url ?? null}
                 minQty={product.min_order_qty ?? 1}
                 maxQty={product.max_order_qty ?? 20}
                 remaining={remaining < 0 ? 99 : remaining}

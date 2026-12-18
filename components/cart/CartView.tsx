@@ -13,6 +13,7 @@ export default function CartView() {
   const [quote, setQuote] = useState<CartQuotePayload | null>(null);
   const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [thumbs, setThumbs] = useState<Record<string, string | null>>({});
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const discountAmount = quote?.promoDiscount ?? 0;
@@ -20,6 +21,22 @@ export default function CartView() {
   const hasZeroPrice = items.some((item) => item.price === 0);
   const canQuote = items.length > 0 && !hasZeroPrice;
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
+  const missingImageIds = items.filter((item) => !item.image).map((item) => item.productId).join(",");
+
+  useEffect(() => {
+    if (!ready || !missingImageIds) return;
+    let active = true;
+    fetch(`/api/products/thumbs?ids=${encodeURIComponent(missingImageIds)}`, { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (!active || !result?.ok) return;
+        const next: Record<string, string | null> = {};
+        for (const entry of result.items ?? []) next[entry.productId] = entry.image ?? null;
+        setThumbs(next);
+      })
+      .catch(() => null);
+    return () => { active = false; };
+  }, [ready, missingImageIds]);
 
   useEffect(() => {
     if (!ready || !canQuote) {
@@ -86,40 +103,49 @@ export default function CartView() {
             برخی اقلام «قیمت روز تماس» هستند و سفارش آنلاین نمی‌شوند؛ پیش از تسویه از سبد حذف‌شان کنید یا با ۰۵۱-۵۵۲۵۳۵۱۰ تماس بگیرید.
           </p>
         )}
-        {items.map((item) => (
-          <div key={item.productId} className="flex items-center gap-4 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
-            <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-tart-wheat">
-              {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-              ) : (
-                <span className="grid h-full w-full place-items-center font-latin text-[9px] text-tart-brown/60">TART</span>
-              )}
+        {items.map((item) => {
+          const itemImage = item.image ?? thumbs[item.productId] ?? null;
+          return (
+            <div key={item.productId} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
+              <div className="flex items-start gap-3">
+                <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-white">
+                  {itemImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={itemImage} alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center font-latin text-[9px] text-tart-brown/60">TART</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/products/${item.slug}`} className="min-w-0 break-words text-sm font-extrabold leading-6 hover:text-tart-red">{item.name}</Link>
+                    <button type="button" onClick={() => remove(item.productId)} aria-label="حذف" className="shrink-0 rounded-full border border-tart-red/30 px-2.5 py-1 text-[10px] font-bold text-tart-red transition hover:bg-tart-red/8">
+                      حذف
+                    </button>
+                  </div>
+                  <p className="mt-1 font-nums text-xs leading-5 text-tart-muted">
+                    {item.price > 0 ? `${formatToman(item.price, false)} × ${item.qty.toLocaleString("fa-IR")}` : "قیمت روز تماس"}
+                  </p>
+                  {item.remaining !== undefined && item.remaining >= 0 && (
+                    <p className={`mt-1 text-[10px] font-bold ${item.remaining === 0 ? "text-tart-red-dark" : "text-tart-muted"}`}>
+                      {item.remaining === 0 ? "ناموجود امروز" : `${item.remaining.toLocaleString("fa-IR")} عدد باقی‌مانده امروز`}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-tart-charcoal/5 pt-3">
+                <div className="flex items-center gap-1 rounded-full border border-tart-charcoal/10 p-1">
+                  <button type="button" onClick={() => update(item.productId, item.qty - 1)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream" aria-label="کم کردن">−</button>
+                  <span className="w-8 text-center font-nums text-sm font-bold">{item.qty.toLocaleString("fa-IR")}</span>
+                  <button type="button" onClick={() => update(item.productId, item.qty + 1)} disabled={item.qty >= item.maxQty} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream disabled:cursor-not-allowed disabled:opacity-35" aria-label="زیاد کردن">+</button>
+                </div>
+                <strong className="font-nums text-sm text-tart-red-dark">
+                  {item.price > 0 ? formatToman(item.price * item.qty, false) : "—"}
+                </strong>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <Link href={`/products/${item.slug}`} className="text-sm font-extrabold hover:text-tart-red">{item.name}</Link>
-              <p className="font-nums text-xs text-tart-muted">
-                {item.price > 0 ? `${formatToman(item.price, false)} × ${item.qty.toLocaleString("fa-IR")}` : "قیمت روز تماس"}
-              </p>
-              {item.remaining !== undefined && item.remaining >= 0 && (
-                <p className={`mt-1 text-[10px] font-bold ${item.remaining === 0 ? "text-tart-red-dark" : "text-tart-muted"}`}>
-                  {item.remaining === 0 ? "ناموجود امروز" : `${item.remaining.toLocaleString("fa-IR")} عدد باقی‌مانده امروز`}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-1 rounded-full border border-tart-charcoal/10 p-1">
-              <button type="button" onClick={() => update(item.productId, item.qty - 1)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream" aria-label="کم کردن">−</button>
-              <span className="w-8 text-center font-nums text-sm font-bold">{item.qty.toLocaleString("fa-IR")}</span>
-              <button type="button" onClick={() => update(item.productId, item.qty + 1)} disabled={item.qty >= item.maxQty} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream disabled:cursor-not-allowed disabled:opacity-35" aria-label="زیاد کردن">+</button>
-            </div>
-            <strong className="w-24 text-left font-nums text-sm text-tart-red-dark">
-              {item.price > 0 ? formatToman(item.price * item.qty, false) : "—"}
-            </strong>
-            <button type="button" onClick={() => remove(item.productId)} aria-label="حذف" className="rounded-full border border-tart-red/30 px-2.5 py-1 text-[10px] font-bold text-tart-red transition hover:bg-tart-red/8">
-              حذف
-            </button>
-          </div>
-        ))}
+          );
+        })}
         <button type="button" onClick={() => clear()} className="text-xs font-bold text-tart-red-dark">
           خالی‌کردن سبد
         </button>
