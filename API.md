@@ -66,7 +66,7 @@ API با `/api` آغاز می‌شود؛ بدنهٔ JSON و پاسخ‌ها UTF-
 | POST | `/api/auth/admin/reset/confirm` | تأیید کد پیامکی، تغییر رمز و ابطال نشست‌های قبلی مدیر. |
 | GET | `/api/admin/reports?from=1404/01/01&to=1404/01/30` | حسابدار؛ گزارش جلالی، حداکثر ۳۶۶ روز و ۵۰۰۰ سفارش در هر بازه. دورهٔ مقایسه به‌صورت خودکار تعیین می‌شود. |
 | PATCH | `/api/admin/settings` | مدیر؛ تنظیمات سایت و پرداخت. |
-| POST | `/api/admin/upload` | کارمند؛ تصویر معتبر محصول تا ۵ مگابایت. |
+| POST | `/api/admin/upload` | کارمند؛ تصویر معتبر محصول (JPG/PNG/WebP/AVIF) تا ۵ مگابایت؛ در سرور به WebP ۸۰۰ پیکسل (زیر ۲۰۰ کیلوبایت) و نسخهٔ ۴۸۰ پیکسل تبدیل و ذخیره می‌شود. |
 | POST | `/api/admin/products` | کارمند؛ ساخت محصول. |
 | PATCH/DELETE | `/api/admin/products/{id}` | کارمند؛ ویرایش یا حذف محصول. |
 | POST/PATCH/DELETE | `/api/admin/products/{id}/variants` | کارمند؛ مدیریت گونه‌های محصول. |

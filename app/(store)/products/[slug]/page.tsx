@@ -45,7 +45,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
     product = data;
     if (product) {
       const [imagesResult, relatedResult, reviewsResult] = await Promise.all([
-        supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("created_at"),
+        supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("sort_order").order("created_at"),
         supabase
           .from("products")
           .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, product_images(url, alt_text, is_cover, sort_order)")

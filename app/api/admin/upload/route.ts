@@ -1,5 +1,6 @@
+import sharp from "sharp";
 import { NextResponse } from "next/server";
-import { saveFile, publicUrl } from "@/lib/storage";
+import { publicUrl, removeFile, saveFile } from "@/lib/storage";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
@@ -10,8 +11,28 @@ export const dynamic = "force-dynamic";
 
 const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 const MAX_SIZE = 5 * 1024 * 1024; // ۵ مگابایت
+const MAX_WEBP_BYTES = 200 * 1024; // ۲۰۰ کیلوبایت
 
-/** بارگذاری تصویر محصول روی دیسک سرور (پوشهٔ media) */
+/** تبدیل تصویر به WebP با عرض مشخص؛ کیفیت پله‌ای کم می‌شود تا حجم زیر سقف برسد. */
+async function encodeWebp(input: Buffer, width: number): Promise<{ data: Buffer; width: number; height: number } | null> {
+  try {
+    let last: { data: Buffer; width: number; height: number } | null = null;
+    for (let quality = 82; quality >= 20; quality -= 4) {
+      const output = await sharp(input)
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality, effort: 4 })
+        .toBuffer({ resolveWithObject: true });
+      last = { data: output.data, width: output.info.width, height: output.info.height };
+      if (output.data.byteLength <= MAX_WEBP_BYTES) return last;
+    }
+    return last;
+  } catch {
+    return null;
+  }
+}
+
+/** بارگذاری تصویر محصول روی دیسک سرور: WebP ۸۰۰ پیکسل (زیر ۲۰۰ کیلوبایت) و نسخهٔ ۴۸۰ پیکسل موبایل */
 export async function POST(request: Request) {
   const guard = await requireApiAdmin("staff");
   if (isGuardError(guard)) return guard;
@@ -33,15 +54,48 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "محتوای فایل با نوع تصویر اعلام‌شده سازگار نیست." }, { status: 400 });
   }
 
-  const ext = file.type.split("/")[1].replace("jpeg", "jpg");
-  const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const input = Buffer.from(await file.arrayBuffer());
+  const primary = await encodeWebp(input, 800);
+  if (!primary) {
+    return NextResponse.json({ ok: false, message: "پردازش تصویر انجام نشد؛ فایل تصویری سالم JPG، PNG یا WebP انتخاب کنید." }, { status: 400 });
+  }
+  const mobile = await encodeWebp(input, 480);
+  if (!mobile) {
+    return NextResponse.json({ ok: false, message: "پردازش تصویر انجام نشد؛ فایل تصویری سالم JPG، PNG یا WebP انتخاب کنید." }, { status: 400 });
+  }
+
+  const base = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const path = `${base}.webp`;
+  const mobilePath = `${base}-480.webp`;
   try {
-    await saveFile("media", path, Buffer.from(await file.arrayBuffer()));
+    await saveFile("media", path, primary.data);
+    await saveFile("media", mobilePath, mobile.data);
   } catch {
+    await removeFile("media", path);
+    await removeFile("media", mobilePath);
     return NextResponse.json({ ok: false, message: "بارگذاری تصویر ناموفق بود؛ دسترسی نوشتن دیسک را بررسی کنید." }, { status: 503 });
   }
 
   const url = publicUrl("media", path);
-  await logAdminAction(guard.admin.id, "upload_image", "product_image", null, null, { path }, requestMeta(request));
-  return NextResponse.json({ ok: true, url, path });
+  const url480 = publicUrl("media", mobilePath);
+  await logAdminAction(guard.admin.id, "upload_image", "product_image", null, null, {
+    path,
+    smallPath: mobilePath,
+    width: primary.width,
+    height: primary.height,
+    bytes: primary.data.byteLength,
+    smallBytes: mobile.data.byteLength
+  }, requestMeta(request));
+  return NextResponse.json({
+    ok: true,
+    url,
+    url480,
+    path,
+    mobilePath,
+    width: primary.width,
+    height: primary.height,
+    bytes: primary.data.byteLength,
+    mobileBytes: mobile.data.byteLength,
+    message: "تصویر به WebP ۸۰۰ و ۴۸۰ پیکسل تبدیل و ذخیره شد."
+  });
 }

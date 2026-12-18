@@ -31,6 +31,12 @@ const securityHeaders = [
 const nextConfig = {
   // استقلال خروجی برای Docker (مسیر دیپلوی روی VPS ایرانی و پیش‌نمایش سروری)
   output: "standalone",
+  // باینری‌های native کتابخانهٔ sharp برای تبدیل WebP در خروجی standalone
+  experimental: {
+    outputFileTracingIncludes: {
+      "/api/admin/upload": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"]
+    }
+  },
   // خطاهای تایپ/لینت جلوی build دیپلوی را نمی‌گیرند؛ بررسی تایپ جداگانه انجام می‌شود.
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
