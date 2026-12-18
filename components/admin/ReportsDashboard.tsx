@@ -51,6 +51,14 @@ type Report = {
     weakestProduct: { productId: string; name: string; checks: number; average: number } | null;
     days: { date: string; label: string; checks: number; average: number }[];
   };
+  discounts: {
+    totalDiscount: number;
+    discountedOrders: number;
+    share: number | null;
+    codes: { code: string; discount: number; orders: number }[];
+    topCodes: { code: string; discount: number; orders: number }[];
+    days: { date: string; label: string; discount: number; orders: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -155,6 +163,39 @@ function QualityTrendChart({ points }: { points: { date: string; label: string; 
         const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
         const y = 208 - (Math.max(0, Math.min(5, point.average)) / 5) * 184;
         return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: میانگین {faScore(point.average)} از ۵</title></circle>;
+      })}
+      {labels.map((point, index) => (
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+          {point.label}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function DiscountTrendChart({ points }: { points: { date: string; label: string; discount: number }[] }) {
+  const max = Math.max(1, ...points.map((point) => point.discount));
+  const coords = points.map((point, index) => {
+    const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+    const y = 208 - (point.discount / max) * 184;
+    return `${x},${y}`;
+  });
+  const labels = points.length > 1 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
+  const labelIndexes = points.length > 1 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
+
+  return (
+    <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full overflow-visible" role="img" aria-labelledby="discount-chart-title discount-chart-desc">
+      <title id="discount-chart-title">روند تخفیف داده‌شده در روزها</title>
+      <desc id="discount-chart-desc">مجموع تخفیف سفارش‌های هر روز؛ مقیاس عمودی تا {formatToman(max, false)} تومان.</desc>
+      {[0, 1, 2, 3].map((line) => {
+        const y = 24 + line * 61;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+      })}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {points.map((point, index) => {
+        const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+        const y = 208 - (point.discount / max) * 184;
+        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: {formatToman(point.discount, false)} تومان</title></circle>;
       })}
       {labels.map((point, index) => (
         <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
@@ -278,6 +319,25 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               `روز: ${day.label}`,
               day.average,
               `میانگین از ۵ · ${day.checks} کنترل`
+            ])
+          ]),
+      ...(report.discounts.discountedOrders === 0
+        ? [["تخفیف‌ها", "در این بازه تخفیفی روی سفارش‌ها اعمال نشده است.", "", ""]]
+        : [
+            ["تخفیف‌ها", "کل تخفیف داده‌شده", report.discounts.totalDiscount, "تومان"],
+            ["تخفیف‌ها", "سفارش‌های دارای تخفیف", report.discounts.discountedOrders, "سفارش"],
+            ["تخفیف‌ها", "سهم سفارش‌های تخفیف‌دار از کل سفارش‌ها", report.discounts.share ?? "", "درصد"],
+            ...report.discounts.codes.map((code) => [
+              "تخفیف‌ها",
+              `کد: ${code.code}`,
+              code.discount,
+              `${code.orders} سفارش`
+            ]),
+            ...report.discounts.days.map((day) => [
+              "تخفیف‌ها",
+              `روز: ${day.label}`,
+              day.discount,
+              `${day.orders} سفارش`
             ])
           ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
@@ -639,6 +699,64 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
 
                 <h3 className="mt-4 text-sm font-extrabold">روند میانگین روزانه</h3>
                 <QualityTrendChart points={report.quality.days} />
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">تخفیف‌ها</h2>
+              <p className="text-xs text-tart-muted">کل تخفیف داده‌شده، تخفیف هر کد، کدهای پرتخفیف، سهم سفارش‌های تخفیف‌دار و روند روزانه در این بازه</p>
+            </div>
+            {report.discounts.discountedOrders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه تخفیفی روی سفارش‌ها اعمال نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 text-center sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="rounded-xl bg-tart-red/8 p-3">
+                    <p className="text-xs text-tart-red-dark">کل تخفیف داده‌شده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{formatToman(report.discounts.totalDiscount, false)} <span className="text-xs font-bold">تومان</span></strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">سفارش‌های دارای تخفیف</p>
+                    <strong className="mt-1 block font-nums text-xl">{faNumber(report.discounts.discountedOrders)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">سهم از کل سفارش‌ها</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{report.discounts.share === null ? "—" : `${faNumber(report.discounts.share)}٪`}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs text-tart-green">بیشترین تخفیف یک کد</p>
+                    <strong className="mt-1 block truncate font-latin text-sm text-tart-green">{report.discounts.topCodes[0]?.code ?? "—"}</strong>
+                    <span className="mt-1 block font-nums text-xs text-tart-green">{formatToman(report.discounts.topCodes[0]?.discount ?? 0, false)} تومان</span>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">تخفیف به تفکیک کد</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">کد</th>
+                        <th scope="col" className="py-2">تخفیف داده‌شده</th>
+                        <th scope="col" className="py-2">تعداد سفارش</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.discounts.codes.map((code) => (
+                        <tr key={code.code} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" dir="ltr" className="py-3 text-right font-latin font-bold">{code.code}</th>
+                          <td className="py-3 font-nums">{formatToman(code.discount, false)} تومان</td>
+                          <td className="py-3 font-nums">{faNumber(code.orders)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">روند تخفیف روزانه</h3>
+                <DiscountTrendChart points={report.discounts.days} />
               </div>
             )}
           </article>

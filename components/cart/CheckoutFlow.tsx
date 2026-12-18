@@ -9,9 +9,9 @@ import type { CardPaymentDetails } from "@/lib/payment-details";
 import { LOYALTY_TOMAN_PER_EARNED_POINT, LOYALTY_TOMAN_PER_POINT } from "@/lib/loyalty";
 import {
   REFERRAL_DISCOUNT_TOMAN,
-  normalizeReferralCode,
-  referralDiscountForSubtotal
+  normalizeReferralCode
 } from "@/lib/referrals";
+import type { CartQuotePayload } from "@/lib/cart-quote";
 
 type DeliveryZone = {
   id: string;
@@ -19,15 +19,6 @@ type DeliveryZone = {
   baseCost: number;
   freeDeliveryThreshold: number | null;
   cashOnDeliveryEnabled: boolean;
-};
-
-type LoyaltyQuote = {
-  subtotal: number;
-  promoDiscount: number;
-  pointsBalance: number;
-  maxRedeemablePoints: number;
-  pointsToRedeem: number;
-  pointsDiscount: number;
 };
 
 export default function CheckoutFlow({
@@ -64,23 +55,15 @@ export default function CheckoutFlow({
   });
   const [paymentMethod, setPaymentMethod] = useState<"card_to_card" | "cash_on_delivery" | "online">("card_to_card");
   const [discountCode, setDiscountCode] = useState("");
-  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number; typeLabel?: string } | null>(null);
+  const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
   const [referralCode, setReferralCode] = useState(initialReferralCode);
-  const [referral, setReferral] = useState<{ ok: boolean; message: string; discount: number; code?: string } | null>(
-    initialReferralCode
-      ? {
-          ok: true,
-          message: "کد معرف دوست شما ثبت شده و روی اولین سفارش اعمال می‌شود.",
-          discount: 0,
-          code: initialReferralCode
-        }
-      : null
-  );
-  const [referralBusy, setReferralBusy] = useState(false);
+  const [appliedReferralCode, setAppliedReferralCode] = useState(initialReferralCode);
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [discountBusy, setDiscountBusy] = useState(false);
+  const [quote, setQuote] = useState<CartQuotePayload | null>(null);
+  const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [slotAvailability, setSlotAvailability] = useState<{
     key: string;
@@ -88,11 +71,7 @@ export default function CheckoutFlow({
     slots: { slot: string; remaining: number }[];
   }>({ key: "", status: "idle", slots: [] });
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
-  const [loyaltyQuote, setLoyaltyQuote] = useState<LoyaltyQuote | null>(null);
-  const [loyaltyQuoteStatus, setLoyaltyQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [loyaltyQuoteError, setLoyaltyQuoteError] = useState<string | null>(null);
-  const appliedDiscountCode = discount?.ok ? discountCode : "";
-  const appliedReferralCode = referral?.ok ? referral.code ?? referralCode : "";
+  const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
 
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
@@ -138,18 +117,18 @@ export default function CheckoutFlow({
   }, [delivery.date, delivery.method]);
 
   useEffect(() => {
-    if (!session || !items.length) {
-      setLoyaltyQuote(null);
-      setLoyaltyQuoteStatus("idle");
-      setLoyaltyQuoteError(null);
+    if (!items.length) {
+      setQuote(null);
+      setQuoteStatus("idle");
+      setQuoteError(null);
       return;
     }
 
     const controller = new AbortController();
-    setLoyaltyQuote(null);
-    setLoyaltyQuoteStatus("loading");
-    setLoyaltyQuoteError(null);
-    fetch("/api/loyalty/quote", {
+    setQuote(null);
+    setQuoteStatus("loading");
+    setQuoteError(null);
+    fetch("/api/cart/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
@@ -157,6 +136,7 @@ export default function CheckoutFlow({
         items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
         discountCode: appliedDiscountCode,
         referralCode: appliedReferralCode,
+        phone: contact.phone,
         pointsToRedeem,
         deliveryMethod: delivery.method,
         zoneId: delivery.zoneId
@@ -168,31 +148,30 @@ export default function CheckoutFlow({
           if (typeof result.maxRedeemablePoints === "number") {
             setPointsToRedeem((current) => Math.min(current, result.maxRedeemablePoints));
           }
-          throw new Error(result.message ?? "محاسبهٔ امتیاز انجام نشد.");
+          throw new Error(result.message ?? "محاسبهٔ سفارش انجام نشد.");
         }
         if (controller.signal.aborted) return;
-        setLoyaltyQuote(result as LoyaltyQuote);
-        setLoyaltyQuoteStatus("ready");
+        setQuote(result as CartQuotePayload);
+        setQuoteStatus("ready");
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setLoyaltyQuoteError(error instanceof Error ? error.message : "محاسبهٔ امتیاز انجام نشد.");
-          setLoyaltyQuoteStatus("error");
+          setQuoteError(error instanceof Error ? error.message : "محاسبهٔ سفارش انجام نشد.");
+          setQuoteStatus("error");
         }
       });
     return () => controller.abort();
-  }, [session, items, appliedDiscountCode, appliedReferralCode, pointsToRedeem, delivery.method, delivery.zoneId]);
+  }, [itemsKey, appliedDiscountCode, appliedReferralCode, contact.phone, pointsToRedeem, delivery.method, delivery.zoneId]);
 
   const slotAvailabilityKey = `${delivery.date}|${delivery.method}`;
   const hasCurrentSlotAvailability = slotAvailability.key === slotAvailabilityKey;
   const availableSlots = hasCurrentSlotAvailability && slotAvailability.status === "loaded" ? slotAvailability.slots : [];
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const discountAmount = discount?.ok ? discount.discount : 0;
-  const displayedPromoDiscount = loyaltyQuote?.promoDiscount ?? discountAmount;
-  const availableAfterPromo = Math.max(0, subtotal - displayedPromoDiscount);
-  const referralDiscount = referral?.ok ? referralDiscountForSubtotal(subtotal, availableAfterPromo) : 0;
-  const pointsDiscount = loyaltyQuote?.pointsDiscount ?? 0;
+  const appliedDiscounts = quote?.discounts ?? [];
+  const displayedPromoDiscount = quote?.promoDiscount ?? 0;
+  const referralDiscount = quote?.referralDiscount ?? 0;
+  const pointsDiscount = quote?.pointsDiscount ?? 0;
   const selectedZone = zones.find((zone) => zone.id === delivery.zoneId);
   const shippingEstimate = delivery.method === "courier" && selectedZone
     ? selectedZone.freeDeliveryThreshold !== null && subtotal >= selectedZone.freeDeliveryThreshold ? 0 : selectedZone.baseCost
@@ -230,65 +209,17 @@ export default function CheckoutFlow({
   const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-sm";
   const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
 
-  async function applyDiscount() {
-    if (!discountCode.trim() || discountBusy) return;
-    setDiscountBusy(true);
-    try {
-      const response = await fetch("/api/discount/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: discountCode,
-          itemCounts: items.map((item) => ({ productId: item.productId, qty: item.qty })),
-          deliveryMethod: delivery.method,
-          zoneId: delivery.zoneId
-        })
-      });
-      const result = await response.json();
-      setDiscount({
-        ok: Boolean(result.ok),
-        message: result.message,
-        discount: result.discount ?? 0,
-        typeLabel: result.typeLabel ?? ""
-      });
-    } catch {
-      setDiscount({ ok: false, message: "اعتبارسنجی کد انجام نشد؛ دوباره تلاش کنید.", discount: 0 });
-    } finally {
-      setDiscountBusy(false);
-    }
+  function applyDiscount() {
+    setAppliedDiscountCode(discountCode.trim());
+    setError(null);
   }
 
-  async function applyReferral() {
+  function applyReferral() {
     const code = normalizeReferralCode(referralCode);
-    if (!code || referralBusy) return;
-    setReferralBusy(true);
-    try {
-      const response = await fetch("/api/referral/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          itemCounts: items.map((item) => ({ productId: item.productId, qty: item.qty })),
-          phone: contact.phone
-        })
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok) {
-        setReferral({ ok: false, message: result.message ?? "کد معرف معتبر نیست.", discount: 0, code });
-        return;
-      }
-      setReferralCode(result.code ?? code);
-      setReferral({
-        ok: true,
-        message: result.message ?? "کد معرف پذیرفته شد.",
-        discount: Number(result.discount ?? 0),
-        code: result.code ?? code
-      });
-    } catch {
-      setReferral({ ok: false, message: "بررسی کد معرف انجام نشد؛ دوباره تلاش کنید.", discount: 0, code });
-    } finally {
-      setReferralBusy(false);
-    }
+    if (!code) return;
+    setReferralCode(code);
+    setAppliedReferralCode(code);
+    setError(null);
   }
 
   async function submit() {
@@ -305,8 +236,8 @@ export default function CheckoutFlow({
           contact,
           delivery,
           paymentMethod,
-          discountCode: discount?.ok ? discountCode : "",
-          referralCode: referral?.ok ? (referral.code ?? normalizeReferralCode(referralCode)) : normalizeReferralCode(referralCode),
+          discountCode: quote?.requestedApplied ? appliedDiscountCode : "",
+          referralCode: normalizeReferralCode(appliedReferralCode),
           pointsToRedeem,
           termsAccepted: terms
         })
@@ -398,7 +329,7 @@ export default function CheckoutFlow({
                   value={contact.phone}
                   onChange={(event) => {
                     setContact({ ...contact, phone: event.target.value });
-                    if (!session) setReferral(null);
+                    if (!session) setAppliedReferralCode("");
                   }}
                   className={`${inputClass} text-left`}
                   required
@@ -529,35 +460,38 @@ export default function CheckoutFlow({
                   <p className="text-xs leading-6 text-tart-muted">
                     به‌ازای هر {faNumber(LOYALTY_TOMAN_PER_EARNED_POINT)} تومان از مبلغ نهایی نانِ پرداخت‌شده یک امتیاز می‌گیرید (سطح نقره‌ای ۱٫۲۵ و سطح طلایی ۱٫۵ برابر)؛ هر امتیاز {faNumber(LOYALTY_TOMAN_PER_POINT)} تومان از مبلغ نان کم می‌کند.
                   </p>
-                  {loyaltyQuoteStatus === "ready" && loyaltyQuote ? (
+                  {quoteStatus === "ready" && quote ? (
                     <>
                       <p className="rounded-xl bg-tart-cream px-4 py-3 text-sm">
-                        موجودی شما: <strong className="font-nums text-tart-red-dark">{faNumber(loyaltyQuote.pointsBalance)} امتیاز</strong>
-                        <span className="mr-2 text-xs text-tart-muted">حداکثر قابل‌استفاده در این سفارش: {faNumber(loyaltyQuote.maxRedeemablePoints)}</span>
+                        موجودی شما: <strong className="font-nums text-tart-red-dark">{faNumber(quote.pointsBalance)} امتیاز</strong>
+                        <span className="mr-2 text-xs text-tart-muted">حداکثر قابل‌استفاده در این سفارش: {faNumber(quote.maxRedeemablePoints)}</span>
                       </p>
                       <label className="flex flex-wrap items-center gap-3 text-sm font-bold">
                         <span>امتیاز برای مصرف</span>
                         <input
                           type="number"
                           min={0}
-                          max={loyaltyQuote.maxRedeemablePoints}
+                          max={quote.maxRedeemablePoints}
                           step={1}
                           inputMode="numeric"
                           dir="ltr"
                           value={pointsToRedeem}
-                          disabled={loyaltyQuote.maxRedeemablePoints === 0}
-                          onChange={(event) => setPointsToRedeem(Math.max(0, Math.min(Number(event.target.value) || 0, loyaltyQuote.maxRedeemablePoints)))}
+                          disabled={quote.maxRedeemablePoints === 0}
+                          onChange={(event) => setPointsToRedeem(Math.max(0, Math.min(Number(event.target.value) || 0, quote.maxRedeemablePoints)))}
                           className="w-28 rounded-lg border border-tart-charcoal/12 bg-tart-cream px-3 py-2 text-left font-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red disabled:opacity-50"
                         />
                         {pointsDiscount > 0 && <span className="text-xs font-normal text-tart-green">تخفیف: {formatToman(pointsDiscount, false)} تومان</span>}
                       </label>
-                      {loyaltyQuote.maxRedeemablePoints === 0 && <p className="text-xs text-tart-muted">امتیاز قابل‌استفاده‌ای برای این سفارش ندارید.</p>}
+                      {quote.maxRedeemablePoints === 0 && <p className="text-xs text-tart-muted">امتیاز قابل‌استفاده‌ای برای این سفارش ندارید.</p>}
+                      {!quote.combineWithPoints && (
+                        <p className="text-xs leading-6 text-tart-brown">این کد تخفیف با امتیاز وفاداری جمع نمی‌شود؛ برای مصرف امتیاز کد تخفیف را بردارید.</p>
+                      )}
                     </>
-                  ) : loyaltyQuoteStatus === "loading" ? (
+                  ) : quoteStatus === "loading" ? (
                     <p role="status" className="text-xs text-tart-muted">در حال بررسی موجودی و امتیاز قابل‌استفاده…</p>
                   ) : (
                     <div>
-                      <p role="alert" className="text-xs text-tart-red-dark">{loyaltyQuoteError ?? "موجودی امتیاز در دسترس نیست."}</p>
+                      <p role="alert" className="text-xs text-tart-red-dark">{quoteError ?? "موجودی امتیاز در دسترس نیست."}</p>
                       {pointsToRedeem > 0 && <button type="button" onClick={() => setPointsToRedeem(0)} className="mt-2 text-xs font-bold text-tart-red-dark underline">ادامه بدون مصرف امتیاز</button>}
                     </div>
                   )}
@@ -618,8 +552,15 @@ export default function CheckoutFlow({
               </ul>
               <div className="mt-3 space-y-1.5 border-t border-tart-charcoal/8 pt-3 text-sm">
                 <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(subtotal, false)}</span></div>
-                {displayedPromoDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف {discountCode}{discount?.typeLabel ? ` — ${discount.typeLabel}` : ""}</span><span className="font-nums">− {formatToman(displayedPromoDiscount, false)}</span></div>}
-                {referralDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {referral?.code ? `(${referral.code})` : ""}</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>}
+                {appliedDiscounts.length > 0 ? appliedDiscounts.map((entry) => (
+                  <div key={entry.id} className="flex justify-between text-tart-green">
+                    <span>تخفیف{entry.autoApplied ? " خودکار" : ""} ({entry.code})</span>
+                    <span className="font-nums">− {formatToman(entry.amount, false)}</span>
+                  </div>
+                )) : displayedPromoDiscount > 0 && (
+                  <div className="flex justify-between text-tart-green"><span>تخفیف</span><span className="font-nums">− {formatToman(displayedPromoDiscount, false)}</span></div>
+                )}
+                {referralDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {quote?.referral?.code ? `(${quote.referral.code})` : ""}</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>}
                 {pointsDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز ({faNumber(pointsToRedeem)})</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">ارسال</span><span className="text-left text-xs">{delivery.method === "pickup" ? "حضوری — بدون هزینه" : selectedZone ? `${selectedZone.name} — ${formatToman(shippingEstimate, false)}` : "محدودهٔ ارسال انتخاب نشده"}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs">{delivery.slot || "—"} · {delivery.date || "—"}</span></div>
@@ -634,7 +575,7 @@ export default function CheckoutFlow({
                 <button
                   type="button"
                   onClick={() => void submit()}
-                  disabled={busy || !terms || !idempotencyKey || (pointsToRedeem > 0 && (loyaltyQuoteStatus !== "ready" || !loyaltyQuote))}
+                  disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0)}
                   className="flex-1 rounded-full bg-tart-red py-3.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark disabled:opacity-50"
                 >
                   {busy ? "در حال ثبت…" : paymentMethod === "online" ? "ثبت و رفتن به درگاه" : "ثبت نهایی سفارش"}
@@ -649,15 +590,36 @@ export default function CheckoutFlow({
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
           <h2 className="mb-3 text-base font-extrabold">کد تخفیف</h2>
           <div className="flex gap-2">
-            <input value={discountCode} onChange={(event) => { setDiscountCode(event.target.value); setDiscount(null); }} dir="ltr" placeholder="کد تخفیف" className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm" />
-            <button type="button" disabled={discountBusy} onClick={() => void applyDiscount()} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{discountBusy ? "بررسی…" : "اعمال"}</button>
+            <input
+              value={discountCode}
+              onChange={(event) => { setDiscountCode(event.target.value); setAppliedDiscountCode(""); }}
+              dir="ltr"
+              placeholder="کد تخفیف"
+              className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
+            />
+            <button type="button" disabled={quoteStatus === "loading"} onClick={applyDiscount} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{quoteStatus === "loading" ? "بررسی…" : "اعمال"}</button>
           </div>
-          {discount && (
-            <p role="status" className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${discount.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-              {discount.message}
+          {quote?.requestedMessage && (
+            <p role={quote?.requestedFailed ? "alert" : "status"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${quote?.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
+              {quote.requestedMessage}
             </p>
           )}
+          {quote?.discountMessage && (
+            <p role="status" className="mt-2 rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
+              {quote.discountMessage}
+            </p>
+          )}
+          {quoteError && (
+            <p role="alert" className="mt-2 rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
+          )}
         </div>
+        {(() => {
+          const appliedReferralState = quote?.referral ?? (
+            referralLocked && appliedReferralCode
+              ? { ok: true, message: "کد معرف دوست شما ثبت شده و روی اولین سفارش اعمال می‌شود.", discount: 0 }
+              : null
+          );
+          return (
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
           <h2 className="mb-3 text-base font-extrabold">کد معرف دوست</h2>
           <div className="flex gap-2">
@@ -666,7 +628,7 @@ export default function CheckoutFlow({
               onChange={(event) => {
                 if (referralLocked) return;
                 setReferralCode(event.target.value.toUpperCase());
-                setReferral(null);
+                setAppliedReferralCode("");
               }}
               readOnly={referralLocked}
               maxLength={30}
@@ -677,11 +639,11 @@ export default function CheckoutFlow({
             {!referralLocked && (
               <button
                 type="button"
-                disabled={referralBusy}
-                onClick={() => void applyReferral()}
+                disabled={quoteStatus === "loading"}
+                onClick={applyReferral}
                 className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60"
               >
-                {referralBusy ? "بررسی…" : "اعمال"}
+                {quoteStatus === "loading" ? "بررسی…" : "اعمال"}
               </button>
             )}
           </div>
@@ -690,22 +652,24 @@ export default function CheckoutFlow({
               کد معرفی که هنگام ثبت‌نام وارد کرده‌اید این‌جا ثبت شده است.
             </p>
           )}
-          {referral && (
-            <p role="status" className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${referral.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-              {referral.message}
+          {appliedReferralState && (
+            <p role={appliedReferralState.ok ? "status" : "alert"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${appliedReferralState.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
+              {appliedReferralState.message}
             </p>
           )}
-          {!referralLocked && !referral && (
+          {!referralLocked && !appliedReferralState && (
             <p className="mt-2 text-xs leading-6 text-tart-muted">
               اگر دوست‌تان کد معرف دارد وارد کنید تا {formatToman(REFERRAL_DISCOUNT_TOMAN, false)} تومان از اولین سفارش کم شود.
             </p>
           )}
-          {referral?.ok && referralDiscount > 0 && (
+          {appliedReferralState?.ok && referralDiscount > 0 && (
             <p className="mt-2 text-xs font-bold text-tart-green">
               تخفیف این سفارش: {formatToman(referralDiscount, false)} تومان
             </p>
           )}
         </div>
+          );
+        })()}
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 text-sm leading-8">
           <h2 className="mb-2 text-base font-extrabold">نکته‌ها</h2>
           <p>سفارش شما «پیش‌ثبت» می‌شود و پس از تأیید مجتمع قطعی است.</p>

@@ -393,6 +393,7 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "delivery-capacity") return verb === "GET" ? "delivery_capacity.view" : "delivery_capacity.edit";
   if (first === "delivery-blackouts") return `delivery_blackouts.${action}`;
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
+  if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
   if (first === "settings") return verb === "GET" ? "settings.view" : "settings.edit";
   if (first === "users") return verb === "GET" ? "users.view" : "users.manage";
   if (first === "permissions") return "permissions.manage";

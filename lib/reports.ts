@@ -16,6 +16,8 @@ type ReportOrder = {
   customer_phone: string;
   source?: string | null;
   subscription_id?: string | null;
+  discount_amount?: number | null;
+  discount_code?: string | null;
 };
 type ReportItem = { order_id: string; product_id: string | null; product_name: string; quantity: number; line_total: number };
 
@@ -76,7 +78,7 @@ function chunks<T>(values: T[], size: number): T[][] {
 
 async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
-    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id", { count: "exact" })
+    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
   const { data, error, count } = await ordersQuery
     .gte("created_at", new Date(from).toISOString())
@@ -189,6 +191,16 @@ const EMPTY_QUALITY: QualitySummary = {
   bestProduct: null,
   weakestProduct: null,
   days: []
+};
+
+type DiscountCodeReport = { code: string; discount: number; orders: number };
+type DiscountSummary = {
+  totalDiscount: number;
+  discountedOrders: number;
+  share: number | null;
+  codes: DiscountCodeReport[];
+  topCodes: DiscountCodeReport[];
+  days: { date: string; label: string; discount: number; orders: number }[];
 };
 
 function roundScore(value: number): number {
@@ -520,13 +532,13 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
   const previousRevenue = previousPaidOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
 
-  const daily = new Map<string, { orders: number; revenue: number }>();
+  const daily = new Map<string, { orders: number; revenue: number; discount: number; discountedOrders: number }>();
   const fromGregorian = toGregorian(fromDate.year, fromDate.month, fromDate.day);
   const firstDay = Date.UTC(fromGregorian.gy, fromGregorian.gm - 1, fromGregorian.gd);
   for (let index = 0; index < days; index += 1) {
     const day = new Date(firstDay + index * DAY_MS);
     const key = day.toISOString().slice(0, 10);
-    daily.set(key, { orders: 0, revenue: 0 });
+    daily.set(key, { orders: 0, revenue: 0, discount: 0, discountedOrders: 0 });
   }
 
   const heatmap = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
@@ -539,6 +551,9 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   ]);
   const productTotals = new Map<string, { name: string; quantity: number; revenue: number }>();
   const customerTotals = new Map<string, { name: string; phone: string; orders: number; revenue: number }>();
+  const discountCodeTotals = new Map<string, DiscountCodeReport>();
+  let totalDiscount = 0;
+  let discountedOrders = 0;
 
   for (const order of orders) {
     const created = new Date(order.created_at);
@@ -549,6 +564,20 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     heatmap[weekday][localHour(created)] += 1;
     const paid = order.payment_status === "paid";
     if (paid && day) day.revenue += Number(order.total || 0);
+    const orderDiscount = Number(order.discount_amount || 0);
+    if (orderDiscount > 0) {
+      discountedOrders += 1;
+      totalDiscount += orderDiscount;
+      if (day) {
+        day.discount += orderDiscount;
+        day.discountedOrders += 1;
+      }
+      const codeKey = (order.discount_code ?? "").trim() || "بدون کد";
+      const code = discountCodeTotals.get(codeKey) ?? { code: codeKey, discount: 0, orders: 0 };
+      code.discount += orderDiscount;
+      code.orders += 1;
+      discountCodeTotals.set(codeKey, code);
+    }
 
     const orderSource = orderSourceMap.get(orderSourceOf(order));
     if (orderSource) {
@@ -603,6 +632,22 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     revenue: values.revenue
   }));
 
+  const discountCodes = [...discountCodeTotals.values()]
+    .sort((a, b) => b.discount - a.discount || b.orders - a.orders || a.code.localeCompare(b.code, "fa"));
+  const discountSummary: DiscountSummary = {
+    totalDiscount,
+    discountedOrders,
+    share: orders.length ? Math.round((discountedOrders / orders.length) * 100) : null,
+    codes: discountCodes,
+    topCodes: discountCodes.slice(0, 8),
+    days: [...daily.entries()].map(([date, values]) => ({
+      date,
+      label: formatJalali(new Date(`${date}T12:00:00Z`)),
+      discount: values.discount,
+      orders: values.discountedOrders
+    }))
+  };
+
   return {
     from: formatInputDate({ jy: fromDate.year, jm: fromDate.month, jd: fromDate.day }),
     to: formatInputDate({ jy: toDate.year, jm: toDate.month, jd: toDate.day }),
@@ -632,6 +677,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     orderSources: [...orderSourceMap.values()],
     subscriptionSummary,
     lostDemand,
-    quality
+    quality,
+    discounts: discountSummary
   };
 }

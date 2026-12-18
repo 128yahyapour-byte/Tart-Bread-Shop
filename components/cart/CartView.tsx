@@ -1,44 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman } from "@/lib/money";
+import type { CartQuotePayload } from "@/lib/cart-quote";
 
 export default function CartView() {
   const { items, update, remove, clear, ready } = useCart();
   const [code, setCode] = useState("");
-  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number; typeLabel?: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [appliedCode, setAppliedCode] = useState("");
+  const [quote, setQuote] = useState<CartQuotePayload | null>(null);
+  const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [quoteError, setQuoteError] = useState<string | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const discountAmount = discount?.ok ? discount.discount : 0;
+  const discountAmount = quote?.promoDiscount ?? 0;
+  const appliedDiscounts = quote?.discounts ?? [];
   const hasZeroPrice = items.some((item) => item.price === 0);
+  const canQuote = items.length > 0 && !hasZeroPrice;
+  const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
 
-  async function applyCode() {
-    if (!code.trim() || busy) return;
-    setBusy(true);
-    try {
-      const response = await fetch("/api/discount/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          itemCounts: items.map((item) => ({ productId: item.productId, qty: item.qty }))
-        })
-      });
-      const result = await response.json();
-      setDiscount({
-        ok: Boolean(result.ok),
-        message: result.message ?? "اعتبارسنجی کد انجام نشد.",
-        discount: result.discount ?? 0,
-        typeLabel: result.typeLabel ?? ""
-      });
-    } catch {
-      setDiscount({ ok: false, message: "ارتباط برقرار نشد؛ دوباره تلاش کنید.", discount: 0 });
-    } finally {
-      setBusy(false);
+  useEffect(() => {
+    if (!ready || !canQuote) {
+      setQuote(null);
+      setQuoteStatus("idle");
+      setQuoteError(null);
+      return;
     }
+    const controller = new AbortController();
+    setQuote(null);
+    setQuoteStatus("loading");
+    setQuoteError(null);
+    fetch("/api/cart/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
+        discountCode: appliedCode,
+        pointsToRedeem: 0
+      })
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.message ?? "محاسبهٔ تخفیف انجام نشد.");
+        if (controller.signal.aborted) return;
+        setQuote(result as CartQuotePayload);
+        setQuoteStatus("ready");
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setQuoteError(error instanceof Error ? error.message : "محاسبهٔ تخفیف انجام نشد.");
+          setQuoteStatus("error");
+        }
+      });
+    return () => controller.abort();
+  }, [ready, canQuote, itemsKey, appliedCode]);
+
+  function applyCode() {
+    setAppliedCode(code.trim());
   }
 
   if (!ready) {
@@ -110,27 +131,43 @@ export default function CartView() {
           <div className="flex gap-2">
             <input
               value={code}
-              onChange={(event) => { setCode(event.target.value); setDiscount(null); }}
+              onChange={(event) => { setCode(event.target.value); setAppliedCode(""); }}
               placeholder="مثلاً WELCOME10"
               dir="ltr"
               className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
             />
-            <button type="button" onClick={() => void applyCode()} disabled={busy} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
-              اعمال
+            <button type="button" onClick={applyCode} disabled={!canQuote || quoteStatus === "loading"} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+              {quoteStatus === "loading" ? "بررسی…" : "اعمال"}
             </button>
           </div>
-          {discount && (
-            <p role="status" className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${discount.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-              {discount.message}
+          {quote?.requestedMessage && (
+            <p role={quote.requestedFailed ? "alert" : "status"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${quote.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
+              {quote.requestedMessage}
             </p>
+          )}
+          {quote?.discountMessage && (
+            <p role="status" className="mt-2 rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
+              {quote.discountMessage}
+            </p>
+          )}
+          {quoteError && (
+            <p role="alert" className="mt-2 rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
+          )}
+          {canQuote && quoteStatus === "loading" && (
+            <p role="status" className="mt-2 text-xs text-tart-muted">در حال بررسی تخفیف‌های قابل‌اعمال…</p>
           )}
         </div>
 
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><strong className="font-nums">{formatToman(subtotal, false)}</strong></div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-tart-green"><span>تخفیف{discount?.ok && discount.typeLabel ? ` (${discount.typeLabel})` : ""}</span><strong className="font-nums">− {formatToman(discountAmount, false)}</strong></div>
+            {appliedDiscounts.length > 0 ? appliedDiscounts.map((entry) => (
+              <div key={entry.id} className="flex justify-between text-tart-green">
+                <span>تخفیف{entry.autoApplied ? " خودکار" : ""} ({entry.code})</span>
+                <strong className="font-nums">− {formatToman(entry.amount, false)}</strong>
+              </div>
+            )) : discountAmount > 0 && (
+              <div className="flex justify-between text-tart-green"><span>تخفیف</span><strong className="font-nums">− {formatToman(discountAmount, false)}</strong></div>
             )}
             <div className="flex justify-between"><span className="text-tart-muted">هزینهٔ ارسال</span><span className="text-xs">در تسویه محاسبه می‌شود</span></div>
             <div className="flex justify-between border-t border-tart-charcoal/8 pt-2 text-base font-extrabold">
