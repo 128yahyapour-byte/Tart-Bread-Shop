@@ -4,6 +4,7 @@ import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
 import { notifyOrderStatus } from "@/lib/notifications";
+import { sendDeliveredReviewReminder } from "@/lib/review-reminder";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   // پیامک هر تغییر وضعیت به مشتری؛ در صورت نبود تنظیم، نتیجهٔ فارسی و sms_log برمی‌گردد.
   const notifications = await notifyOrderStatus(params.id, toStatus, order.order_number, order.customer_phone, order.customer_email, order.customer_name);
+
+  // یادآوری یک‌بارهٔ نظرخواهی برای سفارش تحویل‌شده؛ خطای آن هرگز تغییر وضعیت را خراب نمی‌کند.
+  if (toStatus === "delivered") {
+    try {
+      await sendDeliveredReviewReminder(params.id);
+    } catch {
+      /* یادآوری نظرخواهی اختیاری است؛ وضعیت سفارش ثبت شده است. */
+    }
+  }
   const smsNote = notifications.smsSent ? "" : " پیامک ارسال نشد؛ کلید کاوه‌نگار و اتصال آن را بررسی کنید. تلاش در sms_log ثبت شد.";
   const emailNote = order.customer_email && !notifications.emailSent
     ? " ایمیل ارسال نشد؛ کلید RESEND_API_KEY و فرستندهٔ تأییدشدهٔ RESEND_FROM_EMAIL را بررسی کنید."
