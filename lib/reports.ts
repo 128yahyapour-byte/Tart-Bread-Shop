@@ -14,6 +14,8 @@ type ReportOrder = {
   delivery_method: string;
   customer_name: string;
   customer_phone: string;
+  source?: string | null;
+  subscription_id?: string | null;
 };
 type ReportItem = { order_id: string; product_id: string | null; product_name: string; quantity: number; line_total: number };
 
@@ -74,7 +76,7 @@ function chunks<T>(values: T[], size: number): T[][] {
 
 async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
-    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone", { count: "exact" })
+    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
   const { data, error, count } = await ordersQuery
     .gte("created_at", new Date(from).toISOString())
@@ -145,6 +147,103 @@ function percentChange(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 100);
 }
 
+type ReportOrderSource = "web" | "phone" | "subscription";
+type OrderSourceTotal = { source: ReportOrderSource; orders: number; revenue: number; paidOrders: number };
+type SubscriptionSummary = {
+  active: number;
+  paused: number;
+  cancelled: number;
+  draftsBuilt: number;
+  weeksConfirmed: number;
+  weeksSkipped: number;
+  paidOrders: number;
+  conversionRate: number | null;
+};
+
+function orderSourceOf(order: ReportOrder): ReportOrderSource {
+  if (order.source === "subscription" || order.subscription_id) return "subscription";
+  if (order.source === "phone") return "phone";
+  return "web";
+}
+
+function gregorianDateString(parts: JalaliDateParts): string {
+  const { gy, gm, gd } = toGregorian(parts.year, parts.month, parts.day);
+  return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
+}
+
+/** آمار اشتراک هفتگی در بازه: اشتراک‌های ثبت‌شده به تفکیک وضعیت و پیش‌نویس‌های همان روزها. */
+async function fetchSubscriptionSummary(
+  supabase: DbClient,
+  toExclusive: number,
+  fromDate: JalaliDateParts,
+  toDate: JalaliDateParts
+): Promise<SubscriptionSummary> {
+  const toIso = new Date(toExclusive).toISOString();
+  const [activeResult, pausedResult, cancelledResult] = await Promise.all([
+    supabase.from("bread_subscriptions").select("id", { count: "exact", head: true }).eq("status", "active").lt("created_at", toIso),
+    supabase.from("bread_subscriptions").select("id", { count: "exact", head: true }).eq("status", "paused").lt("created_at", toIso),
+    supabase.from("bread_subscriptions").select("id", { count: "exact", head: true }).eq("status", "cancelled").lt("created_at", toIso).lt("cancelled_at", toIso)
+  ]);
+  if (activeResult.error || pausedResult.error || cancelledResult.error) {
+    throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+  }
+
+  const fromDateString = gregorianDateString(fromDate);
+  const toDateString = gregorianDateString(toDate);
+  const PAGE = 1000;
+  const draftRows: { status: string; order_id: string | null }[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("bread_subscription_drafts")
+      .select("status, order_id")
+      .gte("delivery_date", fromDateString)
+      .lte("delivery_date", toDateString)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    const page = (data ?? []) as { status: string; order_id: string | null }[];
+    draftRows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 20000) throw new Error("تعداد پیش‌نویس‌های اشتراک در این بازه زیاد است؛ بازهٔ زمانی کوتاه‌تری انتخاب کنید.");
+  }
+
+  let draftsBuilt = 0;
+  let weeksConfirmed = 0;
+  let weeksSkipped = 0;
+  const draftOrderIds = new Set<string>();
+  for (const draft of draftRows) {
+    if (draft.status === "skipped") {
+      weeksSkipped += 1;
+      continue;
+    }
+    draftsBuilt += 1;
+    if (draft.status === "ordered") weeksConfirmed += 1;
+    if (draft.order_id) draftOrderIds.add(draft.order_id);
+  }
+
+  let paidOrders = 0;
+  for (const group of chunks([...draftOrderIds], 100)) {
+    const { data, error } = await supabase.from("orders").select("id, payment_status").in("id", group);
+    if (error) throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    for (const order of (data ?? []) as { id: string; payment_status: string }[]) {
+      if (order.payment_status === "paid") paidOrders += 1;
+    }
+  }
+
+  return {
+    active: activeResult.count ?? 0,
+    paused: pausedResult.count ?? 0,
+    cancelled: cancelledResult.count ?? 0,
+    draftsBuilt,
+    weeksConfirmed,
+    weeksSkipped,
+    paidOrders,
+    conversionRate: draftsBuilt > 0 ? Math.round((paidOrders / draftsBuilt) * 100) : null
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -160,9 +259,10 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   }
 
   const previousFrom = from - days * DAY_MS;
-  const [orders, previousOrders] = await Promise.all([
+  const [orders, previousOrders, subscriptionSummary] = await Promise.all([
     fetchOrders(supabase, from, toExclusive, true),
-    fetchOrders(supabase, previousFrom, from, false)
+    fetchOrders(supabase, previousFrom, from, false),
+    fetchSubscriptionSummary(supabase, toExclusive, fromDate, toDate)
   ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
@@ -181,6 +281,11 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   const heatmap = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
   const paymentMap = new Map<string, { orders: number; revenue: number }>();
   const deliveryMap = new Map<string, { orders: number; revenue: number }>();
+  const orderSourceMap = new Map<ReportOrderSource, OrderSourceTotal>([
+    ["web", { source: "web", orders: 0, revenue: 0, paidOrders: 0 }],
+    ["phone", { source: "phone", orders: 0, revenue: 0, paidOrders: 0 }],
+    ["subscription", { source: "subscription", orders: 0, revenue: 0, paidOrders: 0 }]
+  ]);
   const productTotals = new Map<string, { name: string; quantity: number; revenue: number }>();
   const customerTotals = new Map<string, { name: string; phone: string; orders: number; revenue: number }>();
 
@@ -193,6 +298,15 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     heatmap[weekday][localHour(created)] += 1;
     const paid = order.payment_status === "paid";
     if (paid && day) day.revenue += Number(order.total || 0);
+
+    const orderSource = orderSourceMap.get(orderSourceOf(order));
+    if (orderSource) {
+      orderSource.orders += 1;
+      if (paid) {
+        orderSource.revenue += Number(order.total || 0);
+        orderSource.paidOrders += 1;
+      }
+    }
 
     const payment = paymentMap.get(order.payment_method) ?? { orders: 0, revenue: 0 };
     payment.orders += 1;
@@ -263,6 +377,8 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
       .sort((a, b) => b.revenue - a.revenue),
     heatmap,
     paymentMethods: [...paymentMap.entries()].map(([method, value]) => ({ method, ...value })),
-    deliveryMethods: [...deliveryMap.entries()].map(([method, value]) => ({ method, ...value }))
+    deliveryMethods: [...deliveryMap.entries()].map(([method, value]) => ({ method, ...value })),
+    orderSources: [...orderSourceMap.values()],
+    subscriptionSummary
   };
 }

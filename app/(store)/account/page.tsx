@@ -29,7 +29,7 @@ const statusLabels: Record<string, string> = {
 export default async function AccountPage() {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
-  const [{ data: customer }, { data: orders }, { data: loyalty }] = supabase
+  const [{ data: customer }, { data: orders }, { data: loyalty }, { data: ledger }] = supabase
     ? await Promise.all([
         supabase.from("customers").select("loyalty_points_balance, loyalty_tier, total_spent").eq("id", session!.customer.id).maybeSingle(),
         supabase
@@ -38,11 +38,18 @@ export default async function AccountPage() {
           .eq("customer_id", session!.customer.id)
           .order("created_at", { ascending: false })
           .limit(5),
-        supabase.rpc("customer_loyalty_summary", { p_customer: session!.customer.id })
+        supabase.rpc("customer_loyalty_summary", { p_customer: session!.customer.id }),
+        supabase
+          .from("customer_points_ledger")
+          .select("id, entry_type, points_delta, description, created_at")
+          .eq("customer_id", session!.customer.id)
+          .order("created_at", { ascending: false })
+          .limit(10)
       ])
-    : [{ data: null }, { data: [] }, { data: null }];
+    : [{ data: null }, { data: [] }, { data: null }, { data: [] }];
   const pointsBalance = Number(customer?.loyalty_points_balance ?? 0);
   const recentOrders = orders ?? [];
+  const ledgerEntries = ledger ?? [];
 
   const lifetimeSpend = Number(loyalty?.data?.spend ?? customer?.total_spent ?? 0);
   const tier: LoyaltyTier = (loyalty?.data?.tier as LoyaltyTier | undefined) ?? loyaltyTierForSpend(lifetimeSpend);
@@ -129,6 +136,32 @@ export default async function AccountPage() {
               </li>
             ))}
           </ul>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <h2 className="text-lg font-extrabold">گردش امتیازها</h2>
+        {ledgerEntries.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-tart-charcoal/15 p-6 text-center text-sm text-tart-muted">
+            هنوز امتیازی در حساب شما ثبت نشده است؛ پس از پرداخت سفارش یا معرفی دوستان، امتیازها این‌جا نمایش داده می‌شوند.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-tart-charcoal/6 text-sm">
+            {ledgerEntries.map((entry: any) => (
+              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <strong className="block text-xs">{entry.description}</strong>
+                  <span className="text-[10px] text-tart-muted">{formatJalali(entry.created_at, true)}</span>
+                </div>
+                <strong dir="ltr" className={`font-nums ${entry.points_delta > 0 ? "text-tart-green" : "text-tart-red-dark"}`}>
+                  {entry.points_delta > 0 ? "+" : "−"}{faNumber(Math.abs(entry.points_delta))}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {ledgerEntries.length > 0 && (
+          <p className="mt-3 text-[10px] text-tart-muted">۱۰ تراکنش اخیر امتیاز · هر امتیاز ۱۰۰ تومان اعتبار کیف پول</p>
         )}
       </div>
     </div>

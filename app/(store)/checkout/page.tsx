@@ -10,12 +10,20 @@ export const metadata = { title: "تسویه سفارش | نان تارت کاش
 export default async function CheckoutPage() {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
-  const [{ data: zones }, { data: paymentSetting }] = supabase
+  const [{ data: zones }, { data: paymentSetting }, { data: pendingReferral }] = supabase
     ? await Promise.all([
         supabase.from("delivery_zones").select("id, name, base_cost, free_delivery_threshold, cash_on_delivery_enabled").eq("is_active", true).order("sort_order"),
-        supabase.from("settings").select("value").eq("key", "payment").maybeSingle()
+        supabase.from("settings").select("value").eq("key", "payment").maybeSingle(),
+        session
+          ? supabase
+              .from("customer_referrals")
+              .select("code, status")
+              .eq("referred_customer_id", session.customer.id)
+              .eq("status", "pending")
+              .maybeSingle()
+          : Promise.resolve({ data: null })
       ])
-    : [{ data: [] }, { data: null }];
+    : [{ data: [] }, { data: null }, { data: null }];
   const cardPaymentDetails = getCardPaymentDetails(paymentSetting?.value);
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
@@ -36,6 +44,8 @@ export default async function CheckoutPage() {
         }))}
         onlinePaymentAvailable={Boolean(env.zarinpalMerchantId)}
         cardPaymentDetails={cardPaymentDetails}
+        initialReferralCode={pendingReferral?.code ?? ""}
+        referralLocked={Boolean(pendingReferral?.code)}
       />
     </div>
   );

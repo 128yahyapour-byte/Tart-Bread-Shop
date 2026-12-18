@@ -3,9 +3,10 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import FavoriteButton from "@/components/cart/FavoriteButton";
+import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman, faNumber } from "@/lib/money";
-import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
+import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,18 @@ export default async function ProductsPage({
       .eq("customer_id", session.customer.id)
       .in("product_id", products.map((product) => product.id));
     for (const favorite of favorites ?? []) favoriteIds.add(favorite.product_id);
+  }
+
+  const today = tehranToday();
+  const waitingIds = new Set<string>();
+  if (session && supabase && products.length) {
+    const { data: waits } = await supabase
+      .from("product_wait_requests")
+      .select("product_id")
+      .eq("customer_id", session.customer.id)
+      .eq("wait_date", today)
+      .in("product_id", products.map((product) => product.id));
+    for (const wait of waits ?? []) waitingIds.add(wait.product_id);
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -178,6 +191,15 @@ export default async function ProductsPage({
                 remaining={remaining < 0 ? 99 : remaining}
                 hasPrice={product.price > 0}
               />
+              {remaining === 0 && (
+                <NotifyMeButton
+                  productId={product.id}
+                  isSignedIn={Boolean(session)}
+                  initialWaiting={waitingIds.has(product.id)}
+                  returnTo={buildUrl({})}
+                  className="mt-2"
+                />
+              )}
             </article>
           );
         })}

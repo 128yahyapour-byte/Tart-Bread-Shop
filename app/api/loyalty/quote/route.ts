@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
   discountCode: z.string().trim().max(50).optional().or(z.literal("")),
+  referralCode: z.string().trim().max(30).optional().or(z.literal("")),
   pointsToRedeem: z.number().int().min(0).max(2147483647)
 });
 
@@ -71,7 +72,22 @@ export async function POST(request: Request) {
   }
 
   const pointsBalance = Number(customer.loyalty_points_balance ?? 0);
-  const maxRedeemablePoints = Math.min(pointsBalance, Math.floor(Math.max(0, subtotal - promoDiscount) / LOYALTY_TOMAN_PER_POINT));
+  let referralDiscount = 0;
+  if (parsed.data.referralCode) {
+    const { data: preview, error: previewError } = await supabase.rpc("preview_referral_code", {
+      p_code: parsed.data.referralCode,
+      p_customer_id: customer.id,
+      p_phone: null,
+      p_subtotal: Math.max(0, subtotal - promoDiscount)
+    });
+    if (!previewError && preview?.ok) {
+      referralDiscount = Number(preview.discount ?? 0);
+    }
+  }
+  const maxRedeemablePoints = Math.min(
+    pointsBalance,
+    Math.floor(Math.max(0, subtotal - promoDiscount - referralDiscount) / LOYALTY_TOMAN_PER_POINT)
+  );
   if (parsed.data.pointsToRedeem > maxRedeemablePoints) {
     return NextResponse.json({
       ok: false,
@@ -84,6 +100,7 @@ export async function POST(request: Request) {
     ok: true,
     subtotal,
     promoDiscount,
+    referralDiscount,
     pointsBalance,
     maxRedeemablePoints,
     pointsToRedeem: parsed.data.pointsToRedeem,

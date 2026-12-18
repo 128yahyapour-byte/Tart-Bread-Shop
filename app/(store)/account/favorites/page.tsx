@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
+import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { formatToman } from "@/lib/money";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import FavoriteButton from "@/components/cart/FavoriteButton";
+import NotifyMeButton from "@/components/cart/NotifyMeButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "نان‌های محبوب من | نان تارت کاشمر" };
@@ -46,6 +47,17 @@ export default async function FavoritesPage() {
     const product = productById.get(id);
     return product ? [product] : [];
   });
+  const today = tehranToday();
+  const waitingIds = new Set<string>();
+  if (session && supabase && productIds.length) {
+    const { data: waits } = await supabase
+      .from("product_wait_requests")
+      .select("product_id")
+      .eq("customer_id", session.customer.id)
+      .eq("wait_date", today)
+      .in("product_id", productIds);
+    for (const wait of waits ?? []) waitingIds.add(wait.product_id);
+  }
 
   return (
     <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="favorites-title">
@@ -119,6 +131,15 @@ export default async function FavoritesPage() {
                   image={image?.url ?? null}
                   hasPrice={Number(product.price) > 0}
                 />
+                {product.is_active && remaining === 0 && (
+                  <NotifyMeButton
+                    productId={product.id}
+                    isSignedIn
+                    initialWaiting={waitingIds.has(product.id)}
+                    returnTo="/account/favorites"
+                    className="mt-2"
+                  />
+                )}
               </article>
             );
           })}

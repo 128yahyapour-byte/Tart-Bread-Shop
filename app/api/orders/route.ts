@@ -34,6 +34,7 @@ const bodySchema = z.object({
   }),
   paymentMethod: z.enum(["card_to_card", "cash_on_delivery", "online"]),
   discountCode: z.string().trim().max(50).optional().or(z.literal("")),
+  referralCode: z.string().trim().max(30).optional().or(z.literal("")),
   pointsToRedeem: z.number().int().min(0).max(2147483647).default(0),
   termsAccepted: z.literal(true)
 });
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
       delivery_zone_id: input.delivery.zoneId || null,
       payment_method: input.paymentMethod,
       discount_code: input.discountCode ?? "",
+      referral_code: input.referralCode ?? "",
       loyalty_points_to_redeem: input.pointsToRedeem,
       terms_accepted: input.termsAccepted,
       ip,

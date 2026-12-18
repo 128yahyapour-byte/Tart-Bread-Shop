@@ -13,12 +13,13 @@ function getLoginDestination(): string {
   return `${destination.pathname}${destination.search}${destination.hash}`;
 }
 
-export default function LoginForm() {
+export default function LoginForm({ initialReferralCode = "" }: { initialReferralCode?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("otp");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [stage, setStage] = useState<"input" | "code">("input");
@@ -51,7 +52,7 @@ export default function LoginForm() {
   async function verifyOtp() {
     setBusy(true);
     setStatus(null);
-    const result = await post("/api/auth/otp/verify", { phone, code, name });
+    const result = await post("/api/auth/otp/verify", { phone, code, name, referralCode });
     setBusy(false);
     if (!result.ok) {
       setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
@@ -159,6 +160,21 @@ export default function LoginForm() {
                   onChange={(event) => setName(event.target.value)}
                   className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3"
                 />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">کد معرف دوست (اختیاری — برای ثبت‌نام)</span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  maxLength={30}
+                  value={referralCode}
+                  onChange={(event) => setReferralCode(event.target.value.toUpperCase())}
+                  placeholder="مثلاً AB12CDE"
+                  className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left font-latin"
+                />
+                <small className="mt-1 block text-xs leading-6 text-tart-muted">
+                  اگر دوست‌تان کد معرف دارد، همین‌جا وارد کنید تا تخفیف اولین سفارش برای حساب جدید شما ثبت شود.
+                </small>
               </label>
               <button type="button" onClick={() => { setStage("input"); setCode(""); setStatus(null); }} className="text-xs font-bold text-tart-red-dark">
                 تغییر شماره / کد جدید

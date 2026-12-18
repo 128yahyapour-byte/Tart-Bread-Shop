@@ -98,6 +98,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                   <span className="font-nums">− {formatToman(order.discount_amount, false)}</span>
                 </div>
               )}
+              {order.referral_discount_amount > 0 && (
+                <div className="flex justify-between text-tart-green">
+                  <span>تخفیف معرفی دوستان {order.referral_code ? `(${order.referral_code})` : ""}</span>
+                  <span className="font-nums">− {formatToman(order.referral_discount_amount, false)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-tart-charcoal/8 pt-2 text-base font-extrabold">
                 <span>مبلغ نهایی</span>
                 <span className="font-nums text-tart-red">{formatToman(order.total)}</span>

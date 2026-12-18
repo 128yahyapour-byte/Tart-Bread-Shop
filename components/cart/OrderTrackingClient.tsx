@@ -22,6 +22,8 @@ interface TrackingOrder {
   shipping_cost: number;
   discount_amount: number;
   discount_code: string | null;
+  referral_discount_amount: number;
+  referral_code: string | null;
   total: number;
   cancellation_reason: string | null;
   created_at: string;
@@ -319,6 +321,7 @@ export default function OrderTrackingClient({
           <div className="mt-3 space-y-1 border-t border-tart-charcoal/8 pt-3 text-sm">
             <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(order.subtotal, false)}</span></div>
             {order.discount_amount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف {order.discount_code ?? ""}</span><span className="font-nums">− {formatToman(order.discount_amount, false)}</span></div>}
+            {order.referral_discount_amount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {order.referral_code ? `(${order.referral_code})` : ""}</span><span className="font-nums">− {formatToman(order.referral_discount_amount, false)}</span></div>}
             {order.shipping_cost > 0 && <div className="flex justify-between"><span className="text-tart-muted">ارسال</span><span className="font-nums">{formatToman(order.shipping_cost, false)}</span></div>}
             <div className="flex justify-between font-extrabold"><span>مبلغ نهایی</span><span className="font-nums text-tart-red">{formatToman(order.total)}</span></div>
           </div>

@@ -5,10 +5,12 @@ import ProductGallery from "@/components/cart/ProductGallery";
 import ProductOrderBox from "@/components/cart/ProductOrderBox";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import FavoriteButton from "@/components/cart/FavoriteButton";
+import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import ProductReviews from "@/components/content/ProductReviews";
 import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman } from "@/lib/money";
-import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
+import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
+import { productIsUnavailableToday } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,18 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
     : { data: [] };
   const favoriteIds = new Set((favorites ?? []).map((favorite) => favorite.product_id));
   const remaining = dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
+
+  const today = tehranToday();
+  const waitingIds = new Set<string>();
+  if (session) {
+    const { data: waits } = await supabase
+      .from("product_wait_requests")
+      .select("product_id")
+      .eq("customer_id", session.customer.id)
+      .eq("wait_date", today)
+      .in("product_id", [product.id, ...relatedProducts.map((related: any) => related.id)]);
+    for (const wait of waits ?? []) waitingIds.add(wait.product_id);
+  }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -189,6 +203,16 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
             remaining={!product.is_available_today ? 0 : remaining < 0 ? 99 : remaining}
           />
 
+          {productIsUnavailableToday(product, today) && (
+            <NotifyMeButton
+              productId={product.id}
+              isSignedIn={Boolean(session)}
+              initialWaiting={waitingIds.has(product.id)}
+              returnTo={`/products/${product.slug}`}
+              className="mt-3"
+            />
+          )}
+
           {product.storage_instructions && (
             <p className="rounded-2xl bg-tart-cream p-4 text-xs leading-7 text-tart-brown">نگهداری: {product.storage_instructions}</p>
           )}
@@ -234,6 +258,15 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                     remaining={relatedRemaining < 0 ? 99 : relatedRemaining}
                     hasPrice={related.price > 0}
                   />
+                  {relatedRemaining === 0 && (
+                    <NotifyMeButton
+                      productId={related.id}
+                      isSignedIn={Boolean(session)}
+                      initialWaiting={waitingIds.has(related.id)}
+                      returnTo={`/products/${product.slug}`}
+                      className="mt-2"
+                    />
+                  )}
                 </div>
               );
             })}

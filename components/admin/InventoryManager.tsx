@@ -10,6 +10,7 @@ export type InventoryProduct = {
   dailyStock: number;
   orderedToday: number;
   availableToday: boolean;
+  waitingCount: number;
 };
 
 type Notice = { type: "ok" | "err"; text: string };
@@ -54,13 +55,17 @@ export default function InventoryManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "ذخیرهٔ برنامهٔ تولید ناموفق بود.");
-      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, dailyStock: result.dailyStock } : item));
+      setProducts((current) => current.map((item) => item.id === product.id ? {
+        ...item,
+        dailyStock: result.dailyStock,
+        waitingCount: Number(result.waitingNotified) > 0 ? 0 : item.waitingCount
+      } : item));
       setDrafts((current) => {
         const next = { ...current };
         delete next[product.id];
         return next;
       });
-      setNotice({ type: "ok", text: `برنامهٔ تولید «${product.name}» به‌روز شد.` });
+      setNotice({ type: "ok", text: result.message ?? `برنامهٔ تولید «${product.name}» به‌روز شد.` });
     } catch (error) {
       setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ برنامهٔ تولید ناموفق بود." });
     } finally {
@@ -108,6 +113,7 @@ export default function InventoryManager({
                   <th scope="col" className="px-4 py-3 text-right font-bold">برنامهٔ روزانه</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">سفارش‌شده</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">باقی‌مانده</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">در انتظار خبر</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">وضعیت</th>
                   <th scope="col" className="px-4 py-3"><span className="sr-only">ذخیره</span></th>
                 </tr>
@@ -157,6 +163,15 @@ export default function InventoryManager({
                           {remaining === -1 ? "∞" : faNumber(remaining)}
                         </strong>
                         {product.dailyStock > 0 && product.orderedToday > product.dailyStock && <span className="mr-2 text-[10px] text-tart-red-dark">بیش از برنامه</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        {product.waitingCount > 0 ? (
+                          <span className="whitespace-nowrap rounded-full bg-tart-gold/15 px-2.5 py-1 text-[10px] font-bold text-tart-brown">
+                            {faNumber(product.waitingCount)} منتظر
+                          </span>
+                        ) : (
+                          <span className="text-xs text-tart-muted">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold ${tone}`}>{stateLabel}</span>

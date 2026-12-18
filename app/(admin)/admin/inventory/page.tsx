@@ -24,13 +24,29 @@ export default async function AdminInventoryPage() {
     if (error) {
       loadError = "فهرست موجودی بارگذاری نشد. مطمئن شوید مهاجرت پایگاه‌دادهٔ موجودی روزانه اجرا شده است.";
     } else {
-      products = (data ?? []).map((product) => ({
+      const rows = data ?? [];
+      const productIds = rows.map((product) => product.id);
+      const { data: waits, error: waitError } = await supabase
+        .from("product_wait_requests")
+        .select("product_id")
+        .eq("wait_date", today)
+        .is("notified_at", null)
+        .in("product_id", productIds);
+      if (waitError) {
+        loadError = "شمار منتظران «خبرم کن» بارگذاری نشد؛ اجرای مهاجرت آن را بررسی کنید.";
+      }
+      const waitingCounts = new Map<string, number>();
+      for (const row of waits ?? []) {
+        waitingCounts.set(row.product_id, (waitingCounts.get(row.product_id) ?? 0) + 1);
+      }
+      products = rows.map((product) => ({
         id: product.id,
         name: product.name,
         slug: product.slug,
         dailyStock: Number(product.daily_stock) || 0,
         orderedToday: dailyStockUsedToday(product, today),
-        availableToday: Boolean(product.is_available_today)
+        availableToday: Boolean(product.is_available_today),
+        waitingCount: waitingCounts.get(product.id) ?? 0
       }));
     }
   } else {

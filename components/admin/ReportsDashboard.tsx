@@ -25,6 +25,17 @@ type Report = {
   heatmap: number[][];
   paymentMethods: { method: string; orders: number; revenue: number }[];
   deliveryMethods: { method: string; orders: number; revenue: number }[];
+  orderSources: { source: "web" | "phone" | "subscription"; orders: number; revenue: number; paidOrders: number }[];
+  subscriptionSummary: {
+    active: number;
+    paused: number;
+    cancelled: number;
+    draftsBuilt: number;
+    weeksConfirmed: number;
+    weeksSkipped: number;
+    paidOrders: number;
+    conversionRate: number | null;
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -33,6 +44,11 @@ const methodLabels: Record<string, string> = {
   cash_on_delivery: "پرداخت در محل",
   pickup: "تحویل حضوری",
   courier: "ارسال با پیک"
+};
+const sourceLabels: Record<string, string> = {
+  web: "وب‌سایت",
+  phone: "تلفنی",
+  subscription: "اشتراک هفتگی"
 };
 const weekdays = [
   { index: 6, label: "شنبه" }, { index: 0, label: "یکشنبه" }, { index: 1, label: "دوشنبه" },
@@ -154,6 +170,21 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
       ...report.categories.map((category) => ["دسته", category.name, category.revenue, category.orders]),
       ...report.paymentMethods.map((method) => ["روش پرداخت", methodLabels[method.method] ?? method.method, method.orders, method.revenue]),
       ...report.deliveryMethods.map((method) => ["روش تحویل", methodLabels[method.method] ?? method.method, method.orders, method.revenue]),
+      ...(report.totals.orders === 0
+        ? [["منبع سفارش", "در این بازه سفارشی ثبت نشده است.", "", ""]]
+        : report.orderSources.map((source) => ["منبع سفارش", sourceLabels[source.source] ?? source.source, source.orders, source.revenue])),
+      ...(report.subscriptionSummary.active === 0 && report.subscriptionSummary.paused === 0 && report.subscriptionSummary.cancelled === 0 && report.subscriptionSummary.draftsBuilt === 0 && report.subscriptionSummary.weeksSkipped === 0
+        ? [["اشتراک هفتگی", "در این بازه اشتراک هفتگی یا پیش‌نویسی ثبت نشده است.", "", ""]]
+        : [
+            ["اشتراک هفتگی", "اشتراک فعال", report.subscriptionSummary.active, "اشتراک"],
+            ["اشتراک هفتگی", "اشتراک موقتاً متوقف", report.subscriptionSummary.paused, "اشتراک"],
+            ["اشتراک هفتگی", "اشتراک لغوشده", report.subscriptionSummary.cancelled, "اشتراک"],
+            ["اشتراک هفتگی", "پیش‌نویس ساخته‌شده", report.subscriptionSummary.draftsBuilt, "پیش‌نویس"],
+            ["اشتراک هفتگی", "هفتهٔ تأییدشده", report.subscriptionSummary.weeksConfirmed, "هفته"],
+            ["اشتراک هفتگی", "هفتهٔ ردشده", report.subscriptionSummary.weeksSkipped, "هفته"],
+            ["اشتراک هفتگی", "سفارش پرداخت‌شده از پیش‌نویس", report.subscriptionSummary.paidOrders, "سفارش"],
+            ["اشتراک هفتگی", "نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده", report.subscriptionSummary.conversionRate ?? "", report.subscriptionSummary.conversionRate === null ? "بدون پیش‌نویس" : "درصد"]
+          ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
@@ -168,6 +199,13 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
   const inputClass = "mt-1 w-full rounded-xl border border-tart-charcoal/12 bg-tart-cream px-3 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red";
   const maxCategoryRevenue = Math.max(1, ...(report?.categories.map((category) => category.revenue) ?? []));
   const maxHeat = Math.max(1, ...(report?.heatmap.flat() ?? []));
+  const subscriptionEmpty = !report || (
+    report.subscriptionSummary.active === 0 &&
+    report.subscriptionSummary.paused === 0 &&
+    report.subscriptionSummary.cancelled === 0 &&
+    report.subscriptionSummary.draftsBuilt === 0 &&
+    report.subscriptionSummary.weeksSkipped === 0
+  );
 
   return (
     <div className="space-y-5">
@@ -295,6 +333,84 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
             <div className="mt-3 divide-y divide-tart-charcoal/6">{report.deliveryMethods.map((method) => <div key={method.method} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold">{methodLabels[method.method] ?? method.method}</p><p className="text-xs text-tart-muted">{faNumber(method.orders)} سفارش</p></div><strong className="font-nums text-sm">{formatToman(method.revenue, false)}</strong></div>)}
               {!report.deliveryMethods.length && <p className="py-8 text-center text-sm text-tart-muted">سفارشی در این بازه ثبت نشده است.</p>}
             </div>
+          </article>
+        </section>
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">منبع سفارش</h2>
+              <p className="text-xs text-tart-muted">تفکیک تعداد سفارش و درآمد پرداخت‌شده بر اساس وب‌سایت، تلفنی و اشتراک هفتگی</p>
+            </div>
+            {report.totals.orders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارشی برای تفکیک منبع ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3 divide-y divide-tart-charcoal/6">
+                {report.orderSources.map((source) => {
+                  const percent = report.totals.orders > 0 ? Math.round((source.orders / report.totals.orders) * 100) : 0;
+                  return (
+                    <div key={source.source} className="py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-bold">{sourceLabels[source.source] ?? source.source}</p>
+                          <p className="text-xs text-tart-muted">{faNumber(source.orders)} سفارش · {faNumber(source.paidOrders)} پرداخت‌شده</p>
+                        </div>
+                        <strong className="font-nums text-sm">{formatToman(source.revenue, false)}</strong>
+                      </div>
+                      <div
+                        className="mt-2 h-2 overflow-hidden rounded-full bg-tart-wheat"
+                        role="progressbar"
+                        aria-label={`سهم ${sourceLabels[source.source] ?? source.source} از سفارش‌ها`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={percent}
+                      >
+                        <div className="h-full rounded-full bg-tart-red" style={{ width: `${percent}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </article>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">اشتراک هفتگی</h2>
+              <p className="text-xs text-tart-muted">وضعیت اشتراک‌ها تا پایان بازه و پیش‌نویس‌های روزهای همین بازه</p>
+            </div>
+            {subscriptionEmpty ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه اشتراک هفتگی یا پیش‌نویسی ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs text-tart-green">فعال</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-green">{faNumber(report.subscriptionSummary.active)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">موقتاً متوقف</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{faNumber(report.subscriptionSummary.paused)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-charcoal/6 p-3">
+                    <p className="text-xs text-tart-muted">لغوشده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-muted">{faNumber(report.subscriptionSummary.cancelled)}</strong>
+                  </div>
+                </div>
+                <div className="mt-3 divide-y divide-tart-charcoal/6 text-sm">
+                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">پیش‌نویس ساخته‌شده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.draftsBuilt)}</strong></div>
+                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">هفتهٔ تأییدشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksConfirmed)}</strong></div>
+                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">هفتهٔ ردشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksSkipped)}</strong></div>
+                  <div className="flex justify-between gap-3 py-2.5">
+                    <span className="text-tart-muted">نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده</span>
+                    <strong className="font-nums">{report.subscriptionSummary.conversionRate === null ? "—" : `${faNumber(report.subscriptionSummary.conversionRate)}٪`}</strong>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs leading-6 text-tart-muted">
+                  {report.subscriptionSummary.draftsBuilt > 0
+                    ? `از ${faNumber(report.subscriptionSummary.draftsBuilt)} پیش‌نویس، ${faNumber(report.subscriptionSummary.paidOrders)} سفارش پرداخت‌شده ثبت شده است.`
+                    : "برای سنجش نرخ تبدیل، هنوز پیش‌نویسی در این بازه ساخته نشده است."}
+                </p>
+              </div>
+            )}
           </article>
         </section>
         <p className="text-[11px] leading-6 text-tart-muted">درآمد و رتبه‌بندی خرید فقط بر اساس پرداخت‌های موفق محاسبه می‌شود؛ تعداد سفارش‌ها شامل همهٔ وضعیت‌هاست. حداکثر {faNumber(5000)} سفارش در هر بازه گزارش می‌شود.</p>

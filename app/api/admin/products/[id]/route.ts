@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { tehranToday } from "@/lib/admin/tehran";
+import { notifyWaitingCustomers, type WaitlistProduct } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,14 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   const { error } = await supabase.from("products").update(update).eq("id", params.id);
   if (error) return NextResponse.json({ ok: false, message: "ذخیرهٔ محصول ناموفق بود: " + error.message }, { status: 500 });
+
+  if (update.is_available_today !== undefined || update.daily_stock !== undefined) {
+    try {
+      await notifyWaitingCustomers(supabase, { ...before, ...update } as WaitlistProduct, tehranToday());
+    } catch {
+      // خطای اطلاع‌رسانی منتظران نباید ذخیرهٔ محصول را ناموفق کند.
+    }
+  }
 
   await logAdminAction(guard.admin.id, "update_product", "product", params.id, before, update, requestMeta(request));
   return NextResponse.json({ ok: true, message: "محصول ذخیره شد." });

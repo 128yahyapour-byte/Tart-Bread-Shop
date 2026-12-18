@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatToman, faNumber } from "@/lib/money";
+import {
+  REFERRAL_DISCOUNT_TOMAN,
+  REFERRAL_REWARD_POINTS,
+  REFERRAL_REWARD_TOMAN
+} from "@/lib/referrals";
 
 interface Profile {
   full_name: string;
@@ -12,7 +18,13 @@ interface Profile {
   has_password: boolean;
 }
 
-export default function ProfileForm({ profile }: { profile: Profile }) {
+export default function ProfileForm({
+  profile,
+  referral
+}: {
+  profile: Profile;
+  referral: { code: string; link: string };
+}) {
   const router = useRouter();
   const [fullName, setFullName] = useState(profile.full_name);
   const [email, setEmail] = useState(profile.email ?? "");
@@ -22,7 +34,35 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [referralNotice, setReferralNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  async function copyText(value: string, label: string) {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setReferralNotice(`${label} کپی شد.`);
+    } catch {
+      setReferralNotice("کپی خودکار انجام نشد؛ متن را دستی انتخاب و کپی کنید.");
+    }
+  }
+
+  async function shareReferral() {
+    if (!referral.link) return;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: "نان تارت کاشمر",
+          text: "با کد معرف من در نان تارت ثبت‌نام کن و تخفیف اولین سفارش را بگیر.",
+          url: referral.link
+        });
+        return;
+      } catch {
+        /* اگر کاربر اشتراک‌گذاری را بست، به کپی برمی‌گردیم */
+      }
+    }
+    await copyText(referral.link, "پیوند معرفی");
+  }
 
   async function saveProfile() {
     setBusy(true);
@@ -66,6 +106,57 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
           {status.text}
         </p>
       )}
+
+      <div className="rounded-2xl border border-tart-gold/35 bg-tart-gold/10 p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-tart-brown">معرفی دوستان</p>
+            <h2 className="text-lg font-extrabold">کد معرف شخصی شما</h2>
+          </div>
+          <span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-bold text-tart-brown">تخفیف اولین سفارش دوست‌تان</span>
+        </div>
+        {referral.code ? (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <strong dir="ltr" className="rounded-xl border border-tart-gold/40 bg-white px-4 py-3 font-latin font-nums text-lg tracking-[0.18em] text-tart-charcoal">
+                {referral.code}
+              </strong>
+              <button type="button" onClick={() => void copyText(referral.code, "کد معرف")} className="rounded-full border border-tart-red bg-white px-4 py-2.5 text-xs font-bold text-tart-red transition hover:bg-tart-red/8">
+                کپی کد
+              </button>
+            </div>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                readOnly
+                dir="ltr"
+                value={referral.link}
+                aria-label="پیوند معرفی دوستان"
+                className="min-w-0 flex-1 rounded-xl border border-tart-gold/40 bg-white px-3 py-2.5 text-left font-latin text-xs text-tart-charcoal"
+              />
+              <div className="flex gap-2">
+                <button type="button" onClick={() => void copyText(referral.link, "پیوند معرفی")} className="rounded-full border border-tart-charcoal/15 bg-white px-4 py-2.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40">
+                  کپی پیوند
+                </button>
+                <button type="button" onClick={() => void shareReferral()} className="rounded-full bg-tart-red px-4 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark">
+                  اشتراک‌گذاری
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="mt-4 rounded-xl border border-dashed border-tart-gold/50 bg-white/70 p-4 text-xs text-tart-brown">
+            کد معرف هنوز آماده نشده است؛ صفحه را تازه کنید.
+          </p>
+        )}
+        {referralNotice && (
+          <p role="status" className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-tart-green">
+            {referralNotice}
+          </p>
+        )}
+        <p className="mt-3 text-xs leading-7 text-tart-brown">
+          دوست‌تان با وارد کردن این کد در ثبت‌نام یا اولین تسویه، {formatToman(REFERRAL_DISCOUNT_TOMAN, false)} تومان تخفیف اولین سفارش می‌گیرد. پس از پرداخت آن سفارش، {faNumber(REFERRAL_REWARD_POINTS)} امتیاز ({formatToman(REFERRAL_REWARD_TOMAN, false)} تومان اعتبار کیف پول) به حساب شما اضافه می‌شود. این کد فقط برای مشتریان جدید و اولین سفارش کار می‌کند.
+        </p>
+      </div>
 
       <form
         onSubmit={(event) => {

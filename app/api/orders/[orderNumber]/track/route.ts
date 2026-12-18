@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
   const phone = normalizePhone(parsed.data.phone);
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, total, cancellation_reason, created_at, estimated_ready_at")
+    .select("id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, referral_discount_amount, referral_code, total, cancellation_reason, created_at, estimated_ready_at")
     .eq("order_number", orderNumber)
     .eq("customer_phone", phone)
     .maybeSingle();

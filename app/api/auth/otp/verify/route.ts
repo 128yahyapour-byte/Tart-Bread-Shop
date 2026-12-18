@@ -5,6 +5,7 @@ import { createSession, setSessionCookie, CUSTOMER_COOKIE } from "@/lib/auth/ses
 import { requestMeta } from "@/lib/auth/request";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, phoneSchema, otpSchema } from "@/lib/validation";
+import { normalizeReferralCode } from "@/lib/referrals";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,7 @@ export async function POST(request: Request) {
   if (!codeParsed.success) return NextResponse.json({ ok: false, message: zodFirstError(codeParsed.error) }, { status: 400 });
 
   const phone = phoneParsed.data;
-  const verified = await verifyOtp(phone, "login", codeParsed.data);
-  if (!verified.ok) {
-    return NextResponse.json({ ok: false, message: verified.message }, { status: 400 });
-  }
+  const referralCode = normalizeReferralCode(body?.referralCode);
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
@@ -35,12 +33,34 @@ export async function POST(request: Request) {
     .eq("phone", phone)
     .maybeSingle();
 
-  let customerId = existing?.id ?? null;
-  let isNew = false;
-
   if (existing && existing.is_blocked) {
     return NextResponse.json({ ok: false, message: "حساب شما مسدود شده است؛ با مجتمع تماس بگیرید: ۰۵۱-۵۵۲۵۳۵۱۰" }, { status: 403 });
   }
+
+  // کد معرف فقط برای ثبت‌نام مشتری جدید بررسی می‌شود و پیش از مصرف کد پیامکی
+  // اعتبارش سنجیده می‌شود تا اگر نادرست بود، مشتری بتواند همان کد را اصلاح کند.
+  if (!existing && referralCode) {
+    const { data: preview, error: previewError } = await supabase.rpc("preview_referral_code", {
+      p_code: referralCode,
+      p_customer_id: null,
+      p_phone: phone,
+      p_subtotal: 0
+    });
+    if (previewError) {
+      return NextResponse.json({ ok: false, message: "بررسی کد معرف انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
+    }
+    if (!preview?.ok) {
+      return NextResponse.json({ ok: false, message: preview?.message ?? "کد معرف معتبر نیست." }, { status: 400 });
+    }
+  }
+
+  const verified = await verifyOtp(phone, "login", codeParsed.data);
+  if (!verified.ok) {
+    return NextResponse.json({ ok: false, message: verified.message }, { status: 400 });
+  }
+
+  let customerId = existing?.id ?? null;
+  let isNew = false;
 
   if (!customerId) {
     const name = typeof body?.name === "string" && body.name.trim().length >= 2 ? body.name.trim() : "مشتری نان تارت";
@@ -59,6 +79,13 @@ export async function POST(request: Request) {
       .from("customers")
       .update({ phone_verified: true, phone_verified_at: new Date().toISOString() })
       .eq("id", customerId);
+  }
+
+  if (isNew && referralCode) {
+    await supabase.rpc("claim_referral_on_signup", {
+      p_customer: customerId,
+      p_code: referralCode
+    });
   }
 
   const meta = requestMeta(request);

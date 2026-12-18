@@ -74,6 +74,11 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:points_insufficient")) return "موجودی امتیاز برای این سفارش کافی نیست؛ مقدار را به‌روز کنید.";
   if (error.includes("checkout:points_ineligible")) return "تعداد امتیاز از مبلغ قابل‌تخفیف سفارش بیشتر است.";
   if (error.includes("checkout:points_invalid")) return "تعداد امتیاز معتبر نیست.";
+  if (error.includes("checkout:referral_invalid")) return "کد معرف شناخته نشد یا معتبر نیست.";
+  if (error.includes("checkout:referral_self")) return "نمی‌توانید از کد معرف خودتان استفاده کنید.";
+  if (error.includes("checkout:referral_first_order")) return "کد معرف فقط برای مشتریان جدید و اولین سفارش قابل استفاده است.";
+  if (error.includes("checkout:referral_used")) return "کد معرف قبلاً برای اولین سفارش این حساب استفاده شده است.";
+  if (error.includes("checkout:referral_locked")) return "کد معرف شما قبلاً ثبت شده است و قابل تغییر نیست.";
   if (error.includes("checkout:courier_unavailable")) return "ارسال با پیک فعلاً در دسترس نیست؛ تحویل حضوری را انتخاب کنید.";
   return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
 }
