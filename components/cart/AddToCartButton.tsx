@@ -90,7 +90,7 @@ export default function AddToCartButton({
         added ? "bg-tart-green text-white" : "bg-tart-red/8 text-tart-red-dark hover:bg-tart-red hover:text-white"
       }`}
     >
-      {added ? "به سبد اضافه شد ✓" : minimum > 1 ? `افزودن ${minimum.toLocaleString("fa-IR")} عدد` : "افزودن سریع"}
+      {added ? "به سبد اضافه شد ✓" : minimum > 1 ? `افزودن ${minimum.toLocaleString("fa-IR")} عدد` : "افزودن به سبد"}
     </button>
   );
 }

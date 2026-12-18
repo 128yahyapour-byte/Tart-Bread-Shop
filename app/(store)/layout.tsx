@@ -1,18 +1,7 @@
 import Link from "next/link";
 import { CartProvider } from "@/components/cart/CartProvider";
 import CartBadge from "@/components/cart/CartBadge";
-
-const navItems = [
-  { href: "/", label: "خانه" },
-  { href: "/products", label: "نان‌ها" },
-  { href: "/about", label: "مجتمع" },
-  { href: "/about-founder", label: "بنیان‌گذار" },
-  { href: "/honors", label: "افتخارات" },
-  { href: "/schedule", label: "برنامهٔ پخت" },
-  { href: "/blog", label: "مجله" },
-  { href: "/faq", label: "پرسش‌ها" },
-  { href: "/contact", label: "تماس" }
-];
+import { shopNav, contentSubmenu } from "@/lib/shop-content";
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -48,7 +37,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               />
             </Link>
             <nav aria-label="ناوبری اصلی" className="hidden items-center gap-0.5 lg:flex">
-              {navItems.map((item) => (
+              {shopNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -57,6 +46,28 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                   {item.label}
                 </Link>
               ))}
+              <div className="group relative">
+                <Link
+                  href="/info"
+                  aria-haspopup="true"
+                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                >
+                  اطلاعات
+                </Link>
+                <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                  <div className="w-48 rounded-2xl border border-tart-charcoal/8 bg-white p-2 shadow-[0_12px_40px_rgba(26,26,26,.14)]">
+                    {contentSubmenu.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="block rounded-xl px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </nav>
             <div className="flex items-center gap-2">
               <a
@@ -82,14 +93,14 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                 </svg>
               </Link>
               <Link href="/cart" className="flex flex-none items-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
-                <span className="hidden sm:inline">سفارش نان</span>
+                <span className="hidden sm:inline">سبد خرید</span>
                 <span className="sm:hidden">سبد</span>
                 <CartBadge />
               </Link>
             </div>
           </div>
           <nav aria-label="ناوبری موبایل" className="flex gap-1 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">
-            {navItems.map((item) => (
+            {shopNav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -98,6 +109,12 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/info"
+              className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+            >
+              اطلاعات
+            </Link>
           </nav>
         </header>
         <main id="main" className="flex-1">{children}</main>
@@ -156,20 +173,20 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 backdrop-blur md:hidden">
           <Link href="/" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="m4 11 8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Z" /><path d="M10 21v-6h4v6" /></svg>
-            خانه
+            فروشگاه
           </Link>
           <Link href="/products" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
-            نان‌ها
+            محصولات
           </Link>
           <Link href="/cart" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-red-dark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="19.5" r="1.2" /><circle cx="18" cy="19.5" r="1.2" /></svg>
             سبد <CartBadge />
           </Link>
-          <a href="tel:+985155253510" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" /></svg>
-            تماس
-          </a>
+          <Link href="/info" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5h.01" /></svg>
+            اطلاعات
+          </Link>
         </nav>
       </div>
     </CartProvider>
