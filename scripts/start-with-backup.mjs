@@ -1,16 +1,18 @@
-// نقطهٔ شروع کانتینر: زمان‌بند پشتیبان‌گیری روزانه و زمان‌بند پیش‌نویس‌های اشتراک
-// هفتگی در کنار سرور Next بالا می‌آیند.
+// نقطهٔ شروع کانتینر: زمان‌بندهای پشتیبان‌گیری، اشتراک هفتگی و یادآوری عمده در کنار Next بالا می‌آیند.
 // سرور اصلی همان server.js خروجی standalone است و سیگنال‌های توقف به آن منتقل می‌شوند.
 import { spawn } from "node:child_process";
 import { startBackupScheduler } from "./backup-scheduler.mjs";
 import { startSubscriptionScheduler } from "./subscription-scheduler.mjs";
+import { startWholesaleReminderScheduler } from "./wholesale-reminder-scheduler.mjs";
 
 const stopScheduler = startBackupScheduler();
 const stopSubscriptions = startSubscriptionScheduler();
+const stopWholesaleReminders = startWholesaleReminderScheduler();
 
 function stopAll() {
   stopScheduler();
   stopSubscriptions();
+  stopWholesaleReminders();
 }
 
 const server = spawn(process.execPath, ["server.js"], { stdio: "inherit", env: process.env });

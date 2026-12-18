@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/admin";
+import { hasAdminPermission } from "@/lib/auth/permissions";
+import WholesaleTermsForm from "@/components/admin/WholesaleTermsForm";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import { LOYALTY_TIER_LABELS, loyaltyMultiplierLabel, loyaltyTierForSpend, type LoyaltyTier } from "@/lib/loyalty";
@@ -17,14 +19,14 @@ const statusLabels: Record<string, string> = {
 };
 
 export default async function CustomerDetailPage({ params }: { params: { id: string } }) {
-  await requireAdmin("staff");
+  const admin = await requireAdmin("staff");
   const supabase = getSupabaseAdmin();
   if (!supabase) notFound();
 
   const { data: customer } = await supabase.from("customers").select("*").eq("id", params.id).maybeSingle();
   if (!customer) notFound();
 
-  const [orders, addresses, pointsLedger, loyalty, referralsMade, referralUsed] = await Promise.all([
+  const [orders, addresses, pointsLedger, loyalty, referralsMade, referralUsed, wholesaleTerms] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_number, status, total, created_at")
@@ -49,7 +51,12 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
       .from("customer_referrals")
       .select("*")
       .eq("referred_customer_id", params.id)
-      .limit(1)
+      .limit(1),
+    supabase
+      .from("wholesale_customer_terms")
+      .select("is_active, payment_methods, credit_limit, payment_due_days")
+      .eq("customer_id", params.id)
+      .maybeSingle()
   ]);
 
   const referralRows = referralsMade.data ?? [];
@@ -238,7 +245,12 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           </div>
         </div>
 
-        <CustomerActions customerId={customer.id} isBlocked={customer.is_blocked} isVip={customer.is_vip} notes={customer.notes} />
+        <div className="space-y-5">
+          <CustomerActions customerId={customer.id} isBlocked={customer.is_blocked} isVip={customer.is_vip} notes={customer.notes} />
+          {hasAdminPermission(admin, "wholesale.manage") && (
+            <WholesaleTermsForm customerId={customer.id} initialTerms={wholesaleTerms.data ?? null} />
+          )}
+        </div>
       </div>
     </div>
   );

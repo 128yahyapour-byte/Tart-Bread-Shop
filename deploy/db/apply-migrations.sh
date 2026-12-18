@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# مجتمع نان تارت — اعمال migrationهای ۰۰۰۱ تا ۰۰۱۱ روی Postgres سرور شخصی (Liara)
+# مجتمع نان تارت — اعمال migrationهای پایگاه‌دادهٔ موجود روی Postgres (Liara)
 # استفاده:  DATABASE_URL="postgres://…" bash deploy/db/apply-migrations.sh
 # هر migration فقط یک‌بار اعمال می‌شود (جدول schema_migrations ردیابی می‌کند) و
 # روی همان پایگاه‌دادهٔ Supabase هم بی‌خطر است چون فایل‌ها idempotent و

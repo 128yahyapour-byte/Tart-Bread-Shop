@@ -8,6 +8,7 @@ import {
   REFERRAL_REWARD_POINTS,
   REFERRAL_REWARD_TOMAN
 } from "@/lib/referrals";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 interface Profile {
   full_name: string;
@@ -176,8 +177,15 @@ export default function ProfileForm({
             <input type="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} className={`${inputClass} text-left`} />
           </label>
           <label className="block">
-            <span className={labelClass}>تاریخ تولد (میلادی)</span>
-            <input type="date" dir="ltr" value={birthday} onChange={(event) => setBirthday(event.target.value)} className={`${inputClass} text-left`} />
+            <span className={labelClass}>تاریخ تولد (شمسی)</span>
+            <JalaliDatePicker
+              value={birthday}
+              onChange={setBirthday}
+              clearable
+              placeholder="انتخاب تاریخ تولد…"
+              className={`${inputClass} text-left`}
+              ariaLabel="انتخاب تاریخ تولد"
+            />
           </label>
           <label className="block">
             <span className={labelClass}>جنسیت (اختیاری)</span>

@@ -31,7 +31,10 @@ const bodySchema = z.object({
     .string({ required_error: "شمارهٔ تلفن را وارد کنید.", invalid_type_error: "شمارهٔ تلفن را وارد کنید." })
     .transform((value) => normalizeBakeryPhone(value))
     .refine(isValidBakeryPhone, "شمارهٔ تلفن معتبر نیست؛ ۱۱ رقم و با ۰ شروع شود."),
-  bakery: z.string().trim().min(2, "نانوایی را انتخاب کنید."),
+  bakery: z
+    .string({ required_error: "نانوایی را انتخاب کنید.", invalid_type_error: "نانوایی را انتخاب کنید." })
+    .trim()
+    .min(2, "نانوایی را انتخاب کنید."),
   items: z
     .array(
       z.object({
@@ -49,7 +52,9 @@ const bodySchema = z.object({
   deliveryMethod: z.enum(["pickup", "courier"], {
     errorMap: () => ({ message: "روش تحویل (حضوری یا پیک) را انتخاب کنید." })
   }),
-  date: z.string().refine(isB2BRequestDate, "تاریخ تحویل معتبر نیست؛ امروز یا روزهای بعد را انتخاب کنید.")
+  date: z
+    .string({ required_error: "تاریخ تحویل را انتخاب کنید.", invalid_type_error: "تاریخ تحویل را انتخاب کنید." })
+    .refine(isB2BRequestDate, "تاریخ تحویل معتبر نیست؛ امروز یا روزهای بعد را انتخاب کنید.")
 });
 
 type WholesaleInput = z.infer<typeof bodySchema>;
@@ -95,7 +100,8 @@ async function insertRequest(
       .select("id, tracking_code")
       .single();
     if (!error && data) return String(data.tracking_code);
-    if (error?.code !== "23505") return null;
+    const duplicate = error?.code === "23505" || /duplicate key/i.test(error?.message ?? "");
+    if (!duplicate) return null;
   }
   return null;
 }

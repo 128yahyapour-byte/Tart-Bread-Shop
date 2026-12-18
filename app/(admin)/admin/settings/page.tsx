@@ -1,7 +1,9 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
+import { loadBakerySettings } from "@/lib/bakeries";
 import SettingsForm from "@/components/admin/SettingsForm";
+import WholesaleSettingsManager from "@/components/admin/WholesaleSettingsManager";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "تنظیمات | پنل مدیریت نان تارت" };
@@ -16,12 +18,24 @@ export default async function AdminSettingsPage() {
       ])
     : [{ data: [] }, { data: [] }];
 
+  let bakerySettings = null;
+  let bakerySettingsError = "";
+  try {
+    bakerySettings = await loadBakerySettings();
+  } catch (error) {
+    bakerySettingsError =
+      error instanceof Error
+        ? error.message
+        : "تنظیمات عمده‌فروشی بارگذاری نشد؛ فایل data/bakeries.json را بررسی کنید.";
+  }
+
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-extrabold">تنظیمات</h1>
       {!isSupabaseConfigured() && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
+      <WholesaleSettingsManager initial={bakerySettings} initialError={bakerySettingsError} />
       <SettingsForm
         settings={(data as any[]) ?? []}
         deliveryZones={(zones as any[]) ?? []}

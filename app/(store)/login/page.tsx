@@ -15,6 +15,12 @@ export default function LoginPage({ searchParams }: { searchParams?: { ref?: str
         <p className="mt-6 text-xs leading-6 text-tart-muted">
           با ورود، تاریخچهٔ سفارش‌ها، نشانی‌های ذخیره‌شده و تخفیف‌های اختصاصی در دسترس شماست.
         </p>
+        <p className="mt-2 text-xs leading-6 text-tart-muted">
+          کسب‌وکار هستید؟{" "}
+          <Link href="/b2b/register" className="font-bold text-tart-red-dark">
+            ثبت‌نام خریدار عمده
+          </Link>
+        </p>
         <p className="mt-3 text-xs">
           <Link href="/" className="font-bold text-tart-red-dark">بازگشت به صفحهٔ اصلی</Link>
         </p>

@@ -12,6 +12,9 @@ import {
   normalizeReferralCode
 } from "@/lib/referrals";
 import type { CartQuotePayload } from "@/lib/cart-quote";
+import { WHOLESALE_METHOD_LABELS, type WholesalePaymentMethod } from "@/lib/wholesale";
+import { jalaliDisplay } from "@/components/ui/JalaliDatePicker";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 type DeliveryZone = {
   id: string;
@@ -26,6 +29,7 @@ export default function CheckoutFlow({
   zones,
   onlinePaymentAvailable,
   cardPaymentDetails,
+  wholesaleTerms,
   initialReferralCode = "",
   referralLocked = false
 }: {
@@ -33,6 +37,7 @@ export default function CheckoutFlow({
   zones: DeliveryZone[];
   onlinePaymentAvailable: boolean;
   cardPaymentDetails: CardPaymentDetails;
+  wholesaleTerms: { paymentMethods: WholesalePaymentMethod[]; creditLimit: number; paymentDueDays: number } | null;
   initialReferralCode?: string;
   referralLocked?: boolean;
 }) {
@@ -53,7 +58,11 @@ export default function CheckoutFlow({
     date: "",
     notes: ""
   });
-  const [paymentMethod, setPaymentMethod] = useState<"card_to_card" | "cash_on_delivery" | "online">("card_to_card");
+  const [paymentMethod, setPaymentMethod] = useState<WholesalePaymentMethod>(
+    wholesaleTerms?.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
+      ?? wholesaleTerms?.paymentMethods[0]
+      ?? "card_to_card"
+  );
   const [discountCode, setDiscountCode] = useState("");
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
   const [referralCode, setReferralCode] = useState(initialReferralCode);
@@ -72,6 +81,12 @@ export default function CheckoutFlow({
   }>({ key: "", status: "idle", slots: [] });
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
+
+  function fallbackPaymentMethod(): WholesalePaymentMethod {
+    return wholesaleTerms?.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
+      ?? wholesaleTerms?.paymentMethods[0]
+      ?? "card_to_card";
+  }
 
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
@@ -177,6 +192,27 @@ export default function CheckoutFlow({
     ? selectedZone.freeDeliveryThreshold !== null && subtotal >= selectedZone.freeDeliveryThreshold ? 0 : selectedZone.baseCost
     : 0;
   const estimatedTotal = Math.max(0, subtotal - displayedPromoDiscount - referralDiscount - pointsDiscount + shippingEstimate);
+  const availableWholesaleMethods: WholesalePaymentMethod[] = wholesaleTerms?.paymentMethods ?? [
+    "card_to_card",
+    ...(delivery.method === "courier" && selectedZone?.cashOnDeliveryEnabled ? ["cash_on_delivery" as const] : []),
+    ...(onlinePaymentAvailable ? ["online" as const] : [])
+  ];
+  const paymentOptions = availableWholesaleMethods
+    .filter((method) => method !== "cash_on_delivery" || (delivery.method === "courier" && Boolean(selectedZone?.cashOnDeliveryEnabled)))
+    .filter((method) => method !== "online" || onlinePaymentAvailable)
+    .map((method) => ({
+      id: method,
+      title: WHOLESALE_METHOD_LABELS[method],
+      sub: method === "card_to_card"
+        ? "پس از ثبت سفارش، رسید انتقال را بارگذاری کنید تا مدیر آن را بررسی کند."
+        : method === "bank_transfer"
+          ? "پس از حواله، تصویر یا PDF رسید را برای تأیید مدیر بارگذاری کنید."
+          : method === "cash_on_delivery"
+            ? "هزینهٔ سفارش را هنگام تحویل در این محدوده پرداخت کنید."
+            : method === "online"
+              ? "پس از ثبت سفارش به صفحهٔ امن پرداخت هدایت می‌شوید."
+              : `تا سقف ${formatToman(wholesaleTerms?.creditLimit ?? 0)} و با مهلت ${faNumber(wholesaleTerms?.paymentDueDays ?? 0)} روز؛ سقف نهایی در سرور بررسی می‌شود.`
+    }));
   const canOrder = items.length > 0 && items.every((item) => item.price > 0);
 
   if (!ready) {
@@ -348,7 +384,7 @@ export default function CheckoutFlow({
           <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={`cursor-pointer rounded-2xl border p-4 ${delivery.method === "pickup" ? "border-tart-red bg-tart-red/5" : "border-tart-charcoal/10"}`}>
-                <input type="radio" name="delivery" checked={delivery.method === "pickup"} onChange={() => { setDelivery({ ...delivery, method: "pickup" }); if (paymentMethod === "cash_on_delivery") setPaymentMethod("card_to_card"); }} className="sr-only" />
+                <input type="radio" name="delivery" checked={delivery.method === "pickup"} onChange={() => { setDelivery({ ...delivery, method: "pickup" }); if (paymentMethod === "cash_on_delivery") setPaymentMethod(fallbackPaymentMethod()); }} className="sr-only" />
                 <strong className="block text-sm">تحویل حضوری از مجتمع</strong>
                 <small className="text-xs text-tart-muted">کاشمر، بلوار سید مرتضی، انتهای میلان — هر روز ۶ تا ۲۲</small>
               </label>
@@ -366,7 +402,7 @@ export default function CheckoutFlow({
                   onChange={(event) => {
                     const zone = zones.find((item) => item.id === event.target.value);
                     setDelivery({ ...delivery, zoneId: event.target.value });
-                    if (!zone?.cashOnDeliveryEnabled && paymentMethod === "cash_on_delivery") setPaymentMethod("card_to_card");
+                    if (!zone?.cashOnDeliveryEnabled && paymentMethod === "cash_on_delivery") setPaymentMethod(fallbackPaymentMethod());
                   }}
                   className={inputClass}
                 >
@@ -404,14 +440,12 @@ export default function CheckoutFlow({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className={labelClass}>روز تحویل</span>
-                <input
-                  type="date"
-                  dir="ltr"
-                  min={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
+                <JalaliDatePicker
                   value={delivery.date}
-                  onChange={(event) => setDelivery({ ...delivery, date: event.target.value })}
+                  onChange={(date) => setDelivery({ ...delivery, date })}
+                  min={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
                   className={`${inputClass} text-left`}
-                  required
+                  ariaLabel="انتخاب روز تحویل"
                 />
               </label>
               <label className="block">
@@ -503,24 +537,21 @@ export default function CheckoutFlow({
 
             <div className="space-y-3 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
               <h2 className="text-base font-extrabold">روش پرداخت</h2>
-              {[
-                { id: "card_to_card" as const, title: "کارت‌به‌کارت", sub: "پس از ثبت سفارش، رسید انتقال را بارگذاری کنید تا مدیر آن را بررسی کند." },
-                ...(delivery.method === "courier" && selectedZone?.cashOnDeliveryEnabled
-                  ? [{ id: "cash_on_delivery" as const, title: "پرداخت در محل", sub: "هزینهٔ سفارش را هنگام تحویل در این محدوده پرداخت کنید." }]
-                  : []),
-                ...(onlinePaymentAvailable
-                  ? [{ id: "online" as const, title: "پرداخت آنلاین با زرین‌پال", sub: "پس از ثبت سفارش به صفحهٔ امن پرداخت هدایت می‌شوید." }]
-                  : [])
-              ].map((option) => (
+              {paymentOptions.map((option) => (
                 <label key={option.id} className={`block cursor-pointer rounded-2xl border p-4 ${paymentMethod === option.id ? "border-tart-red bg-tart-red/5" : "border-tart-charcoal/10"}`}>
                   <input type="radio" name="payment" checked={paymentMethod === option.id} onChange={() => setPaymentMethod(option.id)} className="sr-only" />
                   <strong className="block text-sm">{option.title}</strong>
                   <small className="text-xs text-tart-muted">{option.sub}</small>
                 </label>
               ))}
-              {paymentMethod === "card_to_card" && (
+              {paymentOptions.length === 0 && (
+                <p role="alert" className="rounded-xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-3 text-xs leading-6 text-tart-brown">
+                  برای این روش تحویل، روش پرداخت فعالی ندارید. روش تحویل را عوض کنید یا با مدیر مجتمع تماس بگیرید.
+                </p>
+              )}
+              {["card_to_card", "bank_transfer"].includes(paymentMethod) && (
                 <div className={`rounded-2xl p-4 text-xs leading-7 ${cardPaymentDetails.cardNumber ? "bg-tart-cream" : "border border-dashed border-tart-gold/40 bg-tart-gold/8 text-tart-brown"}`}>
-                  <p className="font-bold">اطلاعات کارت‌به‌کارت</p>
+                  <p className="font-bold">{paymentMethod === "bank_transfer" ? "اطلاعات حواله / واریز بانکی" : "اطلاعات کارت‌به‌کارت"}</p>
                   {cardPaymentDetails.cardNumber ? (
                     <div className="mt-1">
                       {cardPaymentDetails.bankName && <p>بانک: {cardPaymentDetails.bankName}</p>}
@@ -563,7 +594,7 @@ export default function CheckoutFlow({
                 {referralDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {quote?.referral?.code ? `(${quote.referral.code})` : ""}</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>}
                 {pointsDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز ({faNumber(pointsToRedeem)})</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">ارسال</span><span className="text-left text-xs">{delivery.method === "pickup" ? "حضوری — بدون هزینه" : selectedZone ? `${selectedZone.name} — ${formatToman(shippingEstimate, false)}` : "محدودهٔ ارسال انتخاب نشده"}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs">{delivery.slot || "—"} · {delivery.date || "—"}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs font-nums">{delivery.slot || "—"} · {delivery.date ? jalaliDisplay(delivery.date) : "—"}</span></div>
                 <div className="flex justify-between text-base font-extrabold"><span>مبلغ نهایی</span><span className="font-nums text-tart-red">{formatToman(estimatedTotal, false)}</span></div>
               </div>
               <label className="mt-3 flex items-start gap-2 text-xs leading-6">
@@ -575,10 +606,10 @@ export default function CheckoutFlow({
                 <button
                   type="button"
                   onClick={() => void submit()}
-                  disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0)}
+                  disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0) || !paymentOptions.some((option) => option.id === paymentMethod)}
                   className="flex-1 rounded-full bg-tart-red py-3.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark disabled:opacity-50"
                 >
-                  {busy ? "در حال ثبت…" : paymentMethod === "online" ? "ثبت و رفتن به درگاه" : "ثبت نهایی سفارش"}
+                  {busy ? "در حال ثبت…" : paymentMethod === "online" ? "ثبت و رفتن به درگاه" : paymentMethod === "wholesale_credit" ? "ثبت سفارش اعتباری" : "ثبت نهایی سفارش"}
                 </button>
               </div>
             </div>

@@ -25,8 +25,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (before.payment_status === "paid") {
     return NextResponse.json({ ok: false, message: "این سفارش قبلاً پرداخت‌شده ثبت شده است." }, { status: 409 });
   }
-  if (before.payment_method !== "card_to_card") {
-    return NextResponse.json({ ok: false, message: "تأیید دستی فقط برای سفارش کارت‌به‌کارت مجاز است." }, { status: 409 });
+  if (!["card_to_card", "bank_transfer", "wholesale_credit"].includes(before.payment_method)) {
+    return NextResponse.json({ ok: false, message: "تأیید دستی فقط برای پرداخت کارت‌به‌کارت، حواله یا اعتبار عمده مجاز است." }, { status: 409 });
   }
   const approvingReceipt = Boolean(before.receipt_path && before.receipt_status === "pending");
   if (!paymentRef && !approvingReceipt) {

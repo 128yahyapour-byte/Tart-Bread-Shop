@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 type FormProduct = {
   name: string;
@@ -212,17 +213,15 @@ export default function WholesaleRequestForm({
         </label>
         <label className={labelClass}>
           تاریخ
-          <input
-            type="date"
-            dir="ltr"
-            min={minDate}
+          <JalaliDatePicker
             value={date}
-            onChange={(event) => setDate(event.target.value)}
-            required
+            onChange={setDate}
+            min={minDate}
             className={`${inputClass} text-left`}
+            ariaLabel="انتخاب تاریخ تحویل"
           />
         </label>
-        <p className="text-[11px] leading-5 text-tart-muted">امروز یا روزهای بعد؛ تاریخ به وقت تهران.</p>
+        <p className="text-[11px] leading-5 text-tart-muted">امروز یا روزهای بعد؛ تاریخ به وقت تهران و به تقویم شمسی.</p>
       </div>
 
       {error && (

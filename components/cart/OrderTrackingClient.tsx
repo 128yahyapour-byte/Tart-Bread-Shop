@@ -8,6 +8,7 @@ import type { CardPaymentDetails } from "@/lib/payment-details";
 import type { OrderEta } from "@/lib/order-eta";
 import { discountTypeLabel } from "@/lib/discount-types";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 interface TrackingOrder {
   id: string;
@@ -384,16 +385,16 @@ export default function OrderTrackingClient({
           </div>
           <div>
             <p className="text-xs text-tart-muted">پرداخت</p>
-            <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "online" ? "زرین‌پال آنلاین" : "پرداخت در محل"}</p>
-            <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده ✓" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : "در انتظار پرداخت"}</p>
+            <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "bank_transfer" ? "حواله / واریز بانکی" : order.payment_method === "wholesale_credit" ? "اعتباری عمده" : order.payment_method === "online" ? "زرین‌پال آنلاین" : "پرداخت در محل"}</p>
+            <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده ✓" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : order.payment_method === "wholesale_credit" ? "در انتظار تسویهٔ فاکتور" : "در انتظار پرداخت"}</p>
             {order.payment_method === "online" && order.payment_status !== "paid" && order.payment_status !== "refunded" && (
               <button type="button" onClick={() => void continueOnlinePayment()} disabled={paymentBusy} className="mt-2 rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white disabled:opacity-60">
                 {paymentBusy ? "در حال اتصال…" : "ادامهٔ پرداخت آنلاین"}
               </button>
             )}
-            {order.payment_method === "card_to_card" && order.payment_status !== "paid" && (
+            {["card_to_card", "bank_transfer"].includes(order.payment_method) && order.payment_status !== "paid" && (
               <div className="mt-3 rounded-xl bg-tart-cream p-3">
-                <p className="text-xs font-bold">رسید کارت‌به‌کارت</p>
+                <p className="text-xs font-bold">{order.payment_method === "bank_transfer" ? "رسید حواله / واریز" : "رسید کارت‌به‌کارت"}</p>
                 {cardPaymentDetails.cardNumber ? (
                   <div className="mt-1 text-xs leading-6">
                     {cardPaymentDetails.bankName && <p>بانک: {cardPaymentDetails.bankName}</p>}
@@ -430,18 +431,17 @@ export default function OrderTrackingClient({
             </p>
             <label className="mt-3 block">
               <span className="mb-1.5 block text-xs font-bold">روز تحویل</span>
-              <input
-                type="date"
-                dir="ltr"
-                min={today}
+              <JalaliDatePicker
                 value={rescheduleDate}
-                onChange={(event) => {
-                  setRescheduleDate(event.target.value);
+                onChange={(date) => {
+                  setRescheduleDate(date);
                   setRescheduleSlot("");
                   setRescheduleMessage("");
                   setRescheduleError("");
                 }}
+                min={today}
                 className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
+                ariaLabel="انتخاب روز تحویل جدید"
               />
             </label>
             <fieldset className="mt-3">

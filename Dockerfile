@@ -16,8 +16,9 @@ RUN npm run build
 
 FROM node:20-slim AS runner
 WORKDIR /app
-# برنامه روی 0.0.0.0:3000 گوش می‌دهد (پورت پیش‌فرض لیارا)
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# برنامه روی 0.0.0.0 گوش می‌دهد؛ پورت از PORT محیطی می‌آید (پیش‌نمایش ۸۰۸۰) و
+# بدون آن Next روی ۳۰۰۰ (پورت پیش‌فرض لیارا) گوش می‌دهد.
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0
 # پوشهٔ فایل‌ها روی دیسک پایدار؛ لیارا دیسک را روی /data سوار می‌کند
 ENV UPLOAD_DIR=/data/media
 # پشتیبان‌های روزانهٔ پایگاه‌داده روی همان دیسک (gzip، ۳۰ روز)

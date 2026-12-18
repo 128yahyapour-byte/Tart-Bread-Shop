@@ -54,6 +54,7 @@ export async function POST(request: Request) {
       short_description: String(body?.shortDescription ?? "").slice(0, 300) || null,
       description: body?.description ?? null,
       ingredients: body?.ingredients ?? null,
+      unit: ["بسته", "عدد", "کیلو"].includes(String(body?.unit ?? "")) ? String(body.unit) : null,
       pieces_count: Number.isInteger(Number(body?.piecesCount ?? body?.pieces_count)) ? Math.max(0, Number(body?.piecesCount ?? body?.pieces_count) || 0) : null,
       price: Math.max(0, Number(body?.price) || 0),
       compare_price: body?.comparePrice ? Math.max(0, Number(body.comparePrice)) : null,

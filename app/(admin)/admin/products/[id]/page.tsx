@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import ProductForm from "@/components/admin/ProductForm";
+import ProductCopyButton from "@/components/admin/ProductCopyButton";
 import ImageManager from "@/components/admin/ImageManager";
 import VariantsManager from "@/components/admin/VariantsManager";
 
@@ -25,9 +26,12 @@ export default async function EditProductPage({ params }: { params: { id: string
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold">ویرایش: {product.name}</h1>
-        <p dir="ltr" className="mt-1 font-latin text-xs text-tart-muted">{product.slug}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold">ویرایش: {product.name}</h1>
+          <p dir="ltr" className="mt-1 font-latin text-xs text-tart-muted">{product.slug}</p>
+        </div>
+        <ProductCopyButton productId={product.id} productName={product.name} />
       </div>
       <ProductForm product={product} categories={(categoriesResult.data as any[]) ?? []} />
       <ImageManager productId={product.id} images={(imagesResult.data as any[]) ?? []} />

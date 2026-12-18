@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     .from("orders")
     .select("id, order_number, total, payment_status, payment_method, payment_authority")
     .eq("payment_authority", authority)
-    .eq("payment_method", "online")
+    .in("payment_method", ["online", "wholesale_credit", "card_to_card", "bank_transfer"])
     .maybeSingle();
   if (!order) return NextResponse.json({ ok: false, message: "سفارش متناظر با این پرداخت پیدا نشد." }, { status: 404 });
   if (order.payment_status === "paid") return orderRedirect(order.order_number, "success");

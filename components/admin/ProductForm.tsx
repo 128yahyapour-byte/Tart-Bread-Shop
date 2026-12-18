@@ -19,8 +19,11 @@ export default function ProductForm({
   const isNew = !product;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [showDeactivate, setShowDeactivate] = useState(false);
+  const [deactivateReason, setDeactivateReason] = useState("");
   const [form, setForm] = useState({
     name: product?.name ?? "",
+    unit: product?.unit ?? "",
     slug: product?.slug ?? "",
     categoryId: product?.category_id ?? "",
     short_description: product?.short_description ?? "",
@@ -57,6 +60,7 @@ export default function ProductForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: form.name,
+        unit: form.unit,
         slug: form.slug,
         categoryId: form.categoryId || null,
         short_description: form.short_description,
@@ -97,18 +101,32 @@ export default function ProductForm({
 
   async function deactivate() {
     if (!product) return;
-    if (!window.confirm(`محصول «${product.name}» از فروشگاه غیرفعال شود؟ تاریخچهٔ سفارش‌ها می‌ماند.`)) return;
-    setBusy(true);
-    setStatus(null);
-    const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
-    const result = await response.json();
-    setBusy(false);
-    if (!result.ok) {
-      setStatus({ type: "err", text: result.message ?? "غیرفعال‌سازی ناموفق بود." });
+    const reason = deactivateReason.trim();
+    if (reason.length < 2) {
+      setStatus({ type: "err", text: "دلیل غیرفعال‌سازی محصول را بنویسید." });
       return;
     }
-    router.push("/admin/products");
-    router.refresh();
+    if (!window.confirm(`محصول «${product.name}» با این دلیل غیرفعال شود؟\n«${reason}»\nتاریخچهٔ سفارش‌ها و عکس‌ها می‌ماند.`)) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason })
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) {
+        setStatus({ type: "err", text: result?.message ?? "غیرفعال‌سازی محصول ناموفق بود." });
+        return;
+      }
+      router.push("/admin/products");
+      router.refresh();
+    } catch {
+      setStatus({ type: "err", text: "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const checkboxes: [string, string][] = [
@@ -139,6 +157,15 @@ export default function ProductForm({
           <label className="block">
             <span className={labelClass}>نام محصول</span>
             <input value={form.name} onChange={(e) => set("name", e.target.value)} className={inputClass} required />
+          </label>
+          <label className="block">
+            <span className={labelClass}>واحد فروش</span>
+            <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputClass}>
+              <option value="">انتخاب واحد…</option>
+              <option value="بسته">بسته</option>
+              <option value="عدد">عدد</option>
+              <option value="کیلو">کیلو</option>
+            </select>
           </label>
           <label className="block">
             <span className={labelClass}>نشانی (خالی = خودکار از نام)</span>
@@ -248,13 +275,56 @@ export default function ProductForm({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void deactivate()}
+            onClick={() => {
+              setShowDeactivate((prev) => !prev);
+              setStatus(null);
+            }}
             className="mr-auto rounded-full border border-tart-red/25 px-6 py-3 text-sm font-bold text-tart-red-dark transition hover:bg-tart-red/8 disabled:opacity-60"
           >
             غیرفعال‌سازی محصول
           </button>
         )}
       </div>
+
+      {!isNew && product?.is_active && showDeactivate && (
+        <div className="rounded-2xl border border-tart-red/20 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-1 text-base font-extrabold text-tart-red-dark">غیرفعال‌سازی با دلیل</h2>
+          <p className="mb-3 text-xs leading-6 text-tart-muted">محصول از فروشگاه و فهرست امروز کنار می‌رود، اما سفارش‌ها و عکس‌هایش حفظ می‌شوند و بعداً از بخش «غیرفعال‌ها» قابل بازگردانی است.</p>
+          <label className="block">
+            <span className={labelClass}>دلیل غیرفعال‌سازی</span>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={deactivateReason}
+              onChange={(event) => setDeactivateReason(event.target.value)}
+              className={inputClass}
+              placeholder="مثلاً توقف تولید یا پایان فصل"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void deactivate()}
+              className="rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60"
+            >
+              {busy ? "…" : "تأیید و غیرفعال‌سازی"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setShowDeactivate(false);
+                setDeactivateReason("");
+                setStatus(null);
+              }}
+              className="rounded-full border border-tart-charcoal/10 px-5 py-2.5 text-xs font-bold transition hover:bg-tart-cream disabled:opacity-60"
+            >
+              انصراف
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

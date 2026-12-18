@@ -2,8 +2,9 @@ import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
-import { formatToman, faNumber } from "@/lib/money";
-import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
+import { faNumber } from "@/lib/money";
+import { dailyStockUsedToday } from "@/lib/admin/tehran";
+import ProductsBulkTable from "@/components/admin/ProductsBulkTable";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "محصولات | پنل مدیریت نان تارت" };
@@ -60,9 +61,14 @@ export default async function AdminProductsPage({
           <h1 className="text-2xl font-extrabold">محصولات</h1>
           <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} محصول · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
         </div>
-        <Link href="/admin/products/new" className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
-          افزودن محصول
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/products?status=inactive" className={`rounded-full border px-5 py-3 text-sm font-bold transition ${status === "inactive" ? "border-tart-red bg-tart-red text-white hover:bg-tart-red-dark" : "border-tart-red/25 bg-white text-tart-red-dark hover:bg-tart-red/8"}`}>
+            غیرفعال‌ها
+          </Link>
+          <Link href={`/admin/products/${"new"}`} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
+            افزودن محصول
+          </Link>
+        </div>
       </div>
 
       {!isSupabaseConfigured() && (
@@ -90,67 +96,19 @@ export default async function AdminProductsPage({
         <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
-              <th className="p-3 text-right font-bold">نام</th>
-              <th className="p-3 text-right font-bold">دسته</th>
-              <th className="p-3 text-right font-bold">قیمت</th>
-              <th className="p-3 text-right font-bold">موجودی روز</th>
-              <th className="p-3 text-right font-bold">وضعیت</th>
-              <th className="p-3"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((product) => {
-              const remaining = dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
-              const cover = product.product_images?.find((image: any) => image.is_cover) ?? product.product_images?.[0];
-              return (
-                <tr key={product.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
-                  <td className="p-3">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-xl border border-tart-charcoal/8 bg-white">
-                        {cover?.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={cover.url} alt={product.name} className="h-full w-full object-contain p-1" loading="lazy" />
-                        ) : (
-                          <span className="font-latin text-[8px] font-bold text-tart-brown/50">TART</span>
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <Link href={`/admin/products/${product.id}`} className="font-bold hover:text-tart-red">{product.name}</Link>
-                        <span dir="ltr" className="block font-latin text-[10px] text-tart-muted">{product.slug}</span>
-                        {product.is_featured && <span className="mt-1 inline-block rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">ویژه</span>}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="p-3 text-xs">{product.categories?.name ?? "—"}</td>
-                  <td className="p-3 font-nums text-xs">{product.price > 0 ? formatToman(product.price, false) : "قیمت روز"}</td>
-                  <td className="p-3 font-nums text-xs">
-                    {product.daily_stock === 0 ? "نامحدود" : remaining > 0 ? faNumber(remaining) : "ناموجود"}
-                  </td>
-                  <td className="p-3">
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${product.is_active ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/10 text-tart-red-dark"}`}>
-                      {product.is_active ? "فعال" : "غیرفعال"}
-                    </span>
-                  </td>
-                  <td className="p-3 text-left">
-                    <Link href={`/admin/products/${product.id}`} className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red">
-                      ویرایش
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-            {products.length === 0 && (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-sm text-tart-muted">محصولی با این فیلترها پیدا نشد.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {status === "inactive" && (
+        <section aria-label="غیرفعال‌ها" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-tart-red/15 bg-tart-red/5 px-4 py-3">
+          <div>
+            <h2 className="text-base font-extrabold text-tart-red-dark">غیرفعال‌ها</h2>
+            <p className="mt-0.5 text-xs text-tart-muted">سفارش‌ها و عکس‌های این محصول‌ها حفظ شده است؛ با «بازگردانی» دوباره فعال می‌شوند.</p>
+          </div>
+          <Link href="/admin/products" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:text-tart-red">همهٔ محصولات</Link>
+        </section>
+      )}
+
+      <ProductsBulkTable
+        rows={products.map((product) => ({ product, usedToday: dailyStockUsedToday(product) }))}
+      />
 
       {pages > 1 && (
         <div className="flex items-center justify-center gap-2 text-xs font-bold">

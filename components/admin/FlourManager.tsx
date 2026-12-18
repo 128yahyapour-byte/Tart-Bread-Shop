@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { formatJalali } from "@/lib/jalali";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber } from "@/lib/money";
 import type { FlourDelivery } from "@/lib/flour";
 
@@ -175,16 +176,14 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
       <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1fr]">
         <label className="block rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
           <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">روز تهران</span>
-          <input
-            type="date"
-            dir="ltr"
+          <JalaliDatePicker
             value={date}
-            onChange={(event) => {
-              setDate(event.target.value);
+            onChange={(value) => {
+              setDate(value);
               setNotice(null);
             }}
             className={`${inputClass} text-left font-nums`}
-            required
+            ariaLabel="انتخاب روز تحویل آرد"
           />
           <span className="mt-2 block text-[11px] text-tart-muted">{date ? dateLabel(date) : "روز را انتخاب کنید"}</span>
         </label>

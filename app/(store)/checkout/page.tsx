@@ -10,7 +10,7 @@ export const metadata = { title: "تسویه سفارش | نان تارت کاش
 export default async function CheckoutPage() {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
-  const [{ data: zones }, { data: paymentSetting }, { data: pendingReferral }] = supabase
+  const [{ data: zones }, { data: paymentSetting }, { data: pendingReferral }, { data: wholesaleTerms }] = supabase
     ? await Promise.all([
         supabase.from("delivery_zones").select("id, name, base_cost, free_delivery_threshold, cash_on_delivery_enabled").eq("is_active", true).order("sort_order"),
         supabase.from("settings").select("value").eq("key", "payment").maybeSingle(),
@@ -21,9 +21,12 @@ export default async function CheckoutPage() {
               .eq("referred_customer_id", session.customer.id)
               .eq("status", "pending")
               .maybeSingle()
+          : Promise.resolve({ data: null }),
+        session
+          ? supabase.from("wholesale_customer_terms").select("is_active, payment_methods, credit_limit, payment_due_days").eq("customer_id", session.customer.id).maybeSingle()
           : Promise.resolve({ data: null })
       ])
-    : [{ data: [] }, { data: null }, { data: null }];
+    : [{ data: [] }, { data: null }, { data: null }, { data: null }];
   const cardPaymentDetails = getCardPaymentDetails(paymentSetting?.value);
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
@@ -44,6 +47,11 @@ export default async function CheckoutPage() {
         }))}
         onlinePaymentAvailable={Boolean(env.zarinpalMerchantId)}
         cardPaymentDetails={cardPaymentDetails}
+        wholesaleTerms={wholesaleTerms?.is_active ? {
+          paymentMethods: wholesaleTerms.payment_methods ?? [],
+          creditLimit: Number(wholesaleTerms.credit_limit ?? 0),
+          paymentDueDays: Number(wholesaleTerms.payment_due_days ?? 14)
+        } : null}
         initialReferralCode={pendingReferral?.code ?? ""}
         referralLocked={Boolean(pendingReferral?.code)}
       />

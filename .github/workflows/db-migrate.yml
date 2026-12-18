@@ -1,6 +1,6 @@
 name: DB migrate
 
-# اعمال schema (۰۰۰۱ تا ۰۰۱۱) روی Postgres سرور شخصی (Liara).
+# اعمال migrationهای موجود و تازه روی Postgres سرور شخصی (Liara).
 # secret لازم: LIARA_DATABASE_URL — رشتهٔ اتصال Postgres ساخته‌شده در پنل لیارا.
 # مقدار هرگز در مخزن نمی‌آید.
 

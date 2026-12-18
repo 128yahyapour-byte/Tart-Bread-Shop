@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { faNumber } from "@/lib/money";
 import { DELIVERY_METHODS, DELIVERY_SLOTS, type DeliveryMethod, type DeliverySlot } from "@/lib/delivery-slots";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 type CapacityEntry = {
   method: DeliveryMethod;
@@ -100,7 +101,13 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
         </div>
         <label className="block">
           <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">روز تحویل</span>
-          <input type="date" dir="ltr" min={initialDate} value={date} onChange={(event) => setDate(event.target.value)} className="rounded-xl border border-tart-charcoal/10 bg-white px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red" />
+          <JalaliDatePicker
+            value={date}
+            onChange={setDate}
+            min={initialDate}
+            className="rounded-xl border border-tart-charcoal/10 bg-white px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
+            ariaLabel="انتخاب روز تحویل"
+          />
         </label>
       </header>
 

@@ -29,8 +29,8 @@ export async function POST(request: Request, { params }: { params: { orderNumber
     .maybeSingle();
   if (!order) return NextResponse.json({ ok: false, message: "سفارش پیدا نشد." }, { status: 404 });
   if (!(await canAccessOrder(order))) return NextResponse.json({ ok: false, message: "برای بارگذاری رسید، ابتدا سفارش را با موبایل ثبت‌شده پیگیری کنید." }, { status: 403 });
-  if (order.payment_method !== "card_to_card" || order.payment_status !== "pending") {
-    return NextResponse.json({ ok: false, message: "رسید فقط برای سفارش کارت‌به‌کارتِ پرداخت‌نشده پذیرفته می‌شود." }, { status: 409 });
+  if (!["card_to_card", "bank_transfer"].includes(order.payment_method) || order.payment_status !== "pending") {
+    return NextResponse.json({ ok: false, message: "رسید فقط برای سفارش کارت‌به‌کارت یا حوالهٔ پرداخت‌نشده پذیرفته می‌شود." }, { status: 409 });
   }
   if (order.receipt_status === "pending") {
     return NextResponse.json({ ok: false, message: "رسید قبلی هنوز در انتظار بررسی مدیر است؛ تا اعلام نتیجه، رسید دیگری بارگذاری نکنید." }, { status: 409 });

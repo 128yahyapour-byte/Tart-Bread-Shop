@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatJalali } from "@/lib/jalali";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { formatToman, faNumber } from "@/lib/money";
 import type { CashDrawerClose, CashDrawerData, CashDrawerOrder, CashDrawerSummary } from "@/lib/cash-drawer";
 
@@ -225,18 +226,17 @@ export default function CashDrawerManager({
         </div>
         <label className="block">
           <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">تاریخ تهران</span>
-          <input
-            type="date"
-            dir="ltr"
+          <JalaliDatePicker
             value={date}
-            onChange={(event) => {
-              setDate(event.target.value);
+            onChange={(value) => {
+              setDate(value);
               setCountedCash("");
               setCloseNote("");
               setReopenNote("");
               setNotice(null);
             }}
             className="rounded-xl border border-tart-charcoal/10 bg-white px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
+            ariaLabel="انتخاب تاریخ صندوق روز"
           />
           <span className="mt-1 block text-[10px] text-tart-muted">{date ? formatDateLabel(date) : "—"}</span>
         </label>

@@ -2,15 +2,23 @@ import Link from "next/link";
 import { CartProvider } from "@/components/cart/CartProvider";
 import CartBadge from "@/components/cart/CartBadge";
 import { shopNav, contentSubmenu } from "@/lib/shop-content";
+import { getCustomerSession } from "@/lib/auth/session";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getB2BBuyer } from "@/lib/b2b";
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  const session = await getCustomerSession();
+  const supabase = getSupabaseAdmin();
+  const buyer = session && supabase ? await getB2BBuyer(supabase, session.customer.id) : null;
+  const hasApprovedB2B = buyer?.status === "approved";
+
   return (
     <CartProvider>
       <div className="flex min-h-screen flex-col pb-16 md:pb-0">
         <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
           رفتن به محتوای اصلی
         </a>
-        <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
+        <header data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
           <Link
             href="/about"
             aria-label="آشنایی با مجتمع نان تارت"
@@ -46,6 +54,14 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                   {item.label}
                 </Link>
               ))}
+              {hasApprovedB2B && (
+                <Link
+                  href="/account/b2b"
+                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                >
+                  سبد عمده‌فروشی
+                </Link>
+              )}
               <div className="group relative">
                 <Link
                   href="/info"
@@ -82,16 +98,6 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               >
                 حساب من
               </Link>
-              <Link
-                href="/products"
-                aria-label="جست‌وجوی نان‌ها"
-                className="grid h-10 w-10 place-items-center rounded-full border border-tart-charcoal/10 bg-white text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="h-5 w-5">
-                  <circle cx="11" cy="11" r="6.4" />
-                  <path d="m15.8 15.8 4.4 4.4" />
-                </svg>
-              </Link>
               <Link href="/cart" className="flex flex-none items-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
                 <span className="hidden sm:inline">سبد خرید</span>
                 <span className="sm:hidden">سبد</span>
@@ -109,6 +115,14 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                 {item.label}
               </Link>
             ))}
+            {hasApprovedB2B && (
+              <Link
+                href="/account/b2b"
+                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+              >
+                سبد عمده‌فروشی
+              </Link>
+            )}
             <Link
               href="/info"
               className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
@@ -118,7 +132,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
           </nav>
         </header>
         <main id="main" className="flex-1">{children}</main>
-        <footer className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
+        <footer data-print-hide className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
           <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <strong className="text-white">مجتمع نان تارت</strong>
@@ -141,6 +155,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               <h2 className="mb-3 text-sm font-extrabold text-white">دسترسی سریع و اطلاعات</h2>
               <ul className="space-y-2 text-sm text-[#cabfb0]">
                 <li><Link href="/products" className="hover:text-white">نان‌های تارت</Link></li>
+                <li><Link href="/b2b" className="hover:text-white">فروش عمده و نانوایی‌های کاشمر</Link></li>
                 <li><Link href="/faq" className="hover:text-white">پرسش‌های متداول</Link></li>
                 <li><Link href="/testimonials" className="hover:text-white">بازخورد مشتریان</Link></li>
                 <li><Link href="/blog" className="hover:text-white">مجلهٔ نان تارت</Link></li>

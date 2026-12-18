@@ -5,6 +5,7 @@ import AccountNotificationsBell from "@/components/account/AccountNotificationsB
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getUnreadNotificationCount } from "@/lib/notifications-center";
+import { getB2BBuyer } from "@/lib/b2b";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,10 @@ const accountNav = [
   { href: "/account/profile", label: "پروفایل" },
   { href: "/account/addresses", label: "نشانی‌ها" },
   { href: "/account/orders", label: "سفارش‌ها" },
+  { href: "/account/b2b", label: "سبد عمده‌فروشی" },
+  { href: "/account/wholesale", label: "صورت‌حساب عمده" },
   { href: "/account/subscriptions", label: "اشتراک هفتگی نان" },
+  { href: "/account/b2b/weekly", label: "سفارش هفتگی عمده" },
   { href: "/account/favorites", label: "نان‌های محبوب من" },
   { href: "/account/notifications", label: "اعلان‌ها" }
 ];
@@ -22,13 +26,18 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const session = await getCustomerSession();
   if (!session) redirect("/login?next=/account");
   const supabase = getSupabaseAdmin();
-  const unreadCount = supabase
-    ? await getUnreadNotificationCount(supabase, session.customer.id)
-    : 0;
+  const [{ data: wholesaleTerms }, unreadCount, buyer] = supabase
+    ? await Promise.all([
+        supabase.from("wholesale_customer_terms").select("customer_id").eq("customer_id", session.customer.id).maybeSingle(),
+        getUnreadNotificationCount(supabase, session.customer.id),
+        getB2BBuyer(supabase, session.customer.id)
+      ])
+    : [{ data: null }, 0, null];
+  const hasApprovedB2B = buyer?.status === "approved";
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div data-print-hide className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold text-tart-red-dark">حساب کاربری</p>
           <h1 className="text-2xl font-extrabold">{session.customer.full_name}</h1>
@@ -42,9 +51,9 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <LogoutButton sessionType="customer" />
         </div>
       </div>
-      <nav aria-label="بخش‌های حساب" className="mb-7 flex flex-wrap gap-2">
+      <nav data-print-hide aria-label="بخش‌های حساب" className="mb-7 flex flex-wrap gap-2">
         {accountNav.map((item) =>
-          item.href === "/account/notifications" ? (
+          (item.href === "/account/b2b" || item.href === "/account/b2b/weekly") && !hasApprovedB2B ? null : item.href === "/account/wholesale" && !wholesaleTerms ? null : item.href === "/account/notifications" ? (
             <AccountNotificationsBell key={item.href} initialUnreadCount={unreadCount} variant="nav" />
           ) : (
             <Link

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatJalali } from "@/lib/jalali";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber, formatToman } from "@/lib/money";
 import {
   DISCOUNT_APPLIES_TO,
@@ -929,12 +930,12 @@ export default function DiscountManager({
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="mb-1 block text-[10px] text-tart-muted">تاریخ</span>
-                <input
-                  type="date"
-                  dir="ltr"
+                <JalaliDatePicker
                   value={form.startsDate}
-                  onChange={(event) => updateForm({ startsDate: event.target.value })}
+                  onChange={(date) => updateForm({ startsDate: date })}
+                  clearable
                   className={`${inputClass} text-left font-nums`}
+                  ariaLabel="تاریخ شروع تخفیف"
                 />
               </label>
               <label className="block">
@@ -959,12 +960,12 @@ export default function DiscountManager({
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="mb-1 block text-[10px] text-tart-muted">تاریخ</span>
-                <input
-                  type="date"
-                  dir="ltr"
+                <JalaliDatePicker
                   value={form.expiresDate}
-                  onChange={(event) => updateForm({ expiresDate: event.target.value })}
+                  onChange={(date) => updateForm({ expiresDate: date })}
+                  clearable
                   className={`${inputClass} text-left font-nums`}
+                  ariaLabel="تاریخ پایان تخفیف"
                 />
               </label>
               <label className="block">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { DeliverySlot } from "@/lib/delivery-slots";
 import { faNumber, formatToman } from "@/lib/money";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 export type PhoneOrderProduct = {
   id: string;
@@ -445,14 +446,12 @@ export default function PhoneOrderForm({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className={labelClass}>روز تحویل</span>
-                <input
-                  type="date"
-                  dir="ltr"
-                  min={today}
+                <JalaliDatePicker
                   value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  onChange={setDate}
+                  min={today}
                   className={`${inputClass} text-left font-nums`}
-                  required
+                  ariaLabel="انتخاب روز تحویل سفارش تلفنی"
                 />
               </label>
               <label className="block">

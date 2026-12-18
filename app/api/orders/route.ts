@@ -32,7 +32,7 @@ const bodySchema = z.object({
     notes: z.string().trim().max(500).optional().or(z.literal("")),
     zoneId: z.string().uuid().optional().or(z.literal(""))
   }),
-  paymentMethod: z.enum(["card_to_card", "cash_on_delivery", "online"]),
+  paymentMethod: z.enum(["card_to_card", "cash_on_delivery", "online", "bank_transfer", "wholesale_credit"]),
   discountCode: z.string().trim().max(50).optional().or(z.literal("")),
   referralCode: z.string().trim().max(30).optional().or(z.literal("")),
   pointsToRedeem: z.number().int().min(0).max(2147483647).default(0),
@@ -81,6 +81,16 @@ export async function POST(request: Request) {
   if (input.pointsToRedeem > 0 && !session) {
     return NextResponse.json({ ok: false, message: "برای مصرف امتیاز باید وارد حساب خود شوید." }, { status: 401 });
   }
+  const { data: wholesaleTerms } = session
+    ? await supabase.from("wholesale_customer_terms").select("is_active, payment_methods").eq("customer_id", session.customer.id).maybeSingle()
+    : { data: null };
+  const isWholesale = Boolean(wholesaleTerms?.is_active);
+  if ((input.paymentMethod === "bank_transfer" || input.paymentMethod === "wholesale_credit") && !isWholesale) {
+    return NextResponse.json({ ok: false, message: "این روش پرداخت فقط برای خریدار عمدهٔ تأییدشده فعال است." }, { status: 403 });
+  }
+  if (isWholesale && !(wholesaleTerms?.payment_methods ?? []).includes(input.paymentMethod)) {
+    return NextResponse.json({ ok: false, message: "این روش پرداخت در شرایط حساب عمدهٔ شما فعال نیست." }, { status: 403 });
+  }
   const meta = requestMeta(request);
   const trackingToken = randomBytes(32).toString("hex");
   const trackingTokenHash = createHash("sha256").update(trackingToken).digest("hex");
@@ -88,7 +98,8 @@ export async function POST(request: Request) {
   const ip = meta.ip && isIP(meta.ip) ? meta.ip : null;
 
   const { jy } = toJalali(new Date());
-  const { data, error } = await supabase.rpc("create_store_order_with_rewards", {
+  const rpcName = isWholesale ? "create_store_order_with_wholesale" : "create_store_order_with_rewards";
+  const { data, error } = await supabase.rpc(rpcName, {
     p_order: {
       idempotency_key: input.idempotencyKey,
       tracking_token_hash: trackingTokenHash,

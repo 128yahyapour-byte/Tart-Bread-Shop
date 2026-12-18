@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { faNumber } from "@/lib/money";
 import type { Bakery } from "@/lib/bakeries";
+import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
 export interface BakeryListItem {
   bakery: Bakery;
@@ -630,13 +631,12 @@ export default function BakeriesManager({
                       <input value={draft.healthId} onChange={(event) => updateField("healthId", event.target.value)} maxLength={40} className={inputClass} />
                     </label>
                     <label className="block">
-                      <span className={labelClass}>تاریخ انقضای مجوز بهداشتی</span>
-                      <input
-                        type="date"
-                        dir="ltr"
+                      <span className={labelClass}>تاریخ انقضای مجوز بهداشتی (شمسی)</span>
+                      <JalaliDatePicker
                         value={draft.healthExpiry}
-                        onChange={(event) => updateField("healthExpiry", event.target.value)}
-                        className={`${inputClass} text-left`}
+                        onChange={(date) => updateField("healthExpiry", date)}
+                        className={`${inputClass} text-left font-nums`}
+                        ariaLabel="تاریخ انقضای مجوز بهداشتی"
                       />
                     </label>
                     <label className="block sm:col-span-2">

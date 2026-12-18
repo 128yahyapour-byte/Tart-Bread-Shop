@@ -63,11 +63,28 @@ async function runOnce() {
   console.log(`[subscriptions] ${data.message}`);
 }
 
+async function runB2BWeeklyOnce() {
+  const port = process.env.PORT || "3000";
+  const response = await fetch(`http://127.0.0.1:${port}/internal/b2b-weekly/drafts`, {
+    method: "POST",
+    headers: { "x-tart-cron": cronToken() },
+    signal: AbortSignal.timeout(60000),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.ok) throw new Error(data?.message || `پاسخ سرور ${response.status}`);
+  console.log(`[b2b-weekly] ${data.message}`);
+}
+
 async function runSafely() {
   try {
     await runOnce();
   } catch (err) {
     console.error(`[subscriptions] ساخت پیش‌نویس‌های امروز ناموفق بود: ${err.message}`);
+  }
+  try {
+    await runB2BWeeklyOnce();
+  } catch (err) {
+    console.error(`[b2b-weekly] پیش‌نویس‌های سفارش هفتگی عمده ناموفق بود: ${err.message}`);
   }
 }
 

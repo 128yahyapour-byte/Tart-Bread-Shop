@@ -25,7 +25,7 @@ export interface OtpResult {
   message: string;
 }
 
-export type OtpPurpose = "login" | "reset_password" | "admin_reset_password";
+export type OtpPurpose = "login" | "reset_password" | "admin_reset_password" | "bakery_login";
 
 /** ساخت و ذخیرهٔ کد OTP با محدودیت نرخ ۳ کد در دقیقه */
 export async function createOtp(phone: string, purpose: OtpPurpose): Promise<OtpResult> {
