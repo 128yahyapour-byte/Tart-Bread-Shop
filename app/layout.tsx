@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import ServiceWorkerRegister from "./ServiceWorkerRegister";
+import { businessJsonLd, safeJsonLd } from "@/lib/seo";
 import "./globals.css";
 
 /* فونت‌های سلف‌هاست — بدون CDN گوگل (قابل دسترس در ایران) */
@@ -23,18 +24,42 @@ const spaceGrotesk = localFont({
   preload: true
 });
 
+const ogImage = {
+  url: "/content/og-tart-bread.png",
+  width: 1200,
+  height: 630,
+  alt: "نان تارت کاشمر — TART BREAD"
+};
+
 export const metadata: Metadata = {
   title: { default: "نان تارت کاشمر — TART BREAD", template: "%s | نان تارت کاشمر — TART BREAD" },
   description:
-    "نان تازهٔ سالم با شناسهٔ بهداشتی در کاشمر؛ مجوز دانشگاه علوم پزشکی، آزمایشگاه کنترل کیفیت و پخت با عشق از سال ۱۳۸۹.",
+    "نان تازهٔ سالم با شناسهٔ بهداشتی در کاشمر؛ مجوز دانشگاه علوم پزشکی، آزمایشگاه کنترل کیفیت و پخت با عشق از سال ۱۳۸۹. سفارش آنلاین نان و برنامهٔ پخت روزانه.",
   metadataBase: new URL("https://nantart.ir"),
+  applicationName: "مجتمع نان تارت",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/content/tart-logo.jpg", type: "image/jpeg", sizes: "640x640" }
+    ],
+    apple: [{ url: "/content/tart-logo.jpg", sizes: "640x640", type: "image/jpeg" }]
+  },
   openGraph: {
     type: "website",
     locale: "fa_IR",
     siteName: "مجتمع نان تارت",
-    url: "https://nantart.ir"
+    url: "https://nantart.ir",
+    title: "نان تارت کاشمر — TART BREAD",
+    description: "ما نام کاشمر را با نان کاشمر پرآوازه می‌کنیم.",
+    images: [ogImage]
   },
-  robots: { index: true, follow: true }
+  twitter: {
+    card: "summary_large_image",
+    title: "نان تارت کاشمر — TART BREAD",
+    description: "مجتمع نان تارت کاشمر؛ نان تازهٔ تنوری و نان با آرد کامل برای سفرهٔ خانواده‌ها.",
+    images: ["/content/og-tart-bread.png"]
+  },
+  robots: { index: true, follow: true, "max-image-preview": "large" }
 };
 
 export const viewport: Viewport = {
@@ -47,7 +72,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${spaceGrotesk.variable}`}>
-      <body className="font-sans"><ServiceWorkerRegister />{children}</body>
+      <body className="font-sans">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(businessJsonLd()) }} />
+        <ServiceWorkerRegister />
+        {children}
+      </body>
     </html>
   );
 }

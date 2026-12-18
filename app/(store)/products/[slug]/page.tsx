@@ -147,6 +147,37 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
 
           {product.description && <p className="text-sm leading-8 text-[#3a3a3a]">{product.description}</p>}
 
+          <ul className="divide-y divide-tart-charcoal/8 overflow-hidden rounded-2xl border border-tart-charcoal/6 bg-white text-sm">
+            <li className="flex items-start justify-between gap-4 px-4 py-3">
+              <span className="text-tart-muted">وزن</span>
+              <strong className="font-nums text-left">{product.weight_grams ? `${product.weight_grams.toLocaleString("fa-IR")} گرم` : "پس از تأیید مجتمع"}</strong>
+            </li>
+            <li className="flex items-start justify-between gap-4 px-4 py-3">
+              <span className="text-tart-muted">ترکیبات</span>
+              <strong className="text-left">{product.ingredients || "پس از تأیید مجتمع"}</strong>
+            </li>
+            <li className="flex items-start justify-between gap-4 px-4 py-3">
+              <span className="text-tart-muted">زمان پخت</span>
+              <strong className="font-nums text-left">{product.bake_time_minutes ? `${Number(product.bake_time_minutes).toLocaleString("fa-IR")} دقیقه` : "پس از تأیید مجتمع"}</strong>
+            </li>
+            <li className="flex items-start justify-between gap-4 px-4 py-3">
+              <span className="text-tart-muted">شناسهٔ بهداشتی</span>
+              <strong className="text-left">{product.health_id || "پس از تأیید مجتمع"}</strong>
+            </li>
+            {product.shelf_life_days ? (
+              <li className="flex items-start justify-between gap-4 px-4 py-3">
+                <span className="text-tart-muted">مدت نگهداری</span>
+                <strong className="font-nums text-left">{Number(product.shelf_life_days).toLocaleString("fa-IR")} روز</strong>
+              </li>
+            ) : null}
+            {product.allergens ? (
+              <li className="flex items-start justify-between gap-4 px-4 py-3">
+                <span className="text-tart-muted">حساسیت‌زاها</span>
+                <strong className="text-left">{product.allergens}</strong>
+              </li>
+            ) : null}
+          </ul>
+
           <ProductOrderBox
             productId={product.id}
             slug={product.slug}

@@ -3,7 +3,7 @@ import { fallbackArticles, staticPageDefaults } from "@/lib/content";
 import { SITE_ORIGIN } from "@/lib/seo";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
-const publicPagePaths = ["/", "/products", "/blog", "/faq", "/testimonials"];
+const publicPagePaths = ["/", "/products", "/schedule", "/blog", "/faq", "/testimonials"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

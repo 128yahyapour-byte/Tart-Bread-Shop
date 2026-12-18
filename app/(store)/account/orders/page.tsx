@@ -34,7 +34,7 @@ export default async function OrdersPage() {
       <h2 className="text-lg font-extrabold">تاریخچهٔ سفارش‌ها</h2>
       {(orders ?? []).length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-tart-charcoal/15 p-6 text-center text-sm text-tart-muted">
-          هنوز سفارشی ثبت نشده است. سفارش آنلاین در فاز بعدی فعال می‌شود؛ تا آن زمان با ۰۵۱-۵۵۲۵۳۵۱۰ سفارش بدهید.
+          هنوز سفارشی ثبت نشده است. از فروشگاه نان‌های تارت را انتخاب کنید و سفارش‌تان را ثبت کنید؛ یا با ۰۵۱-۵۵۲۵۳۵۱۰ تماس بگیرید.
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-tart-charcoal/6">

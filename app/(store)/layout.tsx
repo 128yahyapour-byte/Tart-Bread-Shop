@@ -8,6 +8,7 @@ const navItems = [
   { href: "/about", label: "مجتمع" },
   { href: "/about-founder", label: "بنیان‌گذار" },
   { href: "/honors", label: "افتخارات" },
+  { href: "/schedule", label: "برنامهٔ پخت" },
   { href: "/blog", label: "مجله" },
   { href: "/faq", label: "پرسش‌ها" },
   { href: "/contact", label: "تماس" }
@@ -16,93 +17,144 @@ const navItems = [
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
-      <div className="flex min-h-screen flex-col">
-      <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
-        رفتن به محتوای اصلی
-      </a>
-      <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream/80 backdrop-blur-lg">
-        <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
-          <Link href="/" className="flex items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-tart-red font-latin text-[13px] font-bold leading-tight text-white">
-              TART
-            </span>
-            <span className="leading-tight">
-              <strong className="block text-[15px] font-extrabold">مجتمع نان تارت</strong>
-              <small className="font-latin text-[10px] tracking-[0.2em] text-tart-muted">TART BREAD</small>
-            </span>
-          </Link>
-          <nav aria-label="ناوبری اصلی" className="hidden items-center gap-1 md:flex">
+      <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+        <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
+          رفتن به محتوای اصلی
+        </a>
+        <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream/80 backdrop-blur-lg">
+          <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
+            <Link href="/" className="flex items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-tart-red font-latin text-[13px] font-bold leading-tight text-white">
+                TART
+              </span>
+              <span className="leading-tight">
+                <strong className="block text-[15px] font-extrabold">مجتمع نان تارت</strong>
+                <small className="font-latin text-[10px] tracking-[0.2em] text-tart-muted">TART BREAD</small>
+              </span>
+            </Link>
+            <nav aria-label="ناوبری اصلی" className="hidden items-center gap-0.5 lg:flex">
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2">
+              <a
+                href="tel:+985155253510"
+                className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red xl:inline-flex"
+              >
+                ۰۵۱-۵۵۲۵۳۵۱۰
+              </a>
+              <Link
+                href="/account"
+                className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red sm:inline-flex"
+              >
+                حساب من
+              </Link>
+              <Link
+                href="/products"
+                aria-label="جست‌وجوی نان‌ها"
+                className="grid h-10 w-10 place-items-center rounded-full border border-tart-charcoal/10 bg-white text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="h-5 w-5">
+                  <circle cx="11" cy="11" r="6.4" />
+                  <path d="m15.8 15.8 4.4 4.4" />
+                </svg>
+              </Link>
+              <Link href="/cart" className="flex items-center gap-2 rounded-full bg-tart-red px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
+                سبد خرید
+                <CartBadge />
+              </Link>
+            </div>
+          </div>
+          <nav aria-label="ناوبری موبایل" className="flex gap-1 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-full px-4 py-2 text-sm font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
-            <a
-              href="tel:+985155253510"
-              className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red md:inline-flex"
-            >
-              ۰۵۱-۵۵۲۵۳۵۱۰
-            </a>
-            <Link href="/account" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
-              حساب من
-            </Link>
-            <Link href="/cart" className="flex items-center gap-2 rounded-full bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
-              سبد خرید
-              <CartBadge />
-            </Link>
+        </header>
+        <main id="main" className="flex-1">{children}</main>
+        <footer className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
+          <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <strong className="text-white">مجتمع نان تارت</strong>
+              <p className="mt-3 max-w-xs text-sm leading-8 text-[#cabfb0]">
+                ما نام کاشمر را با نان کاشمر پرآوازه می‌کنیم. پخت با عشق از سال ۱۳۸۹؛ نخستین واحد تولیدی
+                کاشمر با مجوز بهداشتی دانشگاه علوم پزشکی و آزمایشگاه کنترل کیفیت.
+              </p>
+              <p className="mt-4 text-sm font-bold text-[#f2b0b0]">پخت با عشق · کاشمر · از ۱۳۸۹</p>
+            </div>
+            <div>
+              <h2 className="mb-3 text-sm font-extrabold text-white">مجتمع</h2>
+              <ul className="space-y-2 text-sm text-[#cabfb0]">
+                <li><Link href="/about" className="hover:text-white">مجتمع نان تارت</Link></li>
+                <li><Link href="/about-founder" className="hover:text-white">محمد یحیی‌پور</Link></li>
+                <li><Link href="/honors" className="hover:text-white">افتخارات و فعالیت صنفی</Link></li>
+                <li><Link href="/schedule" className="hover:text-white">برنامهٔ پخت روزانه</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="mb-3 text-sm font-extrabold text-white">دسترسی سریع و اطلاعات</h2>
+              <ul className="space-y-2 text-sm text-[#cabfb0]">
+                <li><Link href="/products" className="hover:text-white">نان‌های تارت</Link></li>
+                <li><Link href="/faq" className="hover:text-white">پرسش‌های متداول</Link></li>
+                <li><Link href="/testimonials" className="hover:text-white">بازخورد مشتریان</Link></li>
+                <li><Link href="/blog" className="hover:text-white">مجلهٔ نان تارت</Link></li>
+                <li><Link href="/shipping" className="hover:text-white">ارسال و بازگشت</Link></li>
+                <li><Link href="/privacy" className="hover:text-white">حریم خصوصی</Link></li>
+                <li><Link href="/terms" className="hover:text-white">قوانین استفاده و خرید</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="mb-3 text-sm font-extrabold text-white">تماس</h2>
+              <ul className="space-y-2 text-sm text-[#cabfb0]">
+                <li><a href="tel:+985155253510" className="font-bold text-[#f2b0b0]">۰۵۱-۵۵۲۵۳۵۱۰</a></li>
+                <li>کاشمر، بلوار سید مرتضی، انتهای میلان، سازمان تعاون روستایی</li>
+                <li>هر روز، از ۶:۰۰ تا ۲۲:۰۰</li>
+                <li className="flex gap-3 pt-1">
+                  <a href="https://instagram.com/nantart" target="_blank" rel="noreferrer" className="hover:text-white">اینستاگرام</a>
+                  <a href="https://t.me/nantart" target="_blank" rel="noreferrer" className="hover:text-white">تلگرام</a>
+                  <Link href="/contact" className="hover:text-white">صفحهٔ تماس</Link>
+                </li>
+                <li className="font-latin text-xs tracking-[0.18em] text-[#a99e90]">TART BREAD · KASHMAR</li>
+              </ul>
+            </div>
           </div>
-        </div>
-      </header>
-      <main id="main" className="flex-1">{children}</main>
-      <footer className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-4">
-          <div>
-            <strong className="text-white">مجتمع نان تارت</strong>
-            <p className="mt-3 max-w-xs text-sm leading-8 text-[#cabfb0]">
-              ما نام کاشمر را با نان کاشمر پرآوازه می‌کنیم. پخت با عشق از سال ۱۳۸۹؛ نخستین واحد تولیدی
-              کاشمر با مجوز بهداشتی دانشگاه علوم پزشکی و آزمایشگاه کنترل کیفیت.
-            </p>
+          <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
+            <span>© ۱۴۰۴ مجتمع نان تارت · کاشمر</span>
+            <span>طراحی با ❤ در کاشمر</span>
+            <a href="#main" className="hover:text-white">بازگشت به بالا ↑</a>
           </div>
-          <div>
-            <h2 className="mb-3 text-sm font-extrabold text-white">تماس</h2>
-            <ul className="space-y-2 text-sm text-[#cabfb0]">
-              <li>
-                <a href="tel:+985155253510" className="font-bold text-[#f2b0b0]">۰۵۱-۵۵۲۵۳۵۱۰</a>
-              </li>
-              <li>کاشمر، بلوار سید مرتضی، انتهای میلان، سازمان تعاون روستایی</li>
-              <li>هر روز، از ۶:۰۰ تا ۲۲:۰۰</li>
-            </ul>
-          </div>
-          <div>
-            <h2 className="mb-3 text-sm font-extrabold text-white">مجوزها و افتخارات</h2>
-            <ul className="space-y-2 text-sm text-[#cabfb0]">
-              <li>مقام نخست دو دورهٔ پیاپی جشنوارهٔ ملی نان کرمان</li>
-              <li>آزمایشگاه کنترل کیفیت و بهداشت</li>
-              <li>۱۵ اشتغال مستقیم در کاشمر</li>
-              <li className="font-latin text-xs tracking-[0.18em] text-[#a99e90]">TART BREAD · KASHMAR</li>
-            </ul>
-          </div>
-          <div>
-            <h2 className="mb-3 text-sm font-extrabold text-white">راهنما و تجربه‌ها</h2>
-            <ul className="space-y-2 text-sm text-[#cabfb0]">
-              <li><Link href="/faq" className="hover:text-white">پرسش‌های متداول</Link></li>
-              <li><Link href="/testimonials" className="hover:text-white">بازخورد مشتریان</Link></li>
-              <li><Link href="/blog" className="hover:text-white">مجلهٔ نان تارت</Link></li>
-              <li><Link href="/contact" className="hover:text-white">تماس با مجتمع</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
-          <span>© ۱۴۰۴ مجتمع نان تارت · کاشمر</span>
-          <span>طراحی با ❤ در کاشمر</span>
-        </div>
-      </footer>
+        </footer>
+        <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 backdrop-blur md:hidden">
+          <Link href="/" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="m4 11 8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Z" /><path d="M10 21v-6h4v6" /></svg>
+            خانه
+          </Link>
+          <Link href="/products" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
+            نان‌ها
+          </Link>
+          <Link href="/cart" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-red-dark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="19.5" r="1.2" /><circle cx="18" cy="19.5" r="1.2" /></svg>
+            سبد <CartBadge />
+          </Link>
+          <a href="tel:+985155253510" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" /></svg>
+            تماس
+          </a>
+        </nav>
       </div>
     </CartProvider>
   );

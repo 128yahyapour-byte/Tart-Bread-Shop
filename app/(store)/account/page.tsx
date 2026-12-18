@@ -114,7 +114,7 @@ export default async function AccountPage() {
         </div>
         {recentOrders.length === 0 ? (
           <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-6 text-center text-sm text-tart-muted">
-            هنوز سفارشی ثبت نکرده‌اید؛ سفارش آنلاین به‌زودی فعال می‌شود و در همین‌جا تاریخچه می‌گیرد.
+            هنوز سفارشی ثبت نکرده‌اید؛ نان‌های تارت را ببینید و اولین سفارش‌تان را ثبت کنید تا تاریخچه در همین‌جا بماند.
           </p>
         ) : (
           <ul className="divide-y divide-tart-charcoal/6">

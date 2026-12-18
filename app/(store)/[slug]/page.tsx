@@ -1,43 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
-import { staticPageDefaults } from "@/lib/content";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getStaticPageRecord } from "@/lib/static-pages";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 type PageProps = { params: { slug: string } };
-type StaticPage = { slug: string; title: string; content: string | null; meta_title: string | null; meta_description: string | null; is_published: boolean; image?: string; imageAlt?: string; description?: string };
 
 export const dynamic = "force-dynamic";
 
-async function getStaticPage(slug: string): Promise<StaticPage | null> {
-  const supabase = getSupabaseAdmin();
-  if (supabase) {
-    const { data } = await supabase
-      .from("static_pages")
-      .select("slug, title, content, meta_title, meta_description, is_published")
-      .eq("slug", slug)
-      .maybeSingle();
-    if (data) return data.is_published ? data as StaticPage : null;
-  }
-
-  const fallback = staticPageDefaults[slug];
-  if (!fallback) return null;
-  return {
-    slug,
-    title: fallback.title,
-    content: fallback.content,
-    meta_title: null,
-    meta_description: null,
-    is_published: true,
-    image: fallback.image,
-    imageAlt: fallback.imageAlt,
-    description: fallback.description
-  };
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const page = await getStaticPage(params.slug);
+  const page = await getStaticPageRecord(params.slug);
   if (!page) return { title: "صفحه پیدا نشد" };
   return {
     title: page.meta_title || page.title,
@@ -47,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function StaticContentPage({ params }: PageProps) {
-  const page = await getStaticPage(params.slug);
+  const page = await getStaticPageRecord(params.slug);
   if (!page) notFound();
   const whatsappUrl = params.slug === "contact"
     ? await getWhatsAppUrl("سلام، برای سفارش یا اطلاعات محصولات نان تارت پیام می‌دهم.")
@@ -55,6 +28,10 @@ export default async function StaticContentPage({ params }: PageProps) {
 
   return (
     <article className="mx-auto max-w-5xl px-5 py-10 md:py-14">
+      <nav aria-label="مسیر" className="mb-6 text-xs text-tart-muted">
+        <Link href="/" className="hover:text-tart-red-dark">خانه</Link><span className="mx-2">/</span>
+        <span>{page.title}</span>
+      </nav>
       <header className="max-w-3xl border-r-4 border-tart-red pr-5">
         <p className="text-sm font-bold text-tart-red-dark">مجتمع نان تارت · کاشمر</p>
         <h1 className="mt-2 text-3xl font-extrabold leading-tight md:text-5xl">{page.title}</h1>
@@ -78,6 +55,13 @@ export default async function StaticContentPage({ params }: PageProps) {
           <p className="mt-1 text-sm leading-7 text-tart-muted">برای هماهنگی سفارش یا پرسش دربارهٔ نان‌ها، به مجتمع پیام بدهید.</p>
           <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-full bg-tart-green px-6 py-3 text-sm font-bold text-white">گفت‌وگو در واتساپ</a>
         </div>
+      )}
+      {(params.slug === "shipping" || params.slug === "privacy" || params.slug === "terms") && (
+        <nav aria-label="صفحه‌های اطلاعاتی" className="mt-10 flex flex-wrap gap-2 border-t border-tart-charcoal/10 pt-6 text-xs font-bold">
+          <Link href="/shipping" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 hover:border-tart-red/40">شرایط ارسال و بازگشت</Link>
+          <Link href="/privacy" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 hover:border-tart-red/40">حریم خصوصی</Link>
+          <Link href="/terms" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 hover:border-tart-red/40">قوانین استفاده و خرید</Link>
+        </nav>
       )}
     </article>
   );

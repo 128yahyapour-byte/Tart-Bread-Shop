@@ -40,6 +40,36 @@ const nextConfig = {
     // همهٔ تصاویر از خود اپ سرو می‌شوند؛ دامنهٔ بیرونی لازم نیست.
     remotePatterns: []
   },
+  async redirects() {
+    // نشانی‌های سایت استاتیک قدیم به صفحه‌های همین سایت فروشگاه می‌روند
+    // تا یک وب‌سایت واحد بماند و پیوندهای قدیمی از کار نیفتند.
+    return [
+      { source: "/index.html", destination: "/", permanent: true },
+      { source: "/shop.html", destination: "/products", permanent: true },
+      { source: "/shop", destination: "/products", permanent: true },
+      { source: "/product.html", destination: "/product", permanent: true },
+      { source: "/journal.html", destination: "/blog", permanent: true },
+      { source: "/journal", destination: "/blog", permanent: true },
+      { source: "/article-whole-wheat.html", destination: "/blog/whole-grain-bread", permanent: true },
+      { source: "/article-storing-bread.html", destination: "/blog/store-bread-at-home", permanent: true },
+      { source: "/article-bread-culture.html", destination: "/blog/bread-in-iranian-culture", permanent: true },
+      { source: "/about-founder.html", destination: "/about-founder", permanent: true },
+      { source: "/bakery.html", destination: "/about", permanent: true },
+      { source: "/bakery", destination: "/about", permanent: true },
+      { source: "/honors.html", destination: "/honors", permanent: true },
+      { source: "/schedule.html", destination: "/schedule", permanent: true },
+      { source: "/contact.html", destination: "/contact", permanent: true },
+      { source: "/cart.html", destination: "/cart", permanent: true },
+      { source: "/checkout.html", destination: "/checkout", permanent: true },
+      { source: "/shipping.html", destination: "/shipping", permanent: true },
+      { source: "/privacy.html", destination: "/privacy", permanent: true },
+      { source: "/terms.html", destination: "/terms", permanent: true },
+      { source: "/admin.html", destination: "/admin", permanent: true },
+      { source: "/assets/images/:path*", destination: "/content/:path*", permanent: true },
+      { source: "/manifest.json", destination: "/manifest.webmanifest", permanent: true },
+      { source: "/404.html", destination: "/", permanent: false }
+    ];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
