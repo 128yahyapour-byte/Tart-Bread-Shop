@@ -8,7 +8,7 @@ import { formatToman } from "@/lib/money";
 export default function CartView() {
   const { items, update, remove, clear, ready } = useCart();
   const [code, setCode] = useState("");
-  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number } | null>(null);
+  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number; typeLabel?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -28,7 +28,12 @@ export default function CartView() {
         })
       });
       const result = await response.json();
-      setDiscount({ ok: Boolean(result.ok), message: result.message ?? "اعتبارسنجی کد انجام نشد.", discount: result.discount ?? 0 });
+      setDiscount({
+        ok: Boolean(result.ok),
+        message: result.message ?? "اعتبارسنجی کد انجام نشد.",
+        discount: result.discount ?? 0,
+        typeLabel: result.typeLabel ?? ""
+      });
     } catch {
       setDiscount({ ok: false, message: "ارتباط برقرار نشد؛ دوباره تلاش کنید.", discount: 0 });
     } finally {
@@ -125,7 +130,7 @@ export default function CartView() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><strong className="font-nums">{formatToman(subtotal, false)}</strong></div>
             {discountAmount > 0 && (
-              <div className="flex justify-between text-tart-green"><span>تخفیف</span><strong className="font-nums">− {formatToman(discountAmount, false)}</strong></div>
+              <div className="flex justify-between text-tart-green"><span>تخفیف{discount?.ok && discount.typeLabel ? ` (${discount.typeLabel})` : ""}</span><strong className="font-nums">− {formatToman(discountAmount, false)}</strong></div>
             )}
             <div className="flex justify-between"><span className="text-tart-muted">هزینهٔ ارسال</span><span className="text-xs">در تسویه محاسبه می‌شود</span></div>
             <div className="flex justify-between border-t border-tart-charcoal/8 pt-2 text-base font-extrabold">

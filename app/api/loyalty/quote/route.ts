@@ -12,7 +12,9 @@ const bodySchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
   discountCode: z.string().trim().max(50).optional().or(z.literal("")),
   referralCode: z.string().trim().max(30).optional().or(z.literal("")),
-  pointsToRedeem: z.number().int().min(0).max(2147483647)
+  pointsToRedeem: z.number().int().min(0).max(2147483647),
+  deliveryMethod: z.enum(["pickup", "courier"]).optional(),
+  zoneId: z.string().uuid().optional().or(z.literal(""))
 });
 
 export async function POST(request: Request) {
@@ -66,6 +68,10 @@ export async function POST(request: Request) {
         isVip: Boolean(customer.is_vip),
         hasOrderedBefore: (customer.total_orders ?? 0) > 0,
         isNew: (customer.total_orders ?? 0) === 0
+      },
+      delivery: {
+        method: parsed.data.deliveryMethod ?? null,
+        zoneId: parsed.data.zoneId || null
       }
     }, supabase);
     if (discount.ok) promoDiscount = discount.discount;

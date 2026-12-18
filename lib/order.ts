@@ -70,6 +70,9 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:discount_new_customer")) return "این کد فقط برای مشتریان جدید است.";
   if (error.includes("checkout:discount_customer_limit")) return "قبلاً از این کد استفاده کرده‌اید.";
   if (error.includes("checkout:discount_products")) return "این کد فقط برای محصولات خاصی اعتبار دارد.";
+  if (error.includes("checkout:discount_delivery_only")) return "این کد فقط برای سفارش‌های با ارسال پیک است؛ روش تحویل را تغییر دهید یا کد را بردارید.";
+  if (error.includes("checkout:discount_bogo_not_met")) return "تعداد نان‌های این کد برای «بخر و ببر» کافی نیست؛ تعداد را بیشتر کنید.";
+  if (error.includes("checkout:discount_tier_not_met")) return "تعداد یکی از نان‌ها به پلهٔ تخفیف این کد نرسیده است؛ تعداد را بیشتر کنید.";
   if (error.includes("checkout:points_login_required")) return "برای مصرف امتیاز باید وارد حساب خود شوید.";
   if (error.includes("checkout:points_insufficient")) return "موجودی امتیاز برای این سفارش کافی نیست؛ مقدار را به‌روز کنید.";
   if (error.includes("checkout:points_ineligible")) return "تعداد امتیاز از مبلغ قابل‌تخفیف سفارش بیشتر است.";

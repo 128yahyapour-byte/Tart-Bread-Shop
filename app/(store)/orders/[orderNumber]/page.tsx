@@ -26,7 +26,7 @@ export default async function OrderTrackingPage({
   if (supabase) {
     let query = supabase
       .from("orders")
-      .select("id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, referral_discount_amount, referral_code, total, cancellation_reason, created_at, estimated_ready_at")
+      .select("id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, discount_type, referral_discount_amount, referral_code, total, cancellation_reason, created_at, estimated_ready_at")
       .eq("order_number", orderNumber);
     if (session) {
       query = query.eq("customer_id", session.customer.id);

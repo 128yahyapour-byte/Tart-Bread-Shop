@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
 import OrderActions from "@/components/admin/OrderActions";
+import { discountTypeLabel } from "@/lib/discount-types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "جزئیات سفارش | پنل مدیریت نان تارت" };
@@ -94,7 +95,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               {order.shipping_cost > 0 && <div className="flex justify-between"><span className="text-tart-muted">هزینهٔ ارسال</span><span className="font-nums">{formatToman(order.shipping_cost, false)}</span></div>}
               {order.discount_amount > 0 && (
                 <div className="flex justify-between text-tart-green">
-                  <span>تخفیف {order.discount_code ? `(${order.discount_code})` : ""}</span>
+                  <span>تخفیف {order.discount_code ? `(${order.discount_code}${order.discount_type ? ` — ${discountTypeLabel(order.discount_type)}` : ""})` : ""}</span>
                   <span className="font-nums">− {formatToman(order.discount_amount, false)}</span>
                 </div>
               )}

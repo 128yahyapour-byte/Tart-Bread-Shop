@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   code: z.string().trim().min(1).max(50),
-  itemCounts: z.array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) })).min(1).max(50)
+  itemCounts: z.array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
+  deliveryMethod: z.enum(["pickup", "courier"]).optional(),
+  zoneId: z.string().uuid().optional().or(z.literal(""))
 });
 
 /** پیش‌نمایش کد تخفیف؛ قیمت و جمع از پایگاه‌داده خوانده می‌شوند، نه از مرورگر. */
@@ -70,7 +72,11 @@ export async function POST(request: Request) {
     code: parsed.data.code,
     subtotal,
     itemCounts: [...quantities].map(([productId, qty]) => ({ productId, qty })),
-    customer
+    customer,
+    delivery: {
+      method: parsed.data.deliveryMethod ?? null,
+      zoneId: parsed.data.zoneId || null
+    }
   }, supabase);
   return NextResponse.json({ ...result, subtotal }, { status: result.ok ? 200 : 409, headers: { "Cache-Control": "no-store" } });
 }

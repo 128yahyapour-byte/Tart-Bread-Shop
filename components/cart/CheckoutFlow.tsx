@@ -64,7 +64,7 @@ export default function CheckoutFlow({
   });
   const [paymentMethod, setPaymentMethod] = useState<"card_to_card" | "cash_on_delivery" | "online">("card_to_card");
   const [discountCode, setDiscountCode] = useState("");
-  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number } | null>(null);
+  const [discount, setDiscount] = useState<{ ok: boolean; message: string; discount: number; typeLabel?: string } | null>(null);
   const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [referral, setReferral] = useState<{ ok: boolean; message: string; discount: number; code?: string } | null>(
     initialReferralCode
@@ -157,7 +157,9 @@ export default function CheckoutFlow({
         items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
         discountCode: appliedDiscountCode,
         referralCode: appliedReferralCode,
-        pointsToRedeem
+        pointsToRedeem,
+        deliveryMethod: delivery.method,
+        zoneId: delivery.zoneId
       })
     })
       .then(async (response) => {
@@ -179,7 +181,7 @@ export default function CheckoutFlow({
         }
       });
     return () => controller.abort();
-  }, [session, items, appliedDiscountCode, appliedReferralCode, pointsToRedeem]);
+  }, [session, items, appliedDiscountCode, appliedReferralCode, pointsToRedeem, delivery.method, delivery.zoneId]);
 
   const slotAvailabilityKey = `${delivery.date}|${delivery.method}`;
   const hasCurrentSlotAvailability = slotAvailability.key === slotAvailabilityKey;
@@ -235,10 +237,20 @@ export default function CheckoutFlow({
       const response = await fetch("/api/discount/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: discountCode, itemCounts: items.map((item) => ({ productId: item.productId, qty: item.qty })) })
+        body: JSON.stringify({
+          code: discountCode,
+          itemCounts: items.map((item) => ({ productId: item.productId, qty: item.qty })),
+          deliveryMethod: delivery.method,
+          zoneId: delivery.zoneId
+        })
       });
       const result = await response.json();
-      setDiscount({ ok: Boolean(result.ok), message: result.message, discount: result.discount ?? 0 });
+      setDiscount({
+        ok: Boolean(result.ok),
+        message: result.message,
+        discount: result.discount ?? 0,
+        typeLabel: result.typeLabel ?? ""
+      });
     } catch {
       setDiscount({ ok: false, message: "اعتبارسنجی کد انجام نشد؛ دوباره تلاش کنید.", discount: 0 });
     } finally {
@@ -606,7 +618,7 @@ export default function CheckoutFlow({
               </ul>
               <div className="mt-3 space-y-1.5 border-t border-tart-charcoal/8 pt-3 text-sm">
                 <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(subtotal, false)}</span></div>
-                {displayedPromoDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف</span><span className="font-nums">− {formatToman(displayedPromoDiscount, false)}</span></div>}
+                {displayedPromoDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف {discountCode}{discount?.typeLabel ? ` — ${discount.typeLabel}` : ""}</span><span className="font-nums">− {formatToman(displayedPromoDiscount, false)}</span></div>}
                 {referralDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {referral?.code ? `(${referral.code})` : ""}</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>}
                 {pointsDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز ({faNumber(pointsToRedeem)})</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">ارسال</span><span className="text-left text-xs">{delivery.method === "pickup" ? "حضوری — بدون هزینه" : selectedZone ? `${selectedZone.name} — ${formatToman(shippingEstimate, false)}` : "محدودهٔ ارسال انتخاب نشده"}</span></div>
