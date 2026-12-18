@@ -5,6 +5,8 @@ import { formatToman } from "@/lib/money";
 import { fallbackFaqs, fallbackTestimonials, type ContentFaq, type ContentTestimonial } from "@/lib/content";
 import { safeJsonLd } from "@/lib/seo";
 import { breadSrcSet } from "@/lib/images";
+import AddToCartButton from "@/components/cart/AddToCartButton";
+import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 
 interface ProductRow {
   id: string;
@@ -14,6 +16,11 @@ interface ProductRow {
   price: number;
   health_id: string | null;
   is_available_today: boolean;
+  daily_stock?: number | null;
+  daily_stock_used?: number | null;
+  daily_stock_date?: string | null;
+  min_order_qty?: number | null;
+  max_order_qty?: number | null;
   product_images?: { url: string; alt_text: string | null; is_cover: boolean }[];
 }
 
@@ -51,7 +58,7 @@ export default async function HomePage() {
     const [productResult, testimonialsResult, faqsResult] = await Promise.all([
       supabase
         .from("products")
-        .select("id, name, slug, short_description, price, health_id, is_available_today, product_images(url, alt_text, is_cover)")
+        .select("id, name, slug, short_description, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, product_images(url, alt_text, is_cover)")
         .eq("is_active", true)
         .order("is_featured", { ascending: false })
         .limit(8),
@@ -213,48 +220,65 @@ export default async function HomePage() {
           {products.map((product, index) => {
             const cover = product.product_images?.find((image) => image.is_cover) ?? product.product_images?.[0];
             const gradientId = `home-bread-${index}`;
+            const remaining = !product.is_available_today
+              ? 0
+              : dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
             return (
-              <Link
+              <article
                 key={product.id}
-                href={`/products/${product.slug}`}
                 className="group flex flex-col rounded-3xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] transition hover:-translate-y-1.5 hover:shadow-[0_12px_40px_rgba(217,38,38,.18)]"
               >
-                <div className="mb-4 grid aspect-square place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
-                  {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover.url} srcSet={breadSrcSet(cover.url)} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
-                  ) : (
-                    <span className="grid h-20 w-20 place-items-center rounded-full bg-white/45">
-                      <svg viewBox="0 0 120 96" aria-hidden="true" className="h-14 w-16">
-                        <defs>
-                          <linearGradient id={gradientId} x1=".2" y1=".1" x2=".8" y2="1">
-                            <stop stopColor="#f3d292" />
-                            <stop offset=".55" stopColor="#d69a4f" />
-                            <stop offset="1" stopColor="#a35c31" />
-                          </linearGradient>
-                        </defs>
-                        <ellipse cx="60" cy="84" rx="38" ry="5" fill="#6f492d" opacity=".12" />
-                        <path d="M18 56c3-18 16-31 37-33 21-2 37 10 40 29 2 15-11 26-37 29-25 2-42-7-40-25Z" fill={`url(#${gradientId})`} />
-                        <path d="m44 40 5-4m15 3 4 5m-31 12 5-4" fill="none" stroke="#8b5a2b" strokeWidth="3" strokeLinecap="round" opacity=".6" />
-                      </svg>
-                    </span>
+                <Link href={`/products/${product.slug}`} className="mb-4 block">
+                  <div className="mb-3 grid aspect-square place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={cover.url} srcSet={breadSrcSet(cover.url)} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={cover.alt_text ?? product.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
+                    ) : (
+                      <span className="grid h-20 w-20 place-items-center rounded-full bg-white/45">
+                        <svg viewBox="0 0 120 96" aria-hidden="true" className="h-14 w-16">
+                          <defs>
+                            <linearGradient id={gradientId} x1=".2" y1=".1" x2=".8" y2="1">
+                              <stop stopColor="#f3d292" />
+                              <stop offset=".55" stopColor="#d69a4f" />
+                              <stop offset="1" stopColor="#a35c31" />
+                            </linearGradient>
+                          </defs>
+                          <ellipse cx="60" cy="84" rx="38" ry="5" fill="#6f492d" opacity=".12" />
+                          <path d="M18 56c3-18 16-31 37-33 21-2 37 10 40 29 2 15-11 26-37 29-25 2-42-7-40-25Z" fill={`url(#${gradientId})`} />
+                          <path d="m44 40 5-4m15 3 4 5m-31 12 5-4" fill="none" stroke="#8b5a2b" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+                        </svg>
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-0 text-lg font-extrabold leading-7 group-hover:text-tart-red">{product.name}</h3>
+                  {product.short_description && (
+                    <p className="mt-2 line-clamp-2 text-sm leading-7 text-tart-muted">{product.short_description}</p>
                   )}
-                </div>
-                <h3 className="text-lg font-extrabold">{product.name}</h3>
-                {product.short_description && (
-                  <p className="mt-2 line-clamp-2 text-sm leading-7 text-tart-muted">{product.short_description}</p>
-                )}
-                <div className="mt-4 flex items-center justify-between text-sm font-bold">
-                  <span className="text-tart-red-dark">
-                    {product.price > 0 ? formatToman(product.price) : "قیمت روز تماس"}
-                  </span>
-                  {product.health_id && (
-                    <span className="rounded-full bg-tart-green/10 px-2.5 py-1 text-[10px] text-tart-green">
-                      شناسهٔ بهداشتی
+                </Link>
+                <div className="mt-auto">
+                  <div className="flex items-center justify-between text-sm font-bold">
+                    <span className="text-tart-red-dark">
+                      {product.price > 0 ? formatToman(product.price) : "قیمت روز تماس"}
                     </span>
-                  )}
+                    {product.health_id && (
+                      <span className="rounded-full bg-tart-green/10 px-2.5 py-1 text-[10px] text-tart-green">
+                        شناسهٔ بهداشتی
+                      </span>
+                    )}
+                  </div>
+                  <AddToCartButton
+                    productId={product.id}
+                    slug={product.slug}
+                    name={product.name}
+                    price={product.price}
+                    image={cover?.url ?? null}
+                    minQty={product.min_order_qty ?? 1}
+                    maxQty={product.max_order_qty ?? 20}
+                    remaining={remaining < 0 ? 99 : remaining}
+                    hasPrice={product.price > 0}
+                  />
                 </div>
-              </Link>
+              </article>
             );
           })}
           {isSupabaseConfigured() && !dbError && products.length === 0 && (

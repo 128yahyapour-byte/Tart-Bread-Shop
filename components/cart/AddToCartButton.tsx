@@ -24,17 +24,49 @@ export default function AddToCartButton({
   remaining: number;
   hasPrice: boolean;
 }) {
-  const { add } = useCart();
+  const { add, update, remove, items } = useCart();
   const [added, setAdded] = useState(false);
   const minimum = Math.max(1, minQty);
   const maxAvailable = Math.max(1, Math.min(maxQty, remaining < 0 ? maxQty : remaining));
   const cannotOrder = remaining === 0 || (remaining > 0 && remaining < minimum);
+  const existing = items.find((item) => item.productId === productId);
 
   if (!hasPrice) {
     return (
       <a href="tel:+985155253510" className="mt-3 block w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream py-2.5 text-center text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
         قیمت روز · تماس
       </a>
+    );
+  }
+
+  if (existing) {
+    const stepperMax = remaining >= 0 ? Math.max(1, Math.min(existing.maxQty, remaining)) : existing.maxQty;
+    return (
+      <div className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-tart-charcoal/10 bg-white p-1">
+        <button
+          type="button"
+          onClick={() => {
+            if (existing.qty <= 1) remove(productId);
+            else update(productId, existing.qty - 1);
+          }}
+          aria-label={existing.qty <= 1 ? "حذف از سبد" : "کم کردن"}
+          className="grid h-8 w-8 flex-none place-items-center rounded-full bg-tart-cream text-base font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark"
+        >
+          −
+        </button>
+        <span className="flex-1 text-center font-nums text-sm font-bold text-tart-charcoal" aria-live="polite">
+          {existing.qty.toLocaleString("fa-IR")}
+        </span>
+        <button
+          type="button"
+          onClick={() => update(productId, existing.qty + 1)}
+          disabled={existing.qty >= stepperMax}
+          aria-label="زیاد کردن"
+          className="grid h-8 w-8 flex-none place-items-center rounded-full bg-tart-cream text-base font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          +
+        </button>
+      </div>
     );
   }
 

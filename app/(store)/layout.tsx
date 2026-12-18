@@ -36,10 +36,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             <span aria-hidden="true" className="text-tart-gold">←</span>
           </Link>
           <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
-            <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="مجتمع نان تارت، صفحه اصلی">
-              <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-tart-red font-latin text-[11px] font-bold leading-tight text-white sm:h-12 sm:w-12 sm:text-[13px]">
-                TART
-              </span>
+            <Link href="/" className="flex min-w-0 items-center" aria-label="مجتمع نان تارت، صفحه اصلی">
               {/* پس‌زمینهٔ سفید با mix-blend-darken روی کرم هدر حذف می‌شود */}
               <img
                 src="/content/tart-wordmark.png"
@@ -47,7 +44,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
                 width={1080}
                 height={260}
                 decoding="async"
-                className="h-7 w-auto max-w-[128px] flex-none object-contain mix-blend-darken sm:h-10 sm:max-w-[190px]"
+                className="h-9 w-auto max-w-[155px] flex-none object-contain mix-blend-darken sm:h-12 sm:max-w-[230px]"
               />
             </Link>
             <nav aria-label="ناوبری اصلی" className="hidden items-center gap-0.5 lg:flex">
