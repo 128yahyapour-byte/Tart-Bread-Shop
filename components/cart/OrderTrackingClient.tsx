@@ -7,6 +7,7 @@ import { formatToman } from "@/lib/money";
 import type { CardPaymentDetails } from "@/lib/payment-details";
 import type { OrderEta } from "@/lib/order-eta";
 import { discountTypeLabel } from "@/lib/discount-types";
+import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 
 interface TrackingOrder {
   id: string;
@@ -42,13 +43,22 @@ const statusLabels: Record<string, string> = {
   out_for_delivery: "در مسیر ارسال", delivered: "تحویل‌شده", cancelled: "لغوشده", returned: "برگشتی"
 };
 
+const methodLabels: Record<string, string> = {
+  pickup: "تحویل حضوری از مجتمع",
+  courier: "ارسال با پیک در کاشمر"
+};
+
+/** یادداشت تاریخچه هنگام تغییر روز یا بازهٔ تحویل توسط مشتری */
+const RESCHEDULE_NOTE = "تغییر زمان تحویل توسط مشتری";
+
 export default function OrderTrackingClient({
   orderNumber,
   initialOrder,
   justCreated = false,
   paymentResult,
   whatsappUrl,
-  cardPaymentDetails
+  cardPaymentDetails,
+  today
 }: {
   orderNumber: string;
   initialOrder: TrackingOrder | null;
@@ -56,6 +66,7 @@ export default function OrderTrackingClient({
   paymentResult?: "success" | "failed";
   whatsappUrl: string | null;
   cardPaymentDetails: CardPaymentDetails;
+  today: string;
 }) {
   const [order, setOrder] = useState(initialOrder);
   const router = useRouter();
@@ -78,6 +89,104 @@ export default function OrderTrackingClient({
     const timer = window.setInterval(() => router.refresh(), 60_000);
     return () => window.clearInterval(timer);
   }, [liveStatus, router]);
+
+  const canReschedule = order?.status === "new" || order?.status === "confirmed";
+  const [rescheduleDate, setRescheduleDate] = useState(
+    initialOrder?.delivery_date && initialOrder.delivery_date >= today ? initialOrder.delivery_date : today
+  );
+  const [rescheduleSlot, setRescheduleSlot] = useState(initialOrder?.delivery_time_slot ?? "");
+  const [rescheduleSlots, setRescheduleSlots] = useState<{ slot: string; remaining: number }[]>([]);
+  const [rescheduleSlotStatus, setRescheduleSlotStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleMessage, setRescheduleMessage] = useState("");
+  const [rescheduleError, setRescheduleError] = useState("");
+
+  useEffect(() => {
+    if (!order) return;
+    setRescheduleDate(order.delivery_date && order.delivery_date >= today ? order.delivery_date : today);
+    setRescheduleSlot(order.delivery_time_slot ?? "");
+  }, [order?.id, order?.delivery_date, order?.delivery_time_slot, today]);
+
+  useEffect(() => {
+    if (!order || !canReschedule || !/^\d{4}-\d{2}-\d{2}$/.test(rescheduleDate)) {
+      setRescheduleSlots([]);
+      setRescheduleSlotStatus("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setRescheduleSlotStatus("loading");
+    fetch(`/api/delivery-slots?date=${encodeURIComponent(rescheduleDate)}&method=${encodeURIComponent(order.delivery_method)}`, {
+      cache: "no-store",
+      signal: controller.signal
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.message ?? "بررسی ظرفیت بازه‌ها انجام نشد.");
+        setRescheduleSlots(result.slots ?? []);
+        setRescheduleSlotStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRescheduleSlots([]);
+          setRescheduleSlotStatus("error");
+        }
+      });
+    return () => controller.abort();
+  }, [order?.delivery_method, rescheduleDate, canReschedule]);
+
+  function rescheduleSlotAvailable(value: string): boolean {
+    if (rescheduleSlotStatus !== "ready") return true;
+    if (rescheduleSlots.some((entry) => entry.slot === value)) return true;
+    return rescheduleDate === order?.delivery_date && value === order?.delivery_time_slot;
+  }
+
+  async function changeDelivery() {
+    if (!order || rescheduleBusy) return;
+    if (!rescheduleDate || !rescheduleSlot) {
+      setRescheduleError("روز و بازهٔ تحویل را انتخاب کنید.");
+      return;
+    }
+    if (rescheduleDate < today) {
+      setRescheduleError("روز تحویل باید امروز یا بعد از آن باشد.");
+      return;
+    }
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    setRescheduleMessage("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.order_number)}/delivery`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: rescheduleDate, slot: rescheduleSlot })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setRescheduleError(result.message ?? "تغییر زمان تحویل انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      setRescheduleMessage(result.message ?? "زمان تحویل سفارش تغییر کرد.");
+      setOrder((current) =>
+        current
+          ? {
+              ...current,
+              delivery_date: result.deliveryDate ?? current.delivery_date,
+              delivery_time_slot: result.deliveryTimeSlot ?? current.delivery_time_slot,
+              history: result.unchanged
+                ? current.history
+                : [
+                    ...current.history,
+                    { to_status: current.status, note: RESCHEDULE_NOTE, created_at: new Date().toISOString() }
+                  ]
+            }
+          : current
+      );
+      router.refresh();
+    } catch {
+      setRescheduleError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+    } finally {
+      setRescheduleBusy(false);
+    }
+  }
 
   async function findOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -187,7 +296,10 @@ export default function OrderTrackingClient({
 
   const cancelled = order.status === "cancelled" || order.status === "returned";
   const uniqueHistory = order.history.reduce<typeof order.history>((events, event) => {
-    if (events[events.length - 1]?.to_status !== event.to_status) events.push(event);
+    const last = events[events.length - 1];
+    if (!last || last.to_status !== event.to_status || event.note === RESCHEDULE_NOTE || (event.note && event.note !== last.note)) {
+      events.push(event);
+    }
     return events;
   }, []);
   if (!uniqueHistory.length || uniqueHistory[0].to_status !== "new") {
@@ -309,6 +421,77 @@ export default function OrderTrackingClient({
             )}
           </div>
         </div>
+
+        {canReschedule && (
+          <div className="mt-6 border-t border-tart-charcoal/8 pt-5">
+            <h2 className="text-base font-extrabold">تغییر زمان تحویل</h2>
+            <p className="mt-1 text-xs leading-6 text-tart-muted">
+              تا پیش از شروع پخت می‌توانید روز و بازهٔ تحویل را به بازه‌ای با ظرفیت خالی عوض کنید؛ روش تحویل ({methodLabels[order.delivery_method] ?? order.delivery_method}) تغییر نمی‌کند.
+            </p>
+            <label className="mt-3 block">
+              <span className="mb-1.5 block text-xs font-bold">روز تحویل</span>
+              <input
+                type="date"
+                dir="ltr"
+                min={today}
+                value={rescheduleDate}
+                onChange={(event) => {
+                  setRescheduleDate(event.target.value);
+                  setRescheduleSlot("");
+                  setRescheduleMessage("");
+                  setRescheduleError("");
+                }}
+                className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
+              />
+            </label>
+            <fieldset className="mt-3">
+              <legend className="mb-2 text-xs font-bold">بازهٔ تحویل</legend>
+              <div className="flex flex-wrap gap-2">
+                {DELIVERY_SLOTS.map((value) => {
+                  const enabled = rescheduleSlotAvailable(value);
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={rescheduleSlot === value}
+                      title={value}
+                      disabled={!enabled}
+                      onClick={() => {
+                        setRescheduleSlot(value);
+                        setRescheduleMessage("");
+                        setRescheduleError("");
+                      }}
+                      className={`rounded-full border px-5 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${rescheduleSlot === value ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/10 bg-tart-cream hover:border-tart-red/40"}`}
+                    >
+                      {value.split(" (")[0]}
+                    </button>
+                  );
+                })}
+              </div>
+              <p role="status" className="mt-2 text-[11px] leading-6 text-tart-muted">
+                {rescheduleSlotStatus === "loading"
+                  ? "در حال بررسی ظرفیت بازه‌ها…"
+                  : rescheduleSlotStatus === "error"
+                    ? "بررسی ظرفیت بازه‌ها انجام نشد؛ ظرفیت هنگام ثبت روی سرور بررسی می‌شود."
+                    : rescheduleSlotStatus === "ready"
+                      ? rescheduleSlots.length
+                        ? `بازه‌های دارای ظرفیت خالی: ${rescheduleSlots.map((entry) => entry.slot.split(" (")[0]).join("، ")}`
+                        : "برای این روز بازهٔ با ظرفیت خالی نیست یا روز بسته شده است؛ روز دیگری را انتخاب کنید."
+                      : ""}
+              </p>
+            </fieldset>
+            {rescheduleError && <p role="alert" className="mt-3 rounded-xl bg-tart-red/8 p-3 text-xs leading-6 text-tart-red-dark">{rescheduleError}</p>}
+            {rescheduleMessage && <p role="status" className="mt-3 rounded-xl bg-tart-green/10 p-3 text-xs leading-6 text-tart-green">{rescheduleMessage}</p>}
+            <button
+              type="button"
+              onClick={() => void changeDelivery()}
+              disabled={rescheduleBusy || !rescheduleDate || !rescheduleSlot || !rescheduleSlotAvailable(rescheduleSlot)}
+              className="mt-3 rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-charcoal/90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {rescheduleBusy ? "در حال ثبت…" : "ثبت زمان تحویل"}
+            </button>
+          </div>
+        )}
 
         <div className="mt-6 border-t border-tart-charcoal/8 pt-4">
           <h2 className="mb-2 text-base font-extrabold">اقلام سفارش</h2>

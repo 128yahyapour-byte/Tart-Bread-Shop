@@ -88,3 +88,17 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:courier_unavailable")) return "ارسال با پیک فعلاً در دسترس نیست؛ تحویل حضوری را انتخاب کنید.";
   return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
 }
+
+/** پیام خطای تغییر زمان تحویل سفارش توسط مشتری پیش از شروع پخت */
+export function rescheduleMessage(error: string): string {
+  if (error.includes("reschedule:not_found")) return "سفارش پیدا نشد.";
+  if (error.includes("reschedule:status")) return "زمان تحویل فقط تا پیش از شروع پخت قابل تغییر است.";
+  if (error.includes("reschedule:invalid_delivery")) return "روش تحویل این سفارش مشخص نیست؛ با مجتمع تماس بگیرید.";
+  if (error.includes("reschedule:invalid_slot")) return "بازهٔ تحویل معتبر نیست؛ دوباره انتخاب کنید.";
+  if (error.includes("reschedule:invalid_date")) return "روز تحویل باید امروز یا بعد از آن باشد.";
+  if (error.includes("reschedule:blackout")) return "این روز برای روش تحویل انتخاب‌شده بسته شده است؛ روز دیگری را انتخاب کنید.";
+  if (error.includes("reschedule:slot_unavailable")) return "برای این روز و روش تحویل، هنوز ظرفیتی تعریف نشده است؛ روز دیگری را انتخاب کنید.";
+  if (error.includes("reschedule:slot_full")) return "ظرفیت این بازه پر شده است؛ بازهٔ دیگری انتخاب کنید.";
+  if (error.includes("checkout:blackout")) return "این روز برای روش تحویل انتخاب‌شده بسته شده است؛ روز دیگری را انتخاب کنید.";
+  return "تغییر زمان تحویل انجام نشد؛ دوباره تلاش کنید.";
+}

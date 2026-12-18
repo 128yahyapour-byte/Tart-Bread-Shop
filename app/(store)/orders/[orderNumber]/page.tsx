@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { getCardPaymentDetails } from "@/lib/payment-details";
 import { computeOrderEta } from "@/lib/order-eta";
+import { tehranToday } from "@/lib/admin/tehran";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "پیگیری سفارش | نان تارت کاشمر", robots: { index: false } };
@@ -61,6 +62,7 @@ export default async function OrderTrackingPage({
       paymentResult={searchParams.payment === "success" || searchParams.payment === "failed" ? searchParams.payment : undefined}
       whatsappUrl={whatsappUrl}
       cardPaymentDetails={cardPaymentDetails}
+      today={tehranToday()}
     />
   );
 }
