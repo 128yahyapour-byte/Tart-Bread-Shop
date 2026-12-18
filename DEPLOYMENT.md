@@ -82,35 +82,13 @@ curl -fsS https://example.com/api/health
 
 هر migration جدید را قبل از نسخه‌ای که به آن نیاز دارد، با پشتیبان تازه اعمال کنید. برای بازگشت به نسخهٔ قبلی، image یا سورس نسخهٔ قبلی را دوباره build کنید؛ بازگرداندن دیتابیس جداگانه و فقط پس از بررسی اثر آن انجام شود. `restart: unless-stopped` پس از reboot کانتینر را بالا می‌آورد، اما جایگزین پایش سرویس و پشتیبان خارج از VPS نیست.
 
-## پشتیبان روزانهٔ PostgreSQL
+## پشتیبان روزانهٔ PostgreSQL روی لیارا
 
-`deploy/backup.sh` یک dump با قالب سفارشی `pg_dump` می‌سازد و فایل‌های قدیمی‌تر از ۱۴ روز را پاک می‌کند. نسخهٔ سازگار `postgresql-client` را روی سرور نصب و فایل `/etc/tart-bread-backup.env` را با اطلاعات اتصال Supabase بسازید؛ این فایل باید فقط برای root قابل‌خواندن باشد:
+روی اپ لیارا (۱۲۸۱۲۸)، زمان‌بند داخل خود کانتینر هر شب ساعت `BACKUP_TIME` (پیش‌فرض ۰۲:۱۵ به وقت تهران) یک `pg_dump` کامل می‌گیرد، آن را gzip می‌کند و روی دیسک `tart-media` در پوشهٔ `/data/backups` می‌گذارد؛ نسخه‌های قدیمی‌تر از ۳۰ روز (`BACKUP_RETENTION_DAYS`) پاک می‌شوند. `pg_dump` و `psql` نسخهٔ ۱۸ در تصویر Docker نصب‌اند و رمز اتصال فقط از `DATABASE_URL` می‌آید. هر ۷ روز (`RESTORE_TEST_EVERY_DAYS`) هم تازه‌ترین پشتیبان روی پایگاه‌دادهٔ موقت `tart_restore_test` بازیابی و بررسی می‌شود. هیچ سرویس پشتیبان بیرونی در کار نیست؛ گزارش‌ها در Logs اپ با پیشوند `[backup]` دیده می‌شوند و بازیابی دستی با `node scripts/restore.mjs <فایل>` انجام می‌شود.
 
-```dotenv
-PGHOST=db.PROJECT.supabase.co
-PGPORT=5432
-PGDATABASE=postgres
-PGUSER=postgres
-PGPASSWORD=...
-PGSSLMODE=require
-BACKUP_DIR=/var/backups/tart-bread
-BACKUP_RETENTION_DAYS=14
-```
+خروجی dump محرمانه است؛ فضای دیسک و گزارش‌ها را مرتب کنترل کنید. بازیابی روی تولید داده‌های همان جدول‌ها را با پشتیبان جایگزین می‌کند؛ پس ابتدا پشتیبان تازه بگیرید و بعد بازیابی کنید. دستورها، متغیرها و runbook کامل بازیابی در [راهنمای پشتیبان‌گیری و بازیابی](BACKUP-RESTORE.md) آمده است.
 
-```sh
-sudo chmod 600 /etc/tart-bread-backup.env
-sudo chmod 700 /opt/tart-bread/deploy/backup.sh
-sudo /opt/tart-bread/deploy/backup.sh
-sudo crontab -e
-```
-
-این خط را برای اجرای هر شب ساعت ۰۲:۱۵ به crontab اضافه کنید:
-
-```cron
-15 2 * * * /opt/tart-bread/deploy/backup.sh >> /var/log/tart-bread-backup.log 2>&1
-```
-
-خروجی dump محرمانه است؛ فضای دیسک و گزارش cron را مرتب کنترل کنید و نسخه‌ای رمزگذاری‌شده را به فضای پشتیبان جدا از VPS انتقال دهید. بازیابی را ابتدا روی پایگاه‌دادهٔ آزمایشی با `pg_restore` تمرین کنید؛ بازیابی روی تولید داده‌های جدید را جایگزین می‌کند.
+برای استقرار روی VPS شخصی با cron هم همان `deploy/backup.sh` (قالب custom و ۱۴ روز) در دسترس است؛ روی اپ لیارا زمان‌بند داخلی جای آن را می‌گیرد.
 
 ## کنترل‌های پس از استقرار
 

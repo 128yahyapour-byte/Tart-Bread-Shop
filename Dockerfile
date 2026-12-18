@@ -20,12 +20,25 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # پوشهٔ فایل‌ها روی دیسک پایدار؛ لیارا دیسک را روی /data سوار می‌کند
 ENV UPLOAD_DIR=/data/media
-RUN mkdir -p /data/media/products /data/media/payment-receipts
+# پشتیبان‌های روزانهٔ پایگاه‌داده روی همان دیسک (gzip، ۳۰ روز)
+ENV BACKUP_DIR=/data/backups
+# pg_dump و psql نسخهٔ ۱۸ برای Postgres 18 سرور (پشتیبان روزانه و تست بازیابی)
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+  && install -d /usr/share/postgresql-common/pgdg \
+  && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends postgresql-client-18 \
+  && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /data/media/products /data/media/payment-receipts /data/backups
 RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs \
   && chown -R nextjs:nodejs /data
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/scripts ./scripts
 USER nextjs
 EXPOSE 3000
-CMD ["node", "server.js"]
+# زمان‌بند پشتیبان‌گیری روزانه در کنار سرور Next بالا می‌آید
+CMD ["node", "scripts/start-with-backup.mjs"]
