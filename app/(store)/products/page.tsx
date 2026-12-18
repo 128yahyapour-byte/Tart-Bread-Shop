@@ -8,6 +8,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman, faNumber } from "@/lib/money";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { breadSrcSet } from "@/lib/images";
+import { fallbackCategories, fallbackProducts } from "@/lib/catalog-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +40,12 @@ export default async function ProductsPage({
   const sort = searchParams.sort ?? "featured";
   const page = Math.max(1, Number(searchParams.page) || 1);
 
-  const { data: categories } = supabase
-    ? await supabase.from("categories").select("id, name, slug").eq("is_active", true).order("sort_order")
-    : { data: [] };
-
+  let categories: any[] = [];
   let count = 0;
   let products: any[] = [];
   if (supabase) {
+    const { data: categoryRows } = await supabase.from("categories").select("id, name, slug").eq("is_active", true).order("sort_order");
+    categories = categoryRows ?? [];
     let query = supabase
       .from("products")
       .select("id, name, slug, short_description, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, is_featured, is_new, is_popular, categories(name), product_images(url, alt_text, is_cover, sort_order)", { count: "exact" })
@@ -66,6 +66,26 @@ export default async function ProductsPage({
       products = data ?? [];
       count = exact ?? 0;
     }
+  }
+  if (!supabase || count === 0 && products.length === 0 && !q && !categoryId && !availability && !min && !max) {
+    categories = fallbackCategories;
+    const queryText = q.toLowerCase();
+    let list = fallbackProducts.filter((item) => {
+      if (queryText && !item.name.toLowerCase().includes(queryText) && !item.short_description.toLowerCase().includes(queryText)) return false;
+      if (categoryId && item.category_id !== categoryId) return false;
+      if (availability === "today" && !item.is_available_today) return false;
+      if (min > 0 && item.price < min) return false;
+      if (max > 0 && item.price > max) return false;
+      return true;
+    });
+    if (sort === "new") list = [...list].sort((a, b) => b.published_at.localeCompare(a.published_at));
+    else if (sort === "popular") list = [...list].sort((a, b) => Number(b.is_popular) - Number(a.is_popular));
+    else if (sort === "price_asc") list = [...list].sort((a, b) => a.price - b.price);
+    else if (sort === "price_desc") list = [...list].sort((a, b) => b.price - a.price);
+    else list = [...list].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+    count = list.length;
+    const from = (page - 1) * PAGE_SIZE;
+    products = list.slice(from, from + PAGE_SIZE);
   }
 
   const session = await getCustomerSession();
@@ -108,7 +128,7 @@ export default async function ProductsPage({
         همه با شناسهٔ بهداشتی و پخت روزانه؛ موجودی امروز به‌صورت زنده نمایش داده می‌شود.
       </p>
 
-      {!isSupabaseConfigured() && (
+      {!isSupabaseConfigured() && products.length === 0 && (
         <p className="mt-6 rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
 

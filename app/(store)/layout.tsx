@@ -10,7 +10,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
           رفتن به محتوای اصلی
         </a>
-        <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream/80 backdrop-blur-lg">
+        <header className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
           <Link
             href="/about"
             aria-label="آشنایی با مجتمع نان تارت"

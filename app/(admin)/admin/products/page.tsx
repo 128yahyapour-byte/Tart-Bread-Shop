@@ -31,7 +31,7 @@ export default async function AdminProductsPage({
   if (supabase) {
     let query = supabase
       .from("products")
-      .select("id, name, slug, price, is_active, is_available_today, is_featured, daily_stock, daily_stock_used, daily_stock_date, category_id, categories(name)", { count: "exact" });
+      .select("id, name, slug, price, is_active, is_available_today, is_featured, daily_stock, daily_stock_used, daily_stock_date, category_id, categories(name), product_images(url, is_cover)", { count: "exact" });
     if (q) query = query.ilike("name", `%${q}%`);
     if (categoryId) query = query.eq("category_id", categoryId);
     if (status === "active") query = query.eq("is_active", true);
@@ -105,12 +105,25 @@ export default async function AdminProductsPage({
           <tbody>
             {products.map((product) => {
               const remaining = dailyStockRemaining(product.daily_stock, dailyStockUsedToday(product));
+              const cover = product.product_images?.find((image: any) => image.is_cover) ?? product.product_images?.[0];
               return (
                 <tr key={product.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
                   <td className="p-3">
-                    <Link href={`/admin/products/${product.id}`} className="font-bold hover:text-tart-red">{product.name}</Link>
-                    <span dir="ltr" className="block font-latin text-[10px] text-tart-muted">{product.slug}</span>
-                    {product.is_featured && <span className="mt-1 inline-block rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">ویژه</span>}
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-xl border border-tart-charcoal/8 bg-white">
+                        {cover?.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={cover.url} alt={product.name} className="h-full w-full object-contain p-1" loading="lazy" />
+                        ) : (
+                          <span className="font-latin text-[8px] font-bold text-tart-brown/50">TART</span>
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <Link href={`/admin/products/${product.id}`} className="font-bold hover:text-tart-red">{product.name}</Link>
+                        <span dir="ltr" className="block font-latin text-[10px] text-tart-muted">{product.slug}</span>
+                        {product.is_featured && <span className="mt-1 inline-block rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">ویژه</span>}
+                      </span>
+                    </div>
                   </td>
                   <td className="p-3 text-xs">{product.categories?.name ?? "—"}</td>
                   <td className="p-3 font-nums text-xs">{product.price > 0 ? formatToman(product.price, false) : "قیمت روز"}</td>

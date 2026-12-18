@@ -6,6 +6,7 @@ import { breadSrcSet } from "@/lib/images";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { shopHomeCopy } from "@/lib/shop-content";
+import { fallbackProducts } from "@/lib/catalog-fallback";
 
 interface ProductRow {
   id: string;
@@ -45,6 +46,10 @@ export default async function HomePage() {
     if (error) dbError = error.message;
     else products = (data ?? []) as ProductRow[];
   }
+  if (!supabase || dbError) {
+    products = fallbackProducts as unknown as ProductRow[];
+    dbError = null;
+  }
 
   return (
     <section className="mx-auto max-w-6xl px-5 py-6" aria-labelledby="shop-title">
@@ -68,7 +73,7 @@ export default async function HomePage() {
         </form>
       </div>
 
-      {!isSupabaseConfigured() && (
+      {!isSupabaseConfigured() && products.length === 0 && (
         <p className="mt-4 rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
           {shopHomeCopy.missingConfig}
         </p>

@@ -25,13 +25,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   const body = await request.json().catch(() => null);
   const update: Record<string, unknown> = {};
-  const strings = ["name", "short_description", "description", "health_id", "meta_title", "meta_description"];
+  const strings = ["name", "short_description", "description", "ingredients", "health_id", "meta_title", "meta_description"];
   for (const key of strings) {
     const value = body?.[key];
     if (value !== undefined) update[key] = value === null || value === "" ? null : String(value);
   }
   if (body?.categoryId !== undefined) update.category_id = body.categoryId || null;
-  for (const key of ["price", "compare_price", "cost_price", "weight_grams", "min_order_qty", "max_order_qty", "bake_time_minutes"]) {
+  for (const key of ["price", "compare_price", "cost_price", "weight_grams", "pieces_count", "min_order_qty", "max_order_qty", "bake_time_minutes"]) {
     if (body?.[key] !== undefined) update[key] = numberField(body[key]);
   }
   if (body?.daily_stock !== undefined) {

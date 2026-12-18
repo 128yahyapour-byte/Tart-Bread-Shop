@@ -12,6 +12,7 @@ import { formatToman } from "@/lib/money";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { productIsUnavailableToday } from "@/lib/waitlist";
 import { breadSrcSet } from "@/lib/images";
+import { fallbackProducts } from "@/lib/catalog-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -29,37 +30,52 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
   const supabase = getSupabaseAdmin();
-  if (!supabase) notFound();
+  let product: any = null;
+  let images: any[] = [];
+  let relatedProducts: any[] = [];
+  let reviews: any[] = [];
 
-  const { data: product } = await supabase
-    .from("products")
-    .select("*, categories(name, slug)")
-    .eq("slug", params.slug)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (!product) notFound();
+  if (supabase) {
+    const { data } = await supabase
+      .from("products")
+      .select("*, categories(name, slug)")
+      .eq("slug", params.slug)
+      .eq("is_active", true)
+      .maybeSingle();
+    product = data;
+    if (product) {
+      const [imagesResult, relatedResult, reviewsResult] = await Promise.all([
+        supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("created_at"),
+        supabase
+          .from("products")
+          .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, product_images(url, alt_text, is_cover, sort_order)")
+          .eq("is_active", true)
+          .neq("id", product.id)
+          .limit(3),
+        supabase
+          .from("product_reviews")
+          .select("id, rating, title, content, created_at, is_verified_purchase, admin_reply")
+          .eq("product_id", product.id)
+          .eq("status", "approved")
+          .order("created_at", { ascending: false })
+          .limit(20)
+      ]);
+      images = (imagesResult.data ?? []) as any[];
+      relatedProducts = relatedResult.data ?? [];
+      reviews = (reviewsResult.data ?? []) as any[];
+    }
+  }
+
+  if (!product) {
+    const fallback = fallbackProducts.find((item) => item.slug === params.slug);
+    if (!fallback) notFound();
+    product = fallback;
+    images = fallback.product_images.map((image, index) => ({ id: `${fallback.id}-img-${index}`, ...image }));
+    relatedProducts = fallbackProducts.filter((item) => item.slug !== fallback.slug).slice(0, 3);
+  }
 
   const session = await getCustomerSession();
-  const [imagesResult, relatedResult, reviewsResult] = await Promise.all([
-    supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("created_at"),
-    supabase
-      .from("products")
-      .select("id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, product_images(url, alt_text, is_cover, sort_order)")
-      .eq("is_active", true)
-      .neq("id", product.id)
-      .limit(3),
-    supabase
-      .from("product_reviews")
-      .select("id, rating, title, content, created_at, is_verified_purchase, admin_reply")
-      .eq("product_id", product.id)
-      .eq("status", "approved")
-      .order("created_at", { ascending: false })
-      .limit(20)
-  ]);
-
-  const images = (imagesResult.data ?? []) as any[];
-  const relatedProducts = relatedResult.data ?? [];
-  const { data: favorites } = session
+  const { data: favorites } = session && supabase
     ? await supabase
         .from("favorites")
         .select("product_id")
@@ -71,7 +87,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
 
   const today = tehranToday();
   const waitingIds = new Set<string>();
-  if (session) {
+  if (session && supabase) {
     const { data: waits } = await supabase
       .from("product_wait_requests")
       .select("product_id")
@@ -224,7 +240,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
         productId={product.id}
         ratingAverage={Number(product.rating_average) || 0}
         ratingCount={Number(product.rating_count) || 0}
-        reviews={(reviewsResult.data ?? []) as any[]}
+        reviews={reviews as any[]}
       />
 
       {(relatedResult.data ?? []).length > 0 && (

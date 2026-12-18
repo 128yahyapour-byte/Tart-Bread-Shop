@@ -25,6 +25,8 @@ export default function ProductForm({
     categoryId: product?.category_id ?? "",
     short_description: product?.short_description ?? "",
     description: product?.description ?? "",
+    ingredients: product?.ingredients ?? "",
+    pieces_count: product?.pieces_count ?? "",
     price: product?.price ?? 0,
     compare_price: product?.compare_price ?? "",
     cost_price: product?.cost_price ?? "",
@@ -59,6 +61,8 @@ export default function ProductForm({
         categoryId: form.categoryId || null,
         short_description: form.short_description,
         description: form.description,
+        ingredients: form.ingredients,
+        pieces_count: form.pieces_count || null,
         price: form.price,
         compare_price: form.compare_price || null,
         cost_price: form.cost_price || null,
@@ -89,6 +93,22 @@ export default function ProductForm({
       setStatus({ type: "ok", text: result.message });
       router.refresh();
     }
+  }
+
+  async function deactivate() {
+    if (!product) return;
+    if (!window.confirm(`محصول «${product.name}» از فروشگاه غیرفعال شود؟ تاریخچهٔ سفارش‌ها می‌ماند.`)) return;
+    setBusy(true);
+    setStatus(null);
+    const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
+    const result = await response.json();
+    setBusy(false);
+    if (!result.ok) {
+      setStatus({ type: "err", text: result.message ?? "غیرفعال‌سازی ناموفق بود." });
+      return;
+    }
+    router.push("/admin/products");
+    router.refresh();
   }
 
   const checkboxes: [string, string][] = [
@@ -145,6 +165,10 @@ export default function ProductForm({
             <span className={labelClass}>توضیح کامل</span>
             <textarea rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} className={inputClass} />
           </label>
+          <label className="block md:col-span-2">
+            <span className={labelClass}>ترکیبات (فقط مواد اولیه، بدون پیشنهاد وعده)</span>
+            <textarea rows={2} value={form.ingredients} onChange={(e) => set("ingredients", e.target.value)} className={inputClass} placeholder="آرد گندم کامل، آب، خمیرمایه، نمک" />
+          </label>
         </div>
       </div>
 
@@ -179,6 +203,10 @@ export default function ProductForm({
             <span className={labelClass}>وزن (گرم)</span>
             <input type="number" min={0} dir="ltr" value={form.weight_grams} onChange={(e) => set("weight_grams", e.target.value)} className={`${inputClass} text-left font-nums`} />
           </label>
+          <label className="block">
+            <span className={labelClass}>تعداد در بسته (اختیاری)</span>
+            <input type="number" min={1} dir="ltr" value={form.pieces_count} onChange={(e) => set("pieces_count", e.target.value)} className={`${inputClass} text-left font-nums`} placeholder="مثلاً ۴" />
+          </label>
         </div>
       </div>
 
@@ -209,13 +237,23 @@ export default function ProductForm({
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className="rounded-full bg-tart-red px-7 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60">
           {busy ? "…" : isNew ? "ایجاد محصول" : "ذخیرهٔ تغییرات"}
         </button>
         <button type="button" onClick={() => router.push("/admin/products")} className="rounded-full border border-tart-charcoal/10 px-6 py-3 text-sm font-bold transition hover:bg-white">
           بازگشت
         </button>
+        {!isNew && product?.is_active && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void deactivate()}
+            className="mr-auto rounded-full border border-tart-red/25 px-6 py-3 text-sm font-bold text-tart-red-dark transition hover:bg-tart-red/8 disabled:opacity-60"
+          >
+            غیرفعال‌سازی محصول
+          </button>
+        )}
       </div>
     </form>
   );

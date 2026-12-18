@@ -53,6 +53,8 @@ export async function POST(request: Request) {
       category_id: body?.categoryId || null,
       short_description: String(body?.shortDescription ?? "").slice(0, 300) || null,
       description: body?.description ?? null,
+      ingredients: body?.ingredients ?? null,
+      pieces_count: Number.isInteger(Number(body?.piecesCount ?? body?.pieces_count)) ? Math.max(0, Number(body?.piecesCount ?? body?.pieces_count) || 0) : null,
       price: Math.max(0, Number(body?.price) || 0),
       compare_price: body?.comparePrice ? Math.max(0, Number(body.comparePrice)) : null,
       cost_price: body?.costPrice ? Math.max(0, Number(body.costPrice)) : null,
