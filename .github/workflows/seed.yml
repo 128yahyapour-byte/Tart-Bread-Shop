@@ -11,9 +11,14 @@ on:
       - "supabase/seed.sql"
       - ".github/workflows/seed.yml"
 
+concurrency:
+  group: seed
+  cancel-in-progress: false
+
 jobs:
   seed:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Apply seed content

@@ -13,9 +13,14 @@ on:
       - "deploy/db/**"
       - ".github/workflows/db-migrate.yml"
 
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
 jobs:
   apply-migrations:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Apply migrations to Liara Postgres

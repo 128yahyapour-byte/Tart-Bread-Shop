@@ -10,9 +10,14 @@ on:
       - "scripts/db-counts.mjs"
       - ".github/workflows/db-counts.yml"
 
+concurrency:
+  group: db-counts
+  cancel-in-progress: true
+
 jobs:
   counts:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

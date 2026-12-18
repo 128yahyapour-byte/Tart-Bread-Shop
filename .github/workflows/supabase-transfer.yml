@@ -14,9 +14,14 @@ on:
         options: [report, copy]
         default: report
 
+concurrency:
+  group: supabase-transfer
+  cancel-in-progress: false
+
 jobs:
   transfer:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
