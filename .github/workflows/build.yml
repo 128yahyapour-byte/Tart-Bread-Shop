@@ -30,6 +30,7 @@ jobs:
           node --check scripts/restore.mjs
           node --check scripts/backup-scheduler.mjs
           node --check scripts/start-with-backup.mjs
+          node --check scripts/subscription-scheduler.mjs
       # ساخت docker روی pull requestها انجام نمی‌شود تا دقیقهٔ Actions الکی مصرف نشود؛
       # روی push به main و اجرای دستی ساخته می‌شود.
       - uses: docker/setup-buildx-action@v3

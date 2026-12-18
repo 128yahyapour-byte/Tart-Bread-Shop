@@ -8,6 +8,7 @@ const adminNav = [
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
+  { href: "/admin/subscriptions", label: "اشتراک هفتگی", icon: "▦" },
   { href: "/admin/customers", label: "مشتریان", icon: "◉" },
   { href: "/admin/discounts", label: "تخفیف‌ها", icon: "◈" },
   { href: "/admin/blog", label: "مجله", icon: "✎" },

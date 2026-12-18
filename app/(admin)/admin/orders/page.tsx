@@ -116,6 +116,7 @@ export default async function AdminOrdersPage({
                 <td className="p-3">
                   <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
                   {order.source === "phone" && <span className="mt-1 block w-fit rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">تلفنی</span>}
+                  {order.source === "subscription" && <span className="mt-1 block w-fit rounded-full bg-tart-green/10 px-2 py-0.5 text-[9px] font-bold text-tart-green">اشتراک هفتگی</span>}
                 </td>
                 <td className="p-3 text-xs">
                   {order.customer_name}

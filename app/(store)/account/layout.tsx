@@ -10,6 +10,7 @@ const accountNav = [
   { href: "/account/profile", label: "پروفایل" },
   { href: "/account/addresses", label: "نشانی‌ها" },
   { href: "/account/orders", label: "سفارش‌ها" },
+  { href: "/account/subscriptions", label: "اشتراک هفتگی نان" },
   { href: "/account/favorites", label: "نان‌های محبوب من" }
 ];
 

@@ -18,7 +18,7 @@ async function logSms(supabase: ReturnType<typeof getSupabaseAdmin>, values: Rec
 export async function sendSms(
   phone: string,
   message: string,
-  template: "otp" | "order_status" | "manual" = "otp"
+  template: "otp" | "order_status" | "manual" | "subscription" = "otp"
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();
   const loggedMessage = template === "otp" ? message.replace(/\d{6}/g, "••••••") : message;

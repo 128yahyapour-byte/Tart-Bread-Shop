@@ -54,6 +54,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           {order.source === "phone" && (
             <span className="rounded-full bg-tart-gold/15 px-3 py-1.5 text-tart-brown">منبع: تلفنی</span>
           )}
+          {order.source === "subscription" && (
+            <span className="rounded-full bg-tart-green/10 px-3 py-1.5 text-tart-green">منبع: اشتراک هفتگی</span>
+          )}
         </div>
       </div>
 
@@ -143,7 +146,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               {order.customer_notes && <li className="rounded-xl bg-tart-cream p-2.5 text-xs">یادداشت مشتری: {order.customer_notes}</li>}
               {order.cancellation_reason && <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</li>}
               <li className="text-xs text-tart-muted">روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}</li>
-              <li className="text-xs text-tart-muted">منبع سفارش: {order.source === "phone" ? "تلفنی (ثبت در پنل مدیریت)" : "وب‌سایت"}</li>
+              <li className="text-xs text-tart-muted">منبع سفارش: {order.source === "phone" ? "تلفنی (ثبت در پنل مدیریت)" : order.source === "subscription" ? "اشتراک هفتگی نان" : "وب‌سایت"}</li>
               {order.payment_ref && <li dir="ltr" className="font-nums text-xs">پیگیری: {order.payment_ref}</li>}
             </ul>
           </div>
