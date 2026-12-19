@@ -1,3 +1,6 @@
+/* شالودهٔ توکن‌های طراحی تازه (نقش‌های معنایی M3، دارک‌مود پیش‌فرض، پوستهٔ موبایل) */
+@import "../modules/shared/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -40,6 +43,133 @@
 @layer utilities {
   .font-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 767px) {
+  body:has(.product-catalog-root) nav[aria-label="نوار سریع سفارش"] {
+    display: none !important;
+  }
+}
+
+/* ─── سیستم موشن هدفمند ۲۰۲۶ ───────────────────────────────────────────────
+   موشن به‌عنوان وظیفه: ظاهر شدن کارت‌های محصول با اسکرول (CSS Scroll-Driven،
+   بدون JS و روی GPU)، انتقال پیوستهٔ محصول↔سبد (View Transitions)، بازخورد
+   لمسی دکمهٔ افزودن به سبد و Toast از پایین. هیچ انیمیشنی بیش از ۴۰۰ms نیست
+   (جز روایت‌های اسکرول) و prefers-reduced-motion نسخهٔ ساده‌شده می‌گیرد. */
+
+@keyframes tart-card-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-reveal {
+      animation: tart-card-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+  }
+}
+
+@keyframes tart-toast-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 120%, 0) scale(.96);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -6%, 0) scale(1.015);
+  }
+  78% {
+    transform: translate3d(0, 2%, 0) scale(.997);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tart-toast {
+  position: fixed;
+  z-index: 90;
+  inset-inline: 0;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  display: flex;
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin-inline: auto;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid rgba(46, 125, 50, .22);
+  border-radius: 999px;
+  background: #fff;
+  padding: .7rem 1.1rem;
+  color: var(--tart-charcoal);
+  font-size: .8rem;
+  font-weight: 800;
+  box-shadow: 0 16px 40px rgba(26, 26, 26, .2);
+  pointer-events: none;
+  animation: tart-toast-spring 320ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.tart-toast-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tart-green);
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 900;
+}
+
+@keyframes tart-loading-pulse {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+
+.tart-loading {
+  animation: tart-loading-pulse 380ms ease-in-out infinite alternate;
+}
+
+/* انتقال نرم صفحه‌ها و تصویر محصول به سبد خرید — ۲۰۰ تا ۳۰۰ms */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal { animation: none !important; }
+  .tart-toast { animation: none; }
+  .tart-loading { animation: none; }
+  .motion-press { transition: none !important; }
+  .motion-press:active { transform: none !important; }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

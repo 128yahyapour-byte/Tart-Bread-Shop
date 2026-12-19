@@ -376,6 +376,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/permissions": return "permissions.manage";
     case "/admin/alerts": return "alerts.view";
     case "/admin/bakeries": return "bakeries.view";
+    case "/admin/b2b": return "wholesale.manage";
     case "/admin/audit": return "audit.view";
     default: return null;
   }
@@ -420,6 +421,7 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "delivery-capacity") return verb === "GET" ? "delivery_capacity.view" : "delivery_capacity.edit";
   if (first === "delivery-blackouts") return `delivery_blackouts.${action}`;
   if (first === "bakeries") return verb === "GET" ? "bakeries.view" : "bakeries.edit";
+  if (first === "b2b") return "wholesale.manage";
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
   if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
   if (first === "settings") return verb === "GET" ? "settings.view" : "settings.edit";
@@ -457,6 +459,7 @@ function pagePermission(pathname: string): string | null {
   if (first === "delivery-capacity") return "delivery_capacity.view";
   if (first === "delivery-blackouts") return "delivery_blackouts.view";
   if (first === "bakeries") return "bakeries.view";
+  if (first === "b2b") return "wholesale.manage";
   if (first === "orders") {
     if (segments[1] === "phone") return "orders.create_phone";
     return "orders.view";

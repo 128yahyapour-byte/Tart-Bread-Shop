@@ -17,7 +17,13 @@ const statusLabels: Record<string, string> = {
 const paymentLabels: Record<string, string> = {
   pending: "در انتظار پرداخت", paid: "پرداخت‌شده", failed: "ناموفق", refunded: "برگشت‌خورده", partially_refunded: "برگشت جزئی"
 };
-const methodLabels: Record<string, string> = { online: "آنلاین", cash_on_delivery: "پرداخت در محل", card_to_card: "کارت‌به‌کارت" };
+const methodLabels: Record<string, string> = {
+  online: "آنلاین",
+  cash_on_delivery: "پرداخت در محل",
+  card_to_card: "کارت‌به‌کارت",
+  bank_transfer: "حواله / واریز بانکی",
+  wholesale_credit: "اعتباری عمده"
+};
 
 export default async function OrderDetailPage({ params }: { params: { id: string } }) {
   await requireAdmin("accountant");
@@ -153,6 +159,17 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               {order.customer_notes && <li className="rounded-xl bg-tart-cream p-2.5 text-xs">یادداشت مشتری: {order.customer_notes}</li>}
               {order.cancellation_reason && <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</li>}
               <li className="text-xs text-tart-muted">روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}</li>
+              {order.is_wholesale && (
+                <li className="text-xs leading-6 text-tart-muted">
+                  فاکتور عمده · سررسید:{" "}
+                  <strong className="text-tart-charcoal">
+                    {order.wholesale_due_at ? formatJalali(order.wholesale_due_at, true) : "—"}
+                  </strong>
+                  {order.payment_status !== "paid" && order.wholesale_due_at && new Date(order.wholesale_due_at).getTime() < Date.now() && (
+                    <span className="mr-2 rounded-full bg-tart-red/10 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">سررسید گذشته</span>
+                  )}
+                </li>
+              )}
               <li className="text-xs text-tart-muted">منبع سفارش: {order.source === "phone" ? "تلفنی (ثبت در پنل مدیریت)" : order.source === "subscription" ? "اشتراک هفتگی نان" : "وب‌سایت"}</li>
               {order.payment_ref && <li dir="ltr" className="font-nums text-xs">پیگیری: {order.payment_ref}</li>}
             </ul>

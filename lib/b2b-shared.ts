@@ -41,3 +41,21 @@ export function b2bOrderStatusLabel(status: string): string {
 export function b2bBuyerStatusLabel(status: string): string {
   return B2B_BUYER_STATUS_LABELS[status as B2BBuyerStatus] ?? status;
 }
+
+export const B2B_PAYMENT_STATUS_LABELS: Record<string, string> = {
+  unpaid: "پرداخت‌نشده",
+  partial: "پرداخت جزئی",
+  paid: "پرداخت‌شده",
+  failed: "ناموفق"
+};
+
+export function b2bPaymentStatusLabel(status: string): string {
+  return B2B_PAYMENT_STATUS_LABELS[status] ?? status;
+}
+
+/** نرخ کمیسیون فروش عمده (۵٪) برای نمای تسویهٔ هر نانوایی */
+export const B2B_COMMISSION_RATE = 0.05;
+
+export function b2bCommission(sales: number): number {
+  return Math.round(Math.max(0, sales) * B2B_COMMISSION_RATE);
+}

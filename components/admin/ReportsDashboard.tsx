@@ -66,6 +66,26 @@ type Report = {
     totalAmount: number;
     reasons: { reason: string; orders: number; amount: number }[];
   };
+  wasteFlour: {
+    flourSacks: number;
+    flourWeightKg: number;
+    wastePieces: number;
+    wasteValue: number;
+    wasteShare: number | null;
+    wasteWeightComplete: boolean;
+    wasteProducts: { productId: string; name: string; pieces: number; value: number }[];
+    wasteReasons: { reason: string; pieces: number; value: number }[];
+  };
+  wholesale: {
+    totalOrders: number;
+    totalSales: number;
+    unpaidOrders: number;
+    unpaidBalance: number;
+    bakerySales: { slug: string; name: string; sales: number; orders: number; quantity: number }[];
+    topProducts: { name: string; quantity: number; sales: number }[];
+    topBuyers: { businessName: string; phone: string; orders: number; revenue: number }[];
+    daily: { date: string; label: string; sales: number; orders: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -258,6 +278,44 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
 
   function exportCsv() {
     if (!report) return;
+    const wasteFlour = report.wasteFlour;
+    const flourEmptyExport = wasteFlour.flourSacks === 0 && wasteFlour.flourWeightKg === 0;
+    const wasteEmptyExport = wasteFlour.wastePieces === 0;
+    const wasteFlourRows: (string | number)[][] = flourEmptyExport && wasteEmptyExport
+      ? [["ضایعات و آرد", "در این بازه نه تحویل آردی و نه ضایعات نانی ثبت نشده است.", "", ""]]
+      : [
+          ...(flourEmptyExport
+            ? [["ضایعات و آرد", "در این بازه تحویل آردی ثبت نشده است.", "", ""] as (string | number)[]]
+            : [
+                ["ضایعات و آرد", "تعداد کیسه‌های آرد تحویلی", wasteFlour.flourSacks, "کیسه"] as (string | number)[],
+                ["ضایعات و آرد", "وزن کل آرد تحویلی", wasteFlour.flourWeightKg, "کیلوگرم"] as (string | number)[]
+              ]),
+          ...(wasteEmptyExport
+            ? [["ضایعات و آرد", "در این بازه ضایعات نانی ثبت نشده است.", "", ""] as (string | number)[]]
+            : [
+                ["ضایعات و آرد", "تعداد ضایعات", wasteFlour.wastePieces, "عدد"] as (string | number)[],
+                ["ضایعات و آرد", "برآورد تومانی ضایعات", wasteFlour.wasteValue, "تومان"] as (string | number)[],
+                ...(!flourEmptyExport
+                  ? [
+                      wasteFlour.wasteShare === null
+                        ? ["ضایعات و آرد", "سهم ضایعات از آرد تحویلی", "", wasteFlour.wasteWeightComplete ? "قابل محاسبه نیست" : "وزن محصولات ضایعات ثبت نشده است"] as (string | number)[]
+                        : ["ضایعات و آرد", "سهم ضایعات از آرد تحویلی", wasteFlour.wasteShare, "درصد"] as (string | number)[]
+                    ]
+                  : []),
+                ...wasteFlour.wasteProducts.map((product) => [
+                  "ضایعات و آرد",
+                  `محصول: ${product.name}`,
+                  product.pieces,
+                  `برآورد ${product.value} تومان`
+                ] as (string | number)[]),
+                ...wasteFlour.wasteReasons.map((reason) => [
+                  "ضایعات و آرد",
+                  `دلیل: ${reason.reason}`,
+                  reason.pieces,
+                  `برآورد ${reason.value} تومان`
+                ] as (string | number)[])
+              ])
+        ];
     const rows: (string | number)[][] = [
       ["بخش", "عنوان", "مقدار", "مقدار دوم"],
       ["بازه", report.from, report.to, ""],
@@ -360,6 +418,38 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               reason.amount
             ])
           ]),
+      ...wasteFlourRows,
+      ...(report.wholesale.totalOrders === 0
+        ? [["عمده‌فروشی", "در این بازه سفارش عمده‌ای ثبت نشده است.", "", ""] as (string | number)[]]
+        : [
+            ["عمده‌فروشی", "تعداد سفارش عمده", report.wholesale.totalOrders, "سفارش"] as (string | number)[],
+            ["عمده‌فروشی", "جمع فروش عمده", report.wholesale.totalSales, "تومان"] as (string | number)[],
+            ["عمده‌فروشی", "ماندهٔ پرداخت‌نشده", report.wholesale.unpaidBalance, `${report.wholesale.unpaidOrders} سفارش`] as (string | number)[],
+            ...report.wholesale.bakerySales.map((bakery) => [
+              "عمده‌فروشی",
+              `نانوایی: ${bakery.name}`,
+              bakery.sales,
+              `${bakery.orders} سفارش · ${bakery.quantity} عدد`
+            ] as (string | number)[]),
+            ...report.wholesale.topProducts.map((product) => [
+              "عمده‌فروشی",
+              `محصول: ${product.name}`,
+              product.sales,
+              `${product.quantity} عدد`
+            ] as (string | number)[]),
+            ...report.wholesale.topBuyers.map((buyer) => [
+              "عمده‌فروشی",
+              `خریدار: ${buyer.businessName}`,
+              buyer.revenue,
+              `${buyer.orders} سفارش · ${buyer.phone}`
+            ] as (string | number)[]),
+            ...report.wholesale.daily.map((day) => [
+              "عمده‌فروشی",
+              `روز: ${day.label}`,
+              day.sales,
+              `${day.orders} سفارش`
+            ] as (string | number)[])
+          ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
@@ -381,6 +471,9 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
     report.subscriptionSummary.draftsBuilt === 0 &&
     report.subscriptionSummary.weeksSkipped === 0
   );
+  const wasteFlour = report?.wasteFlour;
+  const flourEmpty = !wasteFlour || (wasteFlour.flourSacks === 0 && wasteFlour.flourWeightKg === 0);
+  const wasteEmpty = !wasteFlour || wasteFlour.wastePieces === 0;
 
   return (
     <div className="space-y-5">
@@ -823,6 +916,254 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                           <th scope="row" className="max-w-[260px] py-3 text-right font-bold text-pretty">{reason.reason}</th>
                           <td className="py-3 font-nums">{faNumber(reason.orders)}</td>
                           <td className="py-3 font-nums">{formatToman(reason.amount, false)} تومان</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </article>
+        </section>
+        {wasteFlour && (
+          <section>
+            <article className={cardClass}>
+              <div>
+                <h2 className="font-extrabold">ضایعات و آرد</h2>
+                <p className="text-xs text-tart-muted">تعداد کیسه و وزن کل آرد تحویلی، تعداد و برآورد تومانی ضایعات، سهم ضایعات از آرد تحویلی و تفکیک ضایعات به تفکیک محصول و دلیل در این بازه</p>
+              </div>
+              {flourEmpty && wasteEmpty ? (
+                <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه نه تحویل آردی و نه ضایعات نانی ثبت نشده است.</p>
+              ) : (
+                <div className="mt-3">
+                  <div className="grid gap-2 text-center sm:grid-cols-2 xl:grid-cols-5">
+                    {flourEmpty ? (
+                      <div className="rounded-xl bg-tart-cream p-3 sm:col-span-2 xl:col-span-2">
+                        <p className="text-xs text-tart-muted">تحویل آرد</p>
+                        <p className="mt-1 text-sm leading-7 text-tart-muted">در این بازه تحویل آردی ثبت نشده است.</p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="rounded-xl bg-tart-cream p-3">
+                          <p className="text-xs text-tart-muted">تعداد کیسه‌های آرد</p>
+                          <strong className="mt-1 block font-nums text-xl">{faNumber(wasteFlour.flourSacks)}</strong>
+                          <span className="mt-1 block text-xs text-tart-muted">کیسه</span>
+                        </div>
+                        <div className="rounded-xl bg-tart-cream p-3">
+                          <p className="text-xs text-tart-muted">وزن کل آرد تحویلی</p>
+                          <strong className="mt-1 block font-nums text-xl">{faNumber(wasteFlour.flourWeightKg)}</strong>
+                          <span className="mt-1 block text-xs text-tart-muted">کیلوگرم</span>
+                        </div>
+                      </>
+                    )}
+                    {wasteEmpty ? (
+                      <div className="rounded-xl bg-tart-cream p-3 sm:col-span-2 xl:col-span-2">
+                        <p className="text-xs text-tart-muted">ضایعات نان</p>
+                        <p className="mt-1 text-sm leading-7 text-tart-muted">در این بازه ضایعات نانی ثبت نشده است.</p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="rounded-xl bg-tart-red/8 p-3">
+                          <p className="text-xs text-tart-red-dark">تعداد ضایعات</p>
+                          <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faNumber(wasteFlour.wastePieces)}</strong>
+                          <span className="mt-1 block text-xs text-tart-red-dark">عدد</span>
+                        </div>
+                        <div className="rounded-xl bg-tart-red/8 p-3">
+                          <p className="text-xs text-tart-red-dark">برآورد تومانی ضایعات</p>
+                          <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{formatToman(wasteFlour.wasteValue, false)}</strong>
+                          <span className="mt-1 block text-xs text-tart-red-dark">تومان</span>
+                        </div>
+                      </>
+                    )}
+                    {!flourEmpty && !wasteEmpty && (
+                      <div className="rounded-xl bg-tart-gold/15 p-3">
+                        <p className="text-xs text-tart-brown">سهم ضایعات از آرد تحویلی</p>
+                        <strong className="mt-1 block font-nums text-xl text-tart-brown">
+                          {wasteFlour.wasteShare === null ? "—" : `${faScore(wasteFlour.wasteShare)}٪`}
+                        </strong>
+                        <span className="mt-1 block text-[11px] leading-5 text-tart-brown">بر اساس وزن ضایعات و آرد تحویلی</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {!flourEmpty && !wasteEmpty && wasteFlour.wasteShare === null && (
+                    <p className="mt-3 rounded-xl bg-tart-gold/12 px-4 py-3 text-xs leading-6 text-tart-brown">
+                      {wasteFlour.wasteWeightComplete
+                        ? "برای محاسبهٔ سهم ضایعات از آرد تحویلی، وزن آرد تحویلی و وزن محصولات ضایعات باید بزرگ‌تر از صفر باشد."
+                        : "وزن همهٔ محصولات ضایعاتی در فهرست محصولات ثبت نشده است؛ سهم ضایعات از آرد تحویلی قابل محاسبه نیست."}
+                    </p>
+                  )}
+
+                  {!wasteEmpty && (
+                    <>
+                      <h3 className="mt-4 text-sm font-extrabold">تفکیک ضایعات به تفکیک محصول</h3>
+                      <div className="mt-2 overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-sm">
+                          <thead>
+                            <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                              <th scope="col" className="py-2">محصول</th>
+                              <th scope="col" className="py-2">تعداد</th>
+                              <th scope="col" className="py-2">برآورد تومانی</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {wasteFlour.wasteProducts.map((product) => (
+                              <tr key={product.productId} className="border-b border-tart-charcoal/5 last:border-0">
+                                <th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{product.name}</th>
+                                <td className="py-3 font-nums">{faNumber(product.pieces)}</td>
+                                <td className="py-3 font-nums">{formatToman(product.value, false)} تومان</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <h3 className="mt-4 text-sm font-extrabold">تفکیک ضایعات به تفکیک دلیل</h3>
+                      <div className="mt-2 overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-sm">
+                          <thead>
+                            <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                              <th scope="col" className="py-2">دلیل</th>
+                              <th scope="col" className="py-2">تعداد</th>
+                              <th scope="col" className="py-2">برآورد تومانی</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {wasteFlour.wasteReasons.map((reason) => (
+                              <tr key={reason.reason} className="border-b border-tart-charcoal/5 last:border-0">
+                                <th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{reason.reason}</th>
+                                <td className="py-3 font-nums">{faNumber(reason.pieces)}</td>
+                                <td className="py-3 font-nums">{formatToman(reason.value, false)} تومان</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </article>
+          </section>
+        )}
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">عمده‌فروشی</h2>
+              <p className="text-xs text-tart-muted">فروش هر نانوایی، محصولات پرفروش، خریداران برتر، بدهی‌های پرداخت‌نشده و روند روزانهٔ سفارش‌های عمده در این بازه</p>
+            </div>
+            {report.wholesale.totalOrders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارش عمده‌ای ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 text-center sm:grid-cols-3">
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">سفارش‌های عمده</p>
+                    <strong className="mt-1 block font-nums text-xl">{faNumber(report.wholesale.totalOrders)}</strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-red/8 p-3">
+                    <p className="text-xs text-tart-red-dark">جمع فروش عمده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{formatToman(report.wholesale.totalSales, false)} <span className="text-xs font-bold">تومان</span></strong>
+                  </div>
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">بدهی‌های پرداخت‌نشده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{formatToman(report.wholesale.unpaidBalance, false)} <span className="text-xs font-bold">تومان</span></strong>
+                    <span className="mt-1 block font-nums text-[11px] text-tart-brown">{faNumber(report.wholesale.unpaidOrders)} سفارش</span>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">فروش هر نانوایی</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[460px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">نانوایی</th>
+                        <th scope="col" className="py-2">سفارش</th>
+                        <th scope="col" className="py-2">تعداد نان</th>
+                        <th scope="col" className="py-2">فروش</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.wholesale.bakerySales.map((bakery) => (
+                        <tr key={bakery.slug} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="max-w-[240px] truncate py-3 text-right font-bold">{bakery.name}</th>
+                          <td className="py-3 font-nums">{faNumber(bakery.orders)}</td>
+                          <td className="py-3 font-nums">{faNumber(bakery.quantity)}</td>
+                          <td className="py-3 font-nums font-bold">{formatToman(bakery.sales)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold">محصولات پرفروش عمده</h3>
+                    <div className="mt-2 overflow-x-auto">
+                      <table className="w-full min-w-[340px] text-sm">
+                        <thead>
+                          <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                            <th scope="col" className="py-2">محصول</th>
+                            <th scope="col" className="py-2">تعداد</th>
+                            <th scope="col" className="py-2">فروش</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.wholesale.topProducts.map((product, index) => (
+                            <tr key={`${product.name}-${index}`} className="border-b border-tart-charcoal/5 last:border-0">
+                              <th scope="row" className="max-w-[200px] truncate py-2.5 text-right font-bold">{product.name}</th>
+                              <td className="py-2.5 font-nums">{faNumber(product.quantity)}</td>
+                              <td className="py-2.5 font-nums">{formatToman(product.sales)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold">خریداران برتر عمده</h3>
+                    <div className="mt-2 overflow-x-auto">
+                      <table className="w-full min-w-[340px] text-sm">
+                        <thead>
+                          <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                            <th scope="col" className="py-2">خریدار</th>
+                            <th scope="col" className="py-2">سفارش</th>
+                            <th scope="col" className="py-2">خرید</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.wholesale.topBuyers.map((buyer, index) => (
+                            <tr key={`${buyer.businessName}-${index}`} className="border-b border-tart-charcoal/5 last:border-0">
+                              <th scope="row" className="max-w-[200px] py-2.5 text-right">
+                                <span className="block truncate font-bold">{buyer.businessName}</span>
+                                <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{buyer.phone}</span>
+                              </th>
+                              <td className="py-2.5 font-nums">{faNumber(buyer.orders)}</td>
+                              <td className="py-2.5 font-nums font-bold">{formatToman(buyer.revenue)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">روند روزانهٔ سفارش‌های عمده</h3>
+                <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-tart-charcoal/8">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2 pr-3">روز</th>
+                        <th scope="col" className="py-2">سفارش</th>
+                        <th scope="col" className="py-2 pl-3">فروش</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.wholesale.daily.map((day) => (
+                        <tr key={day.date} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-right font-bold">{day.label}</th>
+                          <td className="py-2.5 font-nums">{faNumber(day.orders)}</td>
+                          <td className="py-2.5 pl-3 font-nums font-bold">{formatToman(day.sales)}</td>
                         </tr>
                       ))}
                     </tbody>

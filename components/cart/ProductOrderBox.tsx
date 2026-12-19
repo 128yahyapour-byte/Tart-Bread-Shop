@@ -83,7 +83,7 @@ export default function ProductOrderBox({
           setStatus({ type: "ok", text: "به سبد اضافه شد؛ سبد را از سربرگ ببینید." });
           window.setTimeout(() => setStatus(null), 2500);
         }}
-        className="w-full rounded-full bg-tart-red py-3.5 font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark disabled:opacity-50"
+        className="motion-press w-full rounded-full bg-tart-red py-3.5 font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition duration-150 hover:bg-tart-red-dark active:scale-[.98] disabled:opacity-50"
       >
         {!canOrder ? "سفارش آنلاین ممکن نیست" : "افزودن به سبد خرید"}
       </button>

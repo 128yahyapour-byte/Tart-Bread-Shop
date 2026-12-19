@@ -49,7 +49,7 @@ export default function HonorsGallery({ items }: { items: GalleryItem[] }) {
               width={item.width}
               height={item.height}
               loading="lazy"
-              className="max-h-[420px] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+              className="max-h-[420px] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
             />
             <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-tart-charcoal/85 to-transparent p-4 text-white">
               <strong className="block text-sm font-extrabold">{item.caption}</strong>

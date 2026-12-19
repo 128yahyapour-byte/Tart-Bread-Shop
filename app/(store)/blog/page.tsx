@@ -48,7 +48,7 @@ export default async function BlogPage() {
           <Link href={`/blog/${lead.slug}`} className="group relative mb-6 block min-h-64 overflow-hidden bg-tart-wheat md:mb-0 md:min-h-[390px]">
             {lead.cover_image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={lead.cover_image} alt={lead.cover_image_alt ?? lead.title} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]" />
+              <img src={lead.cover_image} alt={lead.cover_image_alt ?? lead.title} className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
             ) : <div className="absolute inset-0 grid place-items-center bg-tart-wheat font-latin text-sm font-bold tracking-[0.2em] text-tart-brown/70">TART BREAD</div>}
           </Link>
           <div className="flex flex-col items-start justify-center py-2">

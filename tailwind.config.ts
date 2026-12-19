@@ -1,7 +1,12 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
+  content: [
+    "./app/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./lib/**/*.{ts,tsx}",
+    "./modules/**/*.{ts,tsx}"
+  ],
   theme: {
     extend: {
       colors: {
@@ -18,22 +23,65 @@ const config: Config = {
           green: "var(--tart-green)",
           warning: "var(--tart-warning)",
           info: "var(--tart-info)"
-        }
+        },
+        /* نقش‌های معنایی M3 — فقط از متغیرهای معنایی خوانده می‌شوند تا با Dynamic Color جایگزین‌پذیر بمانند */
+        primary: "var(--m3-primary)",
+        "on-primary": "var(--m3-on-primary)",
+        "primary-container": "var(--m3-primary-container)",
+        "on-primary-container": "var(--m3-on-primary-container)",
+        secondary: "var(--m3-secondary)",
+        "on-secondary": "var(--m3-on-secondary)",
+        "secondary-container": "var(--m3-secondary-container)",
+        "on-secondary-container": "var(--m3-on-secondary-container)",
+        background: "var(--m3-background)",
+        surface: "var(--m3-surface)",
+        "surface-variant": "var(--m3-surface-variant)",
+        "on-surface": "var(--m3-on-surface)",
+        "on-surface-variant": "var(--m3-on-surface-variant)",
+        outline: "var(--m3-outline)",
+        "outline-variant": "var(--m3-outline-variant)",
+        error: "var(--m3-error)",
+        "on-error": "var(--m3-on-error)",
+        "error-container": "var(--m3-error-container)",
+        "on-error-container": "var(--m3-on-error-container)",
+        success: "var(--m3-success)",
+        "on-success": "var(--m3-on-success)",
+        "success-container": "var(--m3-success-container)",
+        "on-success-container": "var(--m3-on-success-container)",
+        scrim: "var(--m3-scrim)"
       },
       fontFamily: {
         sans: ["var(--font-vazirmatn)", "Tahoma", "sans-serif"],
-        latin: ["var(--font-space-grotesk)", "Arial", "sans-serif"]
+        latin: ["var(--font-space-grotesk)", "Arial", "sans-serif"],
+        /* دو خانوادهٔ پوستهٔ تازه: Display برای عناوین و قیمت‌ها، Neutral برای متن فارسی */
+        display: ["var(--font-space-grotesk)", "Arial", "sans-serif"],
+        neutral: ["var(--font-vazirmatn)", "Tahoma", "sans-serif"]
       },
       borderRadius: {
         sm: "8px",
         md: "16px",
         lg: "24px",
-        xl: "32px"
+        xl: "32px",
+        /* شعاع‌های توکن پوستهٔ تازه */
+        "m3-sm": "var(--m3-radius-sm)",
+        "m3-md": "var(--m3-radius-md)",
+        "m3-lg": "var(--m3-radius-lg)",
+        "m3-xl": "var(--m3-radius-xl)",
+        "m3-full": "var(--m3-radius-full)"
       },
       boxShadow: {
         soft: "0 4px 24px rgba(26,26,26,.06)",
         hover: "0 12px 40px rgba(217,38,38,.18)",
-        card: "0 24px 60px rgba(26,26,26,.14)"
+        card: "0 24px 60px rgba(26,26,26,.14)",
+        /* سایه‌های نرم توکنی */
+        "m3-1": "var(--m3-elev-1)",
+        "m3-2": "var(--m3-elev-2)",
+        "m3-3": "var(--m3-elev-3)"
+      },
+      transitionTimingFunction: {
+        "m3-standard": "var(--m3-ease-standard)",
+        "m3-emphasized-decelerate": "var(--m3-ease-emphasized-decelerate)",
+        "m3-emphasized-accelerate": "var(--m3-ease-emphasized-accelerate)"
       }
     }
   },

@@ -224,7 +224,7 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
         </div>
 
         {loading ? (
-          <p className="animate-pulse rounded-xl bg-tart-cream p-6 text-center text-sm text-tart-muted">در حال خواندن روزها…</p>
+          <p className="tart-loading rounded-xl bg-tart-cream p-6 text-center text-sm text-tart-muted">در حال خواندن روزها…</p>
         ) : loadError ? null : groupedBlackouts.length === 0 ? (
           <p className="rounded-xl border border-dashed border-tart-charcoal/15 bg-tart-cream/50 p-8 text-center text-sm leading-7 text-tart-muted">همهٔ روزها و بازه‌های تحویل باز هستند.</p>
         ) : (

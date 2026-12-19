@@ -1,0 +1,172 @@
+/* ============================================================================
+   شالودهٔ توکن‌های طراحی نان تارت — نقش‌های معنایی Material 3
+   دارک‌مود پیش‌فرض (پس‌زمینهٔ #1A1B2E با اکسنت نارنجی/طلایی) و حالت روشن با
+   data-theme="light". هیچ مؤلفه‌ای رنگ خام نمی‌خواند؛ همه از متغیرهای معنایی
+   پایین می‌خوانند تا در آینده با Dynamic Color جایگزین‌پذیر باشند.
+   نسخهٔ ماشینی همین توکن‌ها: modules/shared/tokens.json
+   ============================================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ── نقش‌های رنگی (دارکمود پیش‌فرض) ─────────────────────────────── */
+  --m3-primary: #f97316;                    /* اکسنت نارنجی */
+  --m3-on-primary: #1f1308;
+  --m3-primary-container: #5b2a0c;
+  --m3-on-primary-container: #ffd8b5;
+
+  --m3-secondary: #fbbf24;                  /* اکسنت طلایی */
+  --m3-on-secondary: #221a02;
+  --m3-secondary-container: #4a3a05;
+  --m3-on-secondary-container: #fde68a;
+
+  --m3-background: #1a1b2e;                 /* پس‌زمینهٔ دارکمود */
+  --m3-surface: #202134;
+  --m3-surface-variant: #2b2c44;
+  --m3-on-surface: #f5f2ee;                 /* متن قهوه‌ای تیره در حالت روشن؛ اینجا روشن */
+  --m3-on-surface-variant: #bdb4a8;
+  --m3-outline: #55566f;
+  --m3-outline-variant: #3a3b55;
+
+  --m3-error: #ef4444;
+  --m3-on-error: #2b0808;
+  --m3-error-container: #5c1616;
+  --m3-on-error-container: #ffdad6;
+
+  --m3-success: #22c55e;
+  --m3-on-success: #06210f;
+  --m3-success-container: #14421c;
+  --m3-on-success-container: #b7f4c4;
+
+  --m3-scrim: rgba(10, 10, 20, 0.55);
+  --m3-header-bg: rgba(26, 27, 46, 0.72);
+  --m3-navbar-bg: rgba(32, 33, 52, 0.88);
+
+  /* ── خانوادهٔ فونت — حداکثر دو خانواده ──────────────────────────── */
+  --m3-font-display: var(--font-space-grotesk), "Space Grotesk", Arial, sans-serif; /* عناوین و قیمت‌ها */
+  --m3-font-neutral: var(--font-vazirmatn), Vazirmatn, Tahoma, sans-serif;         /* متن و اعداد فارسی */
+
+  /* ── مقیاس تایپوگرافی هم‌خوان با M3 (اندازه/ارتفاع خط) ──────────── */
+  --m3-type-display-large: 3.5625rem / 4rem;    /* 57/64 */
+  --m3-type-display-medium: 2.8125rem / 3.25rem; /* 45/52 */
+  --m3-type-display-small: 2.25rem / 2.75rem;    /* 36/44 */
+  --m3-type-headline-large: 2rem / 2.5rem;       /* 32/40 */
+  --m3-type-headline-medium: 1.75rem / 2.25rem;  /* 28/36 */
+  --m3-type-headline-small: 1.5rem / 2rem;       /* 24/32 */
+  --m3-type-title-large: 1.375rem / 1.75rem;     /* 22/28 */
+  --m3-type-title-medium: 1rem / 1.5rem;         /* 16/24 */
+  --m3-type-title-small: 0.875rem / 1.25rem;     /* 14/20 */
+  --m3-type-body-large: 1rem / 1.5rem;           /* 16/24 */
+  --m3-type-body-medium: 0.875rem / 1.25rem;     /* 14/20 */
+  --m3-type-body-small: 0.75rem / 1rem;          /* 12/16 */
+  --m3-type-label-large: 0.875rem / 1.25rem;     /* 14/20 */
+  --m3-type-label-medium: 0.75rem / 1rem;        /* 12/16 */
+  --m3-type-label-small: 0.6875rem / 1rem;       /* 11/16 */
+
+  /* ── مقیاس فاصله (۴ تا ۱۲۸) ─────────────────────────────────────── */
+  --m3-space-1: 4px;
+  --m3-space-2: 8px;
+  --m3-space-3: 12px;
+  --m3-space-4: 16px;
+  --m3-space-6: 24px;
+  --m3-space-8: 32px;
+  --m3-space-12: 48px;
+  --m3-space-16: 64px;
+  --m3-space-24: 96px;
+  --m3-space-32: 128px;
+
+  /* ── شعاع‌ها ────────────────────────────────────────────────────── */
+  --m3-radius-sm: 8px;
+  --m3-radius-md: 12px;
+  --m3-radius-lg: 16px;
+  --m3-radius-xl: 24px;
+  --m3-radius-full: 9999px;
+
+  /* ── سایه‌های نرم ──────────────────────────────────────────────── */
+  --m3-elev-1: 0 1px 2px rgba(15, 12, 8, 0.1), 0 1px 3px rgba(15, 12, 8, 0.14);
+  --m3-elev-2: 0 1px 2px rgba(15, 12, 8, 0.1), 0 2px 6px rgba(15, 12, 8, 0.14);
+  --m3-elev-3: 0 1px 2px rgba(15, 12, 8, 0.1), 0 8px 24px rgba(15, 12, 8, 0.18);
+
+  /* ── منحنی‌های easing هم‌خوان با M3 ────────────────────────────── */
+  --m3-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --m3-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --m3-ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* ── مدت‌های حرکت ─────────────────────────────────────────────── */
+  --m3-duration-short: 100ms;
+  --m3-duration-medium: 250ms;
+  --m3-duration-long: 400ms;
+
+  /* ── پوستهٔ موبایل ────────────────────────────────────────────── */
+  --m3-header-height: 64px;
+  --m3-header-height-compact: 56px;
+  --m3-navbar-height: 64px;
+  --m3-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* حالت روشن به‌عنوان گزینه؛ دارک‌مود بدون هیچ خصوصیتی پیش‌فرض است */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --m3-primary: #f97316;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: #ffedd5;
+  --m3-on-primary-container: #7c2d12;
+
+  --m3-secondary: #fbbf24;
+  --m3-on-secondary: #221a02;
+  --m3-secondary-container: #fef3c7;
+  --m3-on-secondary-container: #78350f;
+
+  --m3-background: #f5f2ee;                 /* پس‌زمینهٔ گرم روشن */
+  --m3-surface: #faf7f2;
+  --m3-surface-variant: #ece6dd;
+  --m3-on-surface: #3b2f2f;                 /* متن قهوه‌ای تیره */
+  --m3-on-surface-variant: #6f6257;
+  --m3-outline: #a9a196;
+  --m3-outline-variant: #d6cfc5;
+
+  --m3-error: #ef4444;
+  --m3-on-error: #ffffff;
+  --m3-error-container: #fee2e2;
+  --m3-on-error-container: #7f1d1d;
+
+  --m3-success: #22c55e;
+  --m3-on-success: #06210f;
+  --m3-success-container: #dcfce7;
+  --m3-on-success-container: #14532d;
+
+  --m3-scrim: rgba(26, 20, 14, 0.45);
+  --m3-header-bg: rgba(245, 242, 238, 0.78);
+  --m3-navbar-bg: rgba(250, 247, 242, 0.92);
+}
+
+/* ── ابزارهای پوسته ────────────────────────────────────────────── */
+
+/* میکرو-بافت دانهٔ بسیار ظریف پس‌زمینه؛ روی هر سطحی قابل افزودن است */
+.m3-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.8'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  border-radius: inherit;
+}
+
+/* اعداد فارسی روی متن قیمت‌ها و تاریخ‌ها */
+.m3-fa-nums {
+  font-family: var(--m3-font-neutral);
+  font-variant-numeric: tabular-nums;
+}
+
+/* حرکت کمتر برای کاربران prefers-reduced-motion در پوستهٔ تازه */
+@media (prefers-reduced-motion: reduce) {
+  .m3-reduce-motion,
+  .m3-reduce-motion * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

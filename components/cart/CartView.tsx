@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman } from "@/lib/money";
 import type { CartQuotePayload } from "@/lib/cart-quote";
@@ -81,7 +81,7 @@ export default function CartView() {
   }
 
   if (!ready) {
-    return <p className="animate-pulse rounded-2xl bg-white p-10 text-center text-sm text-tart-muted">در حال بارگذاری سبد…</p>;
+    return <p className="tart-loading rounded-2xl bg-white p-10 text-center text-sm text-tart-muted">در حال بارگذاری سبد…</p>;
   }
 
   if (items.length === 0) {
@@ -106,20 +106,21 @@ export default function CartView() {
         )}
         {items.map((item) => {
           const itemImage = item.image ?? thumbs[item.productId] ?? null;
+          const transitionStyle = { viewTransitionName: `cart-item-${item.productId}` } as CSSProperties;
           return (
             <div key={item.productId} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
               <div className="flex items-start gap-3">
                 <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-white">
                   {itemImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={itemImage} srcSet={breadSrcSet(itemImage)} sizes="64px" alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" />
+                    <img style={transitionStyle} src={itemImage} srcSet={breadSrcSet(itemImage)} sizes="64px" alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                   ) : (
-                    <span className="grid h-full w-full place-items-center font-latin text-[9px] text-tart-brown/60">TART</span>
+                    <span style={transitionStyle} className="grid h-full w-full place-items-center font-latin text-[9px] text-tart-brown/60">TART</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/products/${item.slug}`} className="min-w-0 break-words text-sm font-extrabold leading-6 hover:text-tart-red">{item.name}</Link>
+                    <Link href={`/products/${item.slug}`} data-view-transition="product-cart" className="min-w-0 break-words text-sm font-extrabold leading-6 hover:text-tart-red">{item.name}</Link>
                     <button type="button" onClick={() => remove(item.productId)} aria-label="حذف" className="shrink-0 rounded-full border border-tart-red/30 px-2.5 py-1 text-[10px] font-bold text-tart-red transition hover:bg-tart-red/8">
                       حذف
                     </button>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import ServiceWorkerRegister from "./ServiceWorkerRegister";
+import ThemeInit from "@/modules/shared/ThemeInit";
 import { businessJsonLd, safeJsonLd } from "@/lib/seo";
 import "./globals.css";
 
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${spaceGrotesk.variable}`}>
       <body className="font-sans">
+        <ThemeInit />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(businessJsonLd()) }} />
         <ServiceWorkerRegister />
         {children}

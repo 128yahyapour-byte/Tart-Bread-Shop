@@ -142,7 +142,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2">
-        <ProductGallery images={images} name={product.name} />
+        <ProductGallery images={images} name={product.name} viewTransitionId={`cart-item-${product.id}`} />
 
         <div className="space-y-5">
           <div>
@@ -251,7 +251,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
               const relatedRemaining = !related.is_available_today ? 0 : dailyStockRemaining(related.daily_stock, dailyStockUsedToday(related));
               const relatedCover = related.product_images?.find((image: any) => image.is_cover) ?? related.product_images?.[0];
               return (
-                <div key={related.id} className="rounded-3xl border border-tart-charcoal/6 bg-white p-4">
+                <div key={related.id} className="scroll-reveal rounded-3xl border border-tart-charcoal/6 bg-white p-4">
                   <div className="relative mb-3">
                     <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-white">
                       {relatedCover ? (

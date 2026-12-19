@@ -216,7 +216,7 @@ export default function CheckoutFlow({
   const canOrder = items.length > 0 && items.every((item) => item.price > 0);
 
   if (!ready) {
-    return <p className="animate-pulse rounded-2xl bg-white p-10 text-center text-sm text-tart-muted">در حال آماده‌سازی سبد…</p>;
+    return <p className="tart-loading rounded-2xl bg-white p-10 text-center text-sm text-tart-muted">در حال آماده‌سازی سبد…</p>;
   }
 
   if (ready && items.length === 0) {

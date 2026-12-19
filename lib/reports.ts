@@ -214,6 +214,215 @@ type CancelledSummary = {
   reasons: CancelledReasonSummary[];
 };
 
+type WholesaleBakerySummary = { slug: string; name: string; sales: number; orders: number; quantity: number };
+type WholesaleTopProduct = { name: string; quantity: number; sales: number };
+type WholesaleTopBuyer = { businessName: string; phone: string; orders: number; revenue: number };
+type WholesaleDailyPoint = { date: string; label: string; sales: number; orders: number };
+type WholesaleSummary = {
+  totalOrders: number;
+  totalSales: number;
+  unpaidOrders: number;
+  unpaidBalance: number;
+  bakerySales: WholesaleBakerySummary[];
+  topProducts: WholesaleTopProduct[];
+  topBuyers: WholesaleTopBuyer[];
+  daily: WholesaleDailyPoint[];
+};
+
+const EMPTY_WHOLESALE: WholesaleSummary = {
+  totalOrders: 0,
+  totalSales: 0,
+  unpaidOrders: 0,
+  unpaidBalance: 0,
+  bakerySales: [],
+  topProducts: [],
+  topBuyers: [],
+  daily: []
+};
+
+async function fetchWholesaleReport(
+  supabase: DbClient,
+  fromDateString: string,
+  toDateString: string
+): Promise<WholesaleSummary> {
+  type WholesaleOrderRow = {
+    id: string;
+    business_name: string;
+    contact_phone: string;
+    delivery_date: string;
+    status: string;
+    total: number;
+    payment_status: string;
+  };
+  type WholesaleItemRow = {
+    order_id: string;
+    bakery_slug: string;
+    bakery_name: string;
+    product_name: string;
+    quantity: number;
+    line_total: number;
+  };
+
+  const PAGE = 1000;
+  const orderRows: WholesaleOrderRow[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("b2b_orders")
+      .select("id, business_name, contact_phone, delivery_date, status, total, payment_status")
+      .gte("delivery_date", fromDateString)
+      .lte("delivery_date", toDateString)
+      .order("delivery_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) {
+      if (/does not exist|column .* does not exist/i.test(error.message ?? "")) return EMPTY_WHOLESALE;
+      throw new Error("گزارش عمده‌فروشی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    const page = (data ?? []) as WholesaleOrderRow[];
+    orderRows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= MAX_ORDERS) break;
+  }
+
+  const activeOrders = orderRows.filter((order) => !["cancelled", "rejected"].includes(order.status));
+  if (!activeOrders.length) return EMPTY_WHOLESALE;
+
+  let totalSales = 0;
+  let unpaidOrders = 0;
+  let unpaidBalance = 0;
+  const perBakery = new Map<string, { name: string; sales: number; orders: number; quantity: number }>();
+  const perBuyer = new Map<string, { businessName: string; phone: string; orders: number; revenue: number }>();
+  const perDay = new Map<string, { sales: number; orders: number }>();
+
+  for (const order of activeOrders) {
+    const amount = Number(order.total) || 0;
+    totalSales += amount;
+    if (order.payment_status !== "paid") {
+      unpaidOrders += 1;
+      unpaidBalance += amount;
+    }
+
+    const buyerKey = `${order.business_name}|${order.contact_phone}`;
+    const buyer = perBuyer.get(buyerKey) ?? {
+      businessName: order.business_name || "خریدار عمده",
+      phone: order.contact_phone || "",
+      orders: 0,
+      revenue: 0
+    };
+    buyer.orders += 1;
+    buyer.revenue += amount;
+    perBuyer.set(buyerKey, buyer);
+
+    const day = perDay.get(order.delivery_date) ?? { sales: 0, orders: 0 };
+    day.sales += amount;
+    day.orders += 1;
+    perDay.set(order.delivery_date, day);
+  }
+
+  const itemsByOrder = new Map<string, WholesaleItemRow[]>();
+  for (const group of chunks(activeOrders.map((order) => order.id), 100)) {
+    const { data, error } = await supabase
+      .from("b2b_order_items")
+      .select("order_id, bakery_slug, bakery_name, product_name, quantity, line_total")
+      .in("order_id", group);
+    if (error) {
+      if (/does not exist/i.test(error.message ?? "")) return EMPTY_WHOLESALE;
+      throw new Error("اقلام سفارش‌های عمده بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    for (const item of (data ?? []) as WholesaleItemRow[]) {
+      const current = itemsByOrder.get(item.order_id) ?? [];
+      current.push(item);
+      itemsByOrder.set(item.order_id, current);
+    }
+  }
+
+  const perProduct = new Map<string, WholesaleTopProduct>();
+  for (const order of activeOrders) {
+    for (const item of itemsByOrder.get(order.id) ?? []) {
+      const sales = Number(item.line_total) || 0;
+      const quantity = Number(item.quantity) || 0;
+      const bakery = perBakery.get(item.bakery_slug) ?? {
+        name: item.bakery_name,
+        sales: 0,
+        orders: 0,
+        quantity: 0
+      };
+      bakery.name = item.bakery_name || bakery.name;
+      bakery.sales += sales;
+      bakery.quantity += quantity;
+      perBakery.set(item.bakery_slug, bakery);
+
+      const productKey = `${item.product_name}|${item.bakery_slug}`;
+      const product = perProduct.get(productKey) ?? { name: item.product_name, quantity: 0, sales: 0 };
+      product.quantity += quantity;
+      product.sales += sales;
+      perProduct.set(productKey, product);
+    }
+  }
+  const orderCountsByBakery = new Map<string, Set<string>>();
+  for (const [orderId, rows] of itemsByOrder) {
+    for (const row of rows) {
+      const set = orderCountsByBakery.get(row.bakery_slug) ?? new Set<string>();
+      set.add(orderId);
+      orderCountsByBakery.set(row.bakery_slug, set);
+    }
+  }
+  for (const [slug, bakery] of perBakery) {
+    bakery.orders = orderCountsByBakery.get(slug)?.size ?? 0;
+  }
+
+  return {
+    totalOrders: activeOrders.length,
+    totalSales,
+    unpaidOrders,
+    unpaidBalance,
+    bakerySales: [...perBakery.entries()]
+      .map(([slug, bakery]) => ({ slug, ...bakery }))
+      .sort((a, b) => b.sales - a.sales || a.name.localeCompare(b.name, "fa")),
+    topProducts: [...perProduct.values()]
+      .sort((a, b) => b.sales - a.sales || b.quantity - a.quantity || a.name.localeCompare(b.name, "fa"))
+      .slice(0, 8),
+    topBuyers: [...perBuyer.values()]
+      .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders || a.businessName.localeCompare(b.businessName, "fa"))
+      .slice(0, 8)
+      .map((buyer) => ({ ...buyer, phone: maskPhone(buyer.phone) })),
+    daily: [...perDay.entries()]
+      .map(([date, value]) => ({
+        date,
+        label: formatJalali(new Date(`${date}T12:00:00Z`)),
+        sales: value.sales,
+        orders: value.orders
+      }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  };
+}
+
+type WasteFlourProduct = { productId: string; name: string; pieces: number; value: number };
+type WasteFlourReason = { reason: string; pieces: number; value: number };
+type WasteFlourSummary = {
+  flourSacks: number;
+  flourWeightKg: number;
+  wastePieces: number;
+  wasteValue: number;
+  wasteShare: number | null;
+  wasteWeightComplete: boolean;
+  wasteProducts: WasteFlourProduct[];
+  wasteReasons: WasteFlourReason[];
+};
+
+const EMPTY_WASTE_FLOUR: WasteFlourSummary = {
+  flourSacks: 0,
+  flourWeightKg: 0,
+  wastePieces: 0,
+  wasteValue: 0,
+  wasteShare: null,
+  wasteWeightComplete: true,
+  wasteProducts: [],
+  wasteReasons: []
+};
+
 function roundScore(value: number): number {
   return Math.round(value * 10) / 10;
 }
@@ -516,6 +725,168 @@ async function fetchQualitySummary(
   };
 }
 
+/**
+ * ضایعات و آرد: تحویل‌های آرد و ضایعات ثبت‌شده در روزهای بازه.
+ * تعداد کیسه و وزن کل آرد، تعداد و برآورد تومانی ضایعات، سهم وزنی ضایعات از
+ * آرد تحویلی (اگر وزن همهٔ محصولات ضایعاتی ثبت شده باشد) و تفکیک ضایعات به
+ * تفکیک محصول و دلیل.
+ */
+async function fetchWasteFlourSummary(
+  supabase: DbClient,
+  fromDate: JalaliDateParts,
+  toDate: JalaliDateParts
+): Promise<WasteFlourSummary> {
+  const fromDateString = gregorianDateString(fromDate);
+  const toDateString = gregorianDateString(toDate);
+  type WasteRow = {
+    id: string;
+    product_id: string | null;
+    quantity: number;
+    reason: string | null;
+    unit_price: number | null;
+  };
+  type FlourRow = { id: string; sack_count: number; weight_per_sack: number };
+  const PAGE = 1000;
+
+  const wasteRows: WasteRow[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("bread_waste_entries")
+      .select("id, product_id, quantity, reason, unit_price")
+      .gte("waste_date", fromDateString)
+      .lte("waste_date", toDateString)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) {
+      // اگر جدول ضایعات در دسترس نباشد، گزارش کلی نباید از کار بیفتد.
+      if (/does not exist/i.test(error.message ?? "")) break;
+      throw new Error("گزارش ضایعات نان بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    const page = (data ?? []) as WasteRow[];
+    wasteRows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 20000) throw new Error("تعداد ردیف‌های ضایعات در این بازه زیاد است؛ بازهٔ زمانی کوتاه‌تری انتخاب کنید.");
+  }
+
+  const flourRows: FlourRow[] = [];
+  offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("flour_deliveries")
+      .select("id, sack_count, weight_per_sack")
+      .gte("delivery_date", fromDateString)
+      .lte("delivery_date", toDateString)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) {
+      // اگر دفتر تحویل آرد در دسترس نباشد، گزارش کلی نباید از کار بیفتد.
+      if (/does not exist/i.test(error.message ?? "")) break;
+      throw new Error("گزارش تحویل آرد بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    }
+    const page = (data ?? []) as FlourRow[];
+    flourRows.push(...page);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 20000) throw new Error("تعداد ردیف‌های تحویل آرد در این بازه زیاد است؛ بازهٔ زمانی کوتاه‌تری انتخاب کنید.");
+  }
+
+  if (!wasteRows.length && !flourRows.length) return EMPTY_WASTE_FLOUR;
+
+  const productIds = [...new Set(
+    wasteRows
+      .map((row) => row.product_id)
+      .filter((id): id is string => Boolean(id))
+  )];
+  const productInfo = new Map<string, { name: string; weightGrams: number | null }>();
+  for (const group of chunks(productIds, 500)) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, weight_grams")
+      .in("id", group);
+    if (error) throw new Error("نام و وزن محصولات گزارش ضایعات بارگذاری نشد.");
+    for (const product of (data ?? []) as { id: string; name: string; weight_grams: number | null }[]) {
+      productInfo.set(product.id, {
+        name: product.name,
+        weightGrams: product.weight_grams === null || product.weight_grams === undefined
+          ? null
+          : Number(product.weight_grams)
+      });
+    }
+  }
+
+  let flourSacks = 0;
+  let flourWeightKg = 0;
+  for (const row of flourRows) {
+    const sackCount = Number(row.sack_count) || 0;
+    const weightPerSack = Number(row.weight_per_sack) || 0;
+    flourSacks += sackCount;
+    flourWeightKg += sackCount * weightPerSack;
+  }
+
+  let wastePieces = 0;
+  let wasteValue = 0;
+  let wasteWeightGrams = 0;
+  let wasteWeightComplete = true;
+  const perProduct = new Map<string, WasteFlourProduct>();
+  const perReason = new Map<string, WasteFlourReason>();
+
+  for (const row of wasteRows) {
+    const pieces = Number(row.quantity) || 0;
+    if (pieces <= 0) continue;
+    const unitPrice = Number(row.unit_price) || 0;
+    const value = pieces * unitPrice;
+    wastePieces += pieces;
+    wasteValue += value;
+
+    const productKey = row.product_id ?? "unknown";
+    const info = row.product_id ? productInfo.get(row.product_id) : null;
+    const product = perProduct.get(productKey) ?? {
+      productId: productKey,
+      name: info?.name ?? "نان حذف‌شده",
+      pieces: 0,
+      value: 0
+    };
+    product.pieces += pieces;
+    product.value += value;
+    perProduct.set(productKey, product);
+
+    const weightGrams = info?.weightGrams;
+    if (weightGrams !== null && weightGrams !== undefined && weightGrams > 0) {
+      wasteWeightGrams += weightGrams * pieces;
+    } else {
+      wasteWeightComplete = false;
+    }
+
+    const reasonKey = (row.reason ?? "").trim() || "بدون دلیل ثبت‌شده";
+    const reason = perReason.get(reasonKey) ?? { reason: reasonKey, pieces: 0, value: 0 };
+    reason.pieces += pieces;
+    reason.value += value;
+    perReason.set(reasonKey, reason);
+  }
+
+  const wasteWeightKg = wasteWeightGrams / 1000;
+  const wasteShare = flourWeightKg > 0 && wasteWeightGrams > 0 && wasteWeightComplete
+    ? Math.round((wasteWeightKg / flourWeightKg) * 1000) / 10
+    : null;
+
+  return {
+    flourSacks,
+    flourWeightKg,
+    wastePieces,
+    wasteValue,
+    wasteShare,
+    wasteWeightComplete,
+    wasteProducts: [...perProduct.values()].sort(
+      (a, b) => b.pieces - a.pieces || b.value - a.value || a.name.localeCompare(b.name, "fa")
+    ),
+    wasteReasons: [...perReason.values()].sort(
+      (a, b) => b.pieces - a.pieces || b.value - a.value || a.reason.localeCompare(b.reason, "fa")
+    )
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -531,12 +902,14 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   }
 
   const previousFrom = from - days * DAY_MS;
-  const [orders, previousOrders, subscriptionSummary, lostDemand, quality] = await Promise.all([
+  const [orders, previousOrders, subscriptionSummary, lostDemand, quality, wasteFlour, wholesale] = await Promise.all([
     fetchOrders(supabase, from, toExclusive, true),
     fetchOrders(supabase, previousFrom, from, false),
     fetchSubscriptionSummary(supabase, toExclusive, fromDate, toDate),
     fetchLostDemand(supabase, fromDate, toDate),
-    fetchQualitySummary(supabase, fromDate, toDate)
+    fetchQualitySummary(supabase, fromDate, toDate),
+    fetchWasteFlourSummary(supabase, fromDate, toDate),
+    fetchWholesaleReport(supabase, gregorianDateString(fromDate), gregorianDateString(toDate))
   ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
@@ -712,6 +1085,8 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     subscriptionSummary,
     lostDemand,
     quality,
+    wasteFlour,
+    wholesale,
     discounts: discountSummary,
     cancelled: cancelledSummary
   };

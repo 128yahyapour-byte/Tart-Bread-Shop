@@ -86,6 +86,12 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:referral_used")) return "کد معرف قبلاً برای اولین سفارش این حساب استفاده شده است.";
   if (error.includes("checkout:referral_locked")) return "کد معرف شما قبلاً ثبت شده است و قابل تغییر نیست.";
   if (error.includes("checkout:courier_unavailable")) return "ارسال با پیک فعلاً در دسترس نیست؛ تحویل حضوری را انتخاب کنید.";
+  if (error.includes("checkout:wholesale_required")) return "این روش پرداخت فقط برای خریدار عمدهٔ فعال است؛ با مجتمع تماس بگیرید.";
+  if (error.includes("checkout:wholesale_terms_inactive")) return "شرایط خرید عمده برای حساب شما فعال نیست؛ با مجتمع تماس بگیرید.";
+  if (error.includes("checkout:wholesale_method_unavailable")) return "این روش پرداخت در شرایط حساب عمدهٔ شما فعال نیست؛ روش دیگری انتخاب کنید.";
+  if (error.includes("checkout:wholesale_credit_disabled")) return "پرداخت اعتباری برای حساب عمدهٔ شما فعال نیست یا سقف اعتبار تعیین نشده است.";
+  if (error.includes("checkout:wholesale_overdue")) return "فاکتور سررسیدگذشته دارید؛ ابتدا آن را از صورت‌حساب عمده تسویه کنید یا روش دیگری برگزینید.";
+  if (error.includes("checkout:wholesale_credit_limit")) return "سقف اعتبار حساب عمدهٔ شما برای این سفارش کافی نیست؛ بخشی را تسویه کنید یا روش دیگری برگزینید.";
   return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
 }
 

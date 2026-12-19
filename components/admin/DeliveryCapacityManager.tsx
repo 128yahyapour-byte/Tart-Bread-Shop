@@ -120,7 +120,7 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
       {notice && <p role={notice.type === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
 
       {loading ? (
-        <p className="animate-pulse rounded-2xl bg-white p-8 text-center text-sm text-tart-muted">در حال خواندن ظرفیت‌ها…</p>
+        <p className="tart-loading rounded-2xl bg-white p-8 text-center text-sm text-tart-muted">در حال خواندن ظرفیت‌ها…</p>
       ) : !loadError ? (
         <div className="grid gap-4 xl:grid-cols-2">
           {DELIVERY_METHODS.map((method) => (

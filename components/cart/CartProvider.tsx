@@ -62,6 +62,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const accountId = useRef<string | null>(null);
   const hydrationComplete = useRef(false);
   const replacePending = useRef(false);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const toastSequence = useRef(0);
+  const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -140,6 +147,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [items, ready, accountCartReady]);
 
+  const showToast = (text: string) => {
+    toastSequence.current += 1;
+    setToast({ id: toastSequence.current, text });
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
+  };
+
   const add = (item: Omit<CartItem, "qty">, qty: number) => {
     setItems((previous) => {
       const existing = previous.find((entry) => entry.productId === item.productId);
@@ -150,6 +164,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return [...previous, { ...item, qty: Math.min(qty, item.maxQty) }];
     });
+    showToast("به سبد اضافه شد");
   };
 
   const update = (productId: string, qty: number) => {
@@ -168,7 +183,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
   const count = items.reduce((sum, entry) => sum + entry.qty, 0);
 
-  return <CartContext.Provider value={{ items, add, update, remove, clear, replace, count, ready }}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={{ items, add, update, remove, clear, replace, count, ready }}>
+      {children}
+      {toast && (
+        <div key={toast.id} className="tart-toast" role="status" aria-live="polite" aria-atomic="true">
+          <span className="tart-toast-icon" aria-hidden="true">✓</span>
+          <span>{toast.text}</span>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
 }
 
 export function useCart(): CartContextValue {

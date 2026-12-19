@@ -11,6 +11,7 @@ const adminNav = [
   { href: "/admin/flour", label: "دفتر تحویل آرد", icon: "◰" },
   { href: "/admin/quality", label: "کنترل کیفیت نان", icon: "✓" },
   { href: "/admin/bakeries", label: "نانوایی‌های کاشمر", icon: "⌂" },
+  { href: "/admin/b2b", label: "مرکز عمده‌فروشی", icon: "▩" },
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },

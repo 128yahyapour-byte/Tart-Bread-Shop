@@ -91,9 +91,9 @@ export default function OrderActions({
         </button>
       </div>
 
-      {paymentMethod === "card_to_card" && (
+      {["card_to_card", "bank_transfer"].includes(paymentMethod) && (
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-          <h2 className="mb-3 text-base font-extrabold">رسید کارت‌به‌کارت</h2>
+          <h2 className="mb-3 text-base font-extrabold">{paymentMethod === "bank_transfer" ? "رسید حواله / واریز بانکی" : "رسید کارت‌به‌کارت"}</h2>
           {receiptUrl ? (
             <a href={receiptUrl} target="_blank" rel="noreferrer" className="inline-flex rounded-full border border-tart-charcoal/10 px-4 py-2 text-xs font-bold text-tart-red-dark">نمایش رسید خصوصی</a>
           ) : receiptStatus ? (
@@ -128,12 +128,12 @@ export default function OrderActions({
         </div>
       )}
 
-      {paymentMethod === "card_to_card" && paymentStatus !== "paid" && (
+      {["card_to_card", "bank_transfer", "wholesale_credit"].includes(paymentMethod) && paymentStatus !== "paid" && (
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-          <h2 className="mb-3 text-base font-extrabold">تأیید دستی پرداخت</h2>
+          <h2 className="mb-3 text-base font-extrabold">{paymentMethod === "wholesale_credit" ? "تأیید تسویهٔ اعتباری" : "تأیید دستی پرداخت"}</h2>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block flex-1">
-              <span className={labelClass}>شمارهٔ پیگیری (در صورت نبود رسید)</span>
+              <span className={labelClass}>{paymentMethod === "wholesale_credit" ? "شمارهٔ پیگیری یا شرح تسویه" : "شمارهٔ پیگیری (در صورت نبود رسید)"}</span>
               <input dir="ltr" value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)} className={`${inputClass} text-left`} />
             </label>
             <button
@@ -142,7 +142,7 @@ export default function OrderActions({
               disabled={busy || !paymentRef}
               className="rounded-full bg-tart-green px-6 py-2.5 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              تأیید پرداخت
+              {paymentMethod === "wholesale_credit" ? "ثبت تسویه" : "تأیید پرداخت"}
             </button>
           </div>
         </div>
