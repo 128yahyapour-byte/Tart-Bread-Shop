@@ -107,7 +107,7 @@ function ProductScroller({ title, products }: { title: string; products: HomePro
       </div>
       <div className={styles.scroller} role="group" aria-label={title} tabIndex={0}>
         {products.map((product) => (
-          <div className={`${styles.scrollItem} scroll-reveal`} key={product.id}>
+          <div className={styles.scrollItem} key={product.id}>
             <HomeProductCard product={product} />
           </div>
         ))}

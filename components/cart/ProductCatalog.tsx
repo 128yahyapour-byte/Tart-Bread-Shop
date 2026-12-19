@@ -428,7 +428,7 @@ export default function ProductCatalog({
               <div className={styles.sheetActions}>
                 {activeProduct.price > 0 ? (
                   <button type="button" className={`${styles.sheetAddButton} motion-press`} onClick={addSelectedProduct} disabled={activeProduct.remaining === 0 || (activeProduct.remaining > 0 && activeProduct.remaining < activeProduct.minQty)}>
-                    {activeProduct.remaining === 0 ? "امروز ناموجود است" : `افزودن ${faNumber(quantity)} بسته به سبد`}
+                    {activeProduct.remaining === 0 ? "امروز ناموجود است" : added ? "به سبد اضافه شد ✓" : `افزودن ${faNumber(quantity)} بسته به سبد`}
                   </button>
                 ) : <a className={styles.sheetAddButton} href="tel:+985155253510">تماس برای قیمت روز</a>}
                 <Link href={`/products/${activeProduct.slug}`} className={styles.detailsLink}>جزئیات محصول</Link>

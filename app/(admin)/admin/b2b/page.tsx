@@ -116,7 +116,6 @@ export default async function AdminB2BPage({
         .from("b2b_orders")
         .select("id, tracking_code, business_name, contact_phone, delivery_method, delivery_date, status, subtotal, total, payment_status, created_at")
         .order("created_at", { ascending: false })
-        .limit(200)
     ]);
 
     buyers = (buyersResult.data ?? []) as BuyerRow[];
