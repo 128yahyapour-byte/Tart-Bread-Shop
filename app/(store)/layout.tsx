@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CartProvider } from "@/components/cart/CartProvider";
 import CartBadge from "@/components/cart/CartBadge";
+import ViewTransitions from "@/components/system/ViewTransitions";
 import { shopNav, contentSubmenu } from "@/lib/shop-content";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -14,15 +15,16 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <CartProvider>
+      <ViewTransitions />
       <div className="flex min-h-screen flex-col pb-16 md:pb-0">
         <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
           رفتن به محتوای اصلی
         </a>
-        <header data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
+        <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
           <Link
             href="/about"
             aria-label="آشنایی با مجتمع نان تارت"
-            className="flex items-center justify-center gap-2 border-b border-tart-charcoal/10 bg-tart-charcoal px-4 py-2 text-xs font-bold text-tart-cream transition hover:bg-tart-charcoal/90"
+            className="flex min-h-12 items-center justify-center gap-2 border-b border-tart-charcoal/10 bg-tart-charcoal px-4 py-2 text-xs font-bold text-tart-cream transition hover:bg-tart-charcoal/90"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 text-tart-gold">
               <path d="M4 21V9.5L12 4l8 5.5V21" />
@@ -33,7 +35,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <span aria-hidden="true" className="text-tart-gold">←</span>
           </Link>
           <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
-            <Link href="/" className="flex min-w-0 items-center" aria-label="مجتمع نان تارت، صفحه اصلی">
+            <Link href="/" className="flex min-h-12 min-w-12 items-center" aria-label="مجتمع نان تارت، صفحه اصلی">
               {/* پس‌زمینهٔ سفید با mix-blend-darken روی کرم هدر حذف می‌شود */}
               <img
                 src="/content/tart-wordmark.png"
@@ -44,12 +46,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 className="h-9 w-auto max-w-[155px] flex-none object-contain mix-blend-darken sm:h-12 sm:max-w-[230px]"
               />
             </Link>
-            <nav aria-label="ناوبری اصلی" className="hidden items-center gap-0.5 lg:flex">
+            <nav aria-label="ناوبری اصلی" className="hidden items-center gap-2 lg:flex">
               {shopNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
                 >
                   {item.label}
                 </Link>
@@ -57,7 +59,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               {hasApprovedB2B && (
                 <Link
                   href="/account/b2b"
-                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
                 >
                   سبد عمده‌فروشی
                 </Link>
@@ -66,7 +68,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 <Link
                   href="/info"
                   aria-haspopup="true"
-                  className="rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
                 >
                   اطلاعات
                 </Link>
@@ -76,7 +78,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="block rounded-xl px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                        className="flex min-h-12 items-center rounded-xl px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
                       >
                         {item.label}
                       </Link>
@@ -88,29 +90,29 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <div className="flex items-center gap-2">
               <a
                 href="tel:+985155253510"
-                className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red xl:inline-flex"
+                className="hidden min-h-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red xl:inline-flex"
               >
                 ۰۵۱-۵۵۲۵۳۵۱۰
               </a>
               <Link
                 href="/account"
-                className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red sm:inline-flex"
+                className="hidden min-h-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red sm:inline-flex"
               >
                 حساب من
               </Link>
-              <Link href="/cart" className="flex flex-none items-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
+              <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 min-w-12 flex-none items-center justify-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
                 <span className="hidden sm:inline">سبد خرید</span>
                 <span className="sm:hidden">سبد</span>
                 <CartBadge />
               </Link>
             </div>
           </div>
-          <nav aria-label="ناوبری موبایل" className="flex gap-1 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">
+          <nav aria-label="ناوبری موبایل" className="flex gap-2 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">
             {shopNav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
               >
                 {item.label}
               </Link>
@@ -118,14 +120,14 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             {hasApprovedB2B && (
               <Link
                 href="/account/b2b"
-                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
               >
                 سبد عمده‌فروشی
               </Link>
             )}
             <Link
               href="/info"
-              className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
             >
               اطلاعات
             </Link>
@@ -186,19 +188,19 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
         </footer>
         <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 backdrop-blur md:hidden">
-          <Link href="/" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+          <Link href="/" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="m4 11 8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Z" /><path d="M10 21v-6h4v6" /></svg>
             فروشگاه
           </Link>
-          <Link href="/products" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+          <Link href="/products" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
             محصولات
           </Link>
-          <Link href="/cart" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-red-dark">
+          <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-red-dark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="19.5" r="1.2" /><circle cx="18" cy="19.5" r="1.2" /></svg>
             سبد <CartBadge />
           </Link>
-          <Link href="/info" className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+          <Link href="/info" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5h.01" /></svg>
             اطلاعات
           </Link>

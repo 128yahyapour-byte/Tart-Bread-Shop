@@ -33,7 +33,7 @@ export default function AddToCartButton({
 
   if (!hasPrice) {
     return (
-      <a href="tel:+985155253510" className="mt-3 block w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream py-2.5 text-center text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
+      <a href="tel:+985155253510" className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-center text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red">
         قیمت روز · تماس
       </a>
     );
@@ -42,7 +42,7 @@ export default function AddToCartButton({
   if (existing) {
     const stepperMax = remaining >= 0 ? Math.max(1, Math.min(existing.maxQty, remaining)) : existing.maxQty;
     return (
-      <div className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-tart-charcoal/10 bg-white p-1">
+      <div className="mt-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-tart-charcoal/10 bg-white p-1">
         <button
           type="button"
           onClick={() => {
@@ -50,11 +50,11 @@ export default function AddToCartButton({
             else update(productId, existing.qty - 1);
           }}
           aria-label={existing.qty <= 1 ? "حذف از سبد" : "کم کردن"}
-          className="grid h-8 w-8 flex-none place-items-center rounded-full bg-tart-cream text-base font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark"
+          className="grid h-12 w-12 flex-none place-items-center rounded-full bg-tart-cream text-lg font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark"
         >
           −
         </button>
-        <span className="flex-1 text-center font-nums text-sm font-bold text-tart-charcoal" aria-live="polite">
+        <span className="flex-1 text-center font-nums text-base font-bold text-tart-charcoal" aria-live="polite">
           {existing.qty.toLocaleString("fa-IR")}
         </span>
         <button
@@ -62,7 +62,7 @@ export default function AddToCartButton({
           onClick={() => update(productId, existing.qty + 1)}
           disabled={existing.qty >= stepperMax}
           aria-label="زیاد کردن"
-          className="grid h-8 w-8 flex-none place-items-center rounded-full bg-tart-cream text-base font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-35"
+          className="grid h-12 w-12 flex-none place-items-center rounded-full bg-tart-cream text-lg font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-35"
         >
           +
         </button>
@@ -72,7 +72,7 @@ export default function AddToCartButton({
 
   if (cannotOrder) {
     return (
-      <button type="button" disabled className="mt-3 w-full rounded-xl bg-tart-charcoal/10 py-2.5 text-xs font-bold text-tart-muted">
+      <button type="button" disabled className="mt-3 min-h-12 w-full rounded-xl bg-tart-charcoal/10 px-3 py-2.5 text-xs font-bold text-tart-muted">
         {remaining > 0 ? "موجودی کمتر از حداقل سفارش" : "ناموجود امروز"}
       </button>
     );
@@ -86,7 +86,7 @@ export default function AddToCartButton({
         setAdded(true);
         window.setTimeout(() => setAdded(false), 1400);
       }}
-      className={`mt-3 w-full rounded-xl py-2.5 text-xs font-bold transition ${
+      className={`mt-3 min-h-12 w-full rounded-xl px-3 py-2.5 text-xs font-bold transition duration-150 active:scale-[.97] ${
         added ? "bg-tart-green text-white" : "bg-tart-red/8 text-tart-red-dark hover:bg-tart-red hover:text-white"
       }`}
     >
