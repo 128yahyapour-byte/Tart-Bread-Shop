@@ -8,7 +8,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
-  const guard = await requireApiAdmin("accountant");
+  /* بازگشت وجه فقط با نقش مدیر و بالاتر؛ مبلغ بازگشت‌شده به کیف پول مشتری می‌رود */
+  const guard = await requireApiAdmin("admin");
   if (isGuardError(guard)) return guard;
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ ok: false, message: "پایگاه‌داده متصل نیست." }, { status: 503 });

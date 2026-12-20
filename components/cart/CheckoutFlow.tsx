@@ -80,6 +80,14 @@ export default function CheckoutFlow({
     slots: { slot: string; remaining: number }[];
   }>({ key: "", status: "idle", slots: [] });
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
+  const [walletToUse, setWalletToUse] = useState(0);
+  const isWholesaleBuyer = Boolean(wholesaleTerms);
+  const [gift, setGift] = useState({
+    enabled: false,
+    recipientName: "",
+    recipientPhone: "",
+    message: ""
+  });
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
 
   function fallbackPaymentMethod(): WholesalePaymentMethod {
@@ -153,6 +161,7 @@ export default function CheckoutFlow({
         referralCode: appliedReferralCode,
         phone: contact.phone,
         pointsToRedeem,
+        walletToUse,
         deliveryMethod: delivery.method,
         zoneId: delivery.zoneId
       })
@@ -163,6 +172,9 @@ export default function CheckoutFlow({
           if (typeof result.maxRedeemablePoints === "number") {
             setPointsToRedeem((current) => Math.min(current, result.maxRedeemablePoints));
           }
+          if (typeof result.maxWalletUse === "number") {
+            setWalletToUse((current) => Math.min(current, result.maxWalletUse));
+          }
           throw new Error(result.message ?? "محاسبهٔ سفارش انجام نشد.");
         }
         if (controller.signal.aborted) return;
@@ -171,12 +183,17 @@ export default function CheckoutFlow({
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setQuoteError(error instanceof Error ? error.message : "محاسبهٔ سفارش انجام نشد.");
+          const raw = error instanceof Error ? error.message : "محاسبهٔ سفارش انجام نشد.";
+          /* پیام فنیِ قطع‌شدن پایگاه‌داده نباید به‌جای راهنمای کاربر نشان داده شود */
+          const soft = /پایگاه‌داده|متصل نیست/.test(raw)
+            ? "فعلاً محاسبهٔ سفارش در دسترس نیست؛ مبلغ نهایی در گام پرداخت بررسی می‌شود."
+            : raw;
+          setQuoteError(soft);
           setQuoteStatus("error");
         }
       });
     return () => controller.abort();
-  }, [itemsKey, appliedDiscountCode, appliedReferralCode, contact.phone, pointsToRedeem, delivery.method, delivery.zoneId]);
+  }, [itemsKey, appliedDiscountCode, appliedReferralCode, contact.phone, pointsToRedeem, walletToUse, delivery.method, delivery.zoneId]);
 
   const slotAvailabilityKey = `${delivery.date}|${delivery.method}`;
   const hasCurrentSlotAvailability = slotAvailability.key === slotAvailabilityKey;
@@ -187,11 +204,14 @@ export default function CheckoutFlow({
   const displayedPromoDiscount = quote?.promoDiscount ?? 0;
   const referralDiscount = quote?.referralDiscount ?? 0;
   const pointsDiscount = quote?.pointsDiscount ?? 0;
+  const walletUsed = quote?.walletUsed ?? 0;
+  const usableWallet = quote?.maxWalletUse ?? 0;
   const selectedZone = zones.find((zone) => zone.id === delivery.zoneId);
   const shippingEstimate = delivery.method === "courier" && selectedZone
     ? selectedZone.freeDeliveryThreshold !== null && subtotal >= selectedZone.freeDeliveryThreshold ? 0 : selectedZone.baseCost
     : 0;
-  const estimatedTotal = Math.max(0, subtotal - displayedPromoDiscount - referralDiscount - pointsDiscount + shippingEstimate);
+  const payableBeforeWallet = Math.max(0, subtotal - displayedPromoDiscount - referralDiscount - pointsDiscount + shippingEstimate);
+  const estimatedTotal = Math.max(0, payableBeforeWallet - walletUsed);
   const availableWholesaleMethods: WholesalePaymentMethod[] = wholesaleTerms?.paymentMethods ?? [
     "card_to_card",
     ...(delivery.method === "courier" && selectedZone?.cashOnDeliveryEnabled ? ["cash_on_delivery" as const] : []),
@@ -275,7 +295,23 @@ export default function CheckoutFlow({
           discountCode: quote?.requestedApplied ? appliedDiscountCode : "",
           referralCode: normalizeReferralCode(appliedReferralCode),
           pointsToRedeem,
-          termsAccepted: terms
+          walletAmountToUse: walletToUse,
+          termsAccepted: terms,
+          ...(gift.enabled && !isWholesaleBuyer
+            ? {
+                gift: {
+                  recipientName: gift.recipientName.trim(),
+                  recipientPhone: gift.recipientPhone
+                    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+                    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+                    .replace(/[\s-()]/g, "")
+                    .replace(/^\+98/, "0")
+                    .replace(/^0098/, "0")
+                    .replace(/^98(?=9)/, "0"),
+                  message: gift.message.trim()
+                }
+              }
+            : {})
         })
       });
       const result = await response.json();
@@ -283,11 +319,7 @@ export default function CheckoutFlow({
         setError(result.message ?? "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      if (paymentMethod === "online") {
-        if (!result.paymentUrl) {
-          setError("پیوند درگاه پرداخت دریافت نشد؛ دوباره تلاش کنید.");
-          return;
-        }
+      if (paymentMethod === "online" && result.paymentUrl) {
         clear();
         window.location.assign(result.paymentUrl);
         return;
@@ -322,6 +354,18 @@ export default function CheckoutFlow({
     if (current === 2 && (!hasCurrentSlotAvailability || slotAvailability.status === "loading")) return "در حال بررسی ظرفیت بازه‌های تحویل هستیم؛ کمی صبر کنید.";
     if (current === 2 && slotAvailability.status === "error") return "بررسی ظرفیت تحویل انجام نشد؛ دوباره روز را انتخاب کنید.";
     if (current === 2 && !availableSlots.some((entry) => entry.slot === delivery.slot)) return "برای این روز و روش تحویل، بازهٔ در دسترس انتخاب کنید.";
+    if (current === 2 && gift.enabled) {
+      if (gift.recipientName.trim().length < 2) return "نام گیرندهٔ هدیه را کامل وارد کنید.";
+      const normalizedGiftPhone = gift.recipientPhone
+        .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+        .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+        .replace(/[\s-()]/g, "")
+        .replace(/^\+98/, "0")
+        .replace(/^0098/, "0")
+        .replace(/^98(?=9)/, "0");
+      if (!/^09\d{9}$/.test(normalizedGiftPhone)) return "شمارهٔ موبایل گیرندهٔ هدیه معتبر نیست.";
+      if (gift.message.length > 120) return "پیام روی کارت هدیه حداکثر ۱۲۰ نویسه است.";
+    }
     return null;
   }
 
@@ -340,8 +384,8 @@ export default function CheckoutFlow({
       <div className="space-y-5 lg:col-span-2">
         <ol className="flex gap-2 text-xs font-bold">
           {stepTitles.map((title, index) => (
-            <li key={title} className={`flex-1 rounded-full px-3 py-2 text-center ${step === index + 1 ? "bg-tart-red text-white" : step > index + 1 ? "bg-tart-green/10 text-tart-green" : "bg-white text-tart-muted"}`}>
-              {`${index + 1}. ${title}`}
+            <li key={title} className={`flex-1 rounded-full px-3 py-2 text-center font-nums ${step === index + 1 ? "bg-tart-red text-white" : step > index + 1 ? "bg-tart-green/10 text-tart-green" : "bg-white text-tart-muted"}`}>
+              {`${(index + 1).toLocaleString("fa-IR")} · ${title}`}
             </li>
           ))}
         </ol>
@@ -351,7 +395,7 @@ export default function CheckoutFlow({
           <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
             <p className="text-xs text-tart-muted">
               {session ? "از حساب خودت وارد شده‌ای؛ اطلاعات قبلاً پر شده است." : "به‌عنوان مهمان سفارش می‌دهی؛ می‌توانی هم‌اکنون وارد شوی."}
-              {!session && <Link href="/login" className="mr-2 font-bold text-tart-red-dark">ورود</Link>}
+              {!session && <Link href="/login" className="mr-2 inline-flex min-h-11 items-center rounded-full px-2 font-bold text-tart-red-dark underline underline-offset-4">ورود به حساب</Link>}
             </p>
             <label className="block">
               <span className={labelClass}>نام و نام خانوادگی</span>
@@ -382,6 +426,64 @@ export default function CheckoutFlow({
 
         {step === 2 && (
           <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
+            {!isWholesaleBuyer && (
+              <div className="rounded-2xl border border-tart-charcoal/8 bg-tart-cream/60 p-4">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold">
+                  <input
+                    type="checkbox"
+                    checked={gift.enabled}
+                    onChange={(event) => setGift({ ...gift, enabled: event.target.checked })}
+                    className="mt-0 h-4 w-4 accent-[#d92626]"
+                  />
+                  این سفارش هدیه است
+                </label>
+                {gift.enabled && (
+                  <div className="mt-3 space-y-3">
+                    <p className="text-xs leading-6 text-tart-muted">
+                      نان‌ها برای گیرنده ارسال می‌شود؛ روز و بازهٔ تحویل همین بخش، روز و بازهٔ گیرنده است و کد پیگیری هدیه با پیامک برای او فرستاده می‌شود.
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className={labelClass}>نام گیرنده</span>
+                        <input
+                          value={gift.recipientName}
+                          onChange={(event) => setGift({ ...gift, recipientName: event.target.value })}
+                          maxLength={120}
+                          className={inputClass}
+                          required
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>تلفن گیرنده</span>
+                        <input
+                          type="tel"
+                          dir="ltr"
+                          inputMode="tel"
+                          value={gift.recipientPhone}
+                          onChange={(event) => setGift({ ...gift, recipientPhone: event.target.value })}
+                          placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                          maxLength={20}
+                          className={`${inputClass} text-left`}
+                          required
+                        />
+                      </label>
+                    </div>
+                    <label className="block">
+                      <span className={labelClass}>پیام روی کارت هدیه (اختیاری — حداکثر ۱۲۰ نویسه)</span>
+                      <textarea
+                        rows={2}
+                        value={gift.message}
+                        onChange={(event) => setGift({ ...gift, message: event.target.value.slice(0, 120) })}
+                        maxLength={120}
+                        placeholder="مثلاً: تولدت مبارک؛ نان تازهٔ تارت!"
+                        className={inputClass}
+                      />
+                      <span className="mt-1 block text-[11px] text-tart-muted font-nums">{gift.message.length.toLocaleString("fa-IR")} از ۱۲۰ نویسه</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={`cursor-pointer rounded-2xl border p-4 ${delivery.method === "pickup" ? "border-tart-red bg-tart-red/5" : "border-tart-charcoal/10"}`}>
                 <input type="radio" name="delivery" checked={delivery.method === "pickup"} onChange={() => { setDelivery({ ...delivery, method: "pickup" }); if (paymentMethod === "cash_on_delivery") setPaymentMethod(fallbackPaymentMethod()); }} className="sr-only" />
@@ -535,6 +637,65 @@ export default function CheckoutFlow({
               )}
             </div>
 
+            <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold">کیف پول</h2>
+                {session && <Link href="/account/wallet" className="text-xs font-bold text-tart-red-dark">گردش کیف پول ←</Link>}
+              </div>
+              {session ? (
+                quoteStatus === "ready" && quote ? (
+                  <div className="mt-3 space-y-3">
+                    <p className="rounded-xl bg-tart-cream px-4 py-3 text-sm">
+                      موجودی شما: <strong className="font-nums text-tart-red-dark">{formatToman(quote.walletBalance, false)} تومان</strong>
+                      <span className="mr-2 text-xs text-tart-muted">حداکثر قابل‌استفاده در این سفارش: {formatToman(usableWallet, false)} تومان</span>
+                    </p>
+                    <label className="flex flex-wrap items-center gap-3 text-sm font-bold">
+                      <span>مبلغ مصرف از کیف پول</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={usableWallet}
+                        step={1000}
+                        inputMode="numeric"
+                        dir="ltr"
+                        value={walletToUse}
+                        disabled={usableWallet === 0}
+                        onChange={(event) => setWalletToUse(Math.max(0, Math.min(Number(event.target.value) || 0, usableWallet)))}
+                        className="w-32 rounded-lg border border-tart-charcoal/12 bg-tart-cream px-3 py-2 text-left font-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red disabled:opacity-50"
+                      />
+                      <button
+                        type="button"
+                        disabled={usableWallet === 0}
+                        onClick={() => setWalletToUse(usableWallet)}
+                        className="rounded-full border border-tart-charcoal/12 px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark disabled:opacity-50"
+                      >
+                        استفاده از تمام موجودی
+                      </button>
+                      {walletUsed > 0 && <span className="text-xs font-normal text-tart-green">کسر از مبلغ: {formatToman(walletUsed, false)} تومان</span>}
+                    </label>
+                    {quote.maxWalletUse === 0 && <p className="text-xs text-tart-muted">برای این سفارش مبلغی برای مصرف از کیف پول باقی نمی‌ماند.</p>}
+                    {quote.walletBalance === 0 && <p className="text-xs text-tart-muted">کیف پول شما خالی است؛ با بازگشت وجه، پاداش معرفی یا شارژ توسط مدیر پر می‌شود.</p>}
+                    {quote.walletBalance > 0 && quote.walletBalance < payableBeforeWallet && (
+                      <p className="text-xs leading-6 text-tart-brown">
+                        موجودی کیف پول برای کل مبلغ این سفارش کافی نیست؛ حداکثر {formatToman(usableWallet, false)} تومان از کیف پول کسر می‌شود و بقیهٔ مبلغ با روش پرداخت انتخابی تکمیل می‌شود.
+                      </p>
+                    )}
+                    {walletUsed > 0 && estimatedTotal > 0 && (
+                      <p className="text-xs leading-6 text-tart-brown">
+                        {formatToman(estimatedTotal, false)} تومان باقی‌مانده با روش پرداخت انتخابی تکمیل می‌شود.
+                      </p>
+                    )}
+                  </div>
+                ) : quoteStatus === "loading" ? (
+                  <p role="status" className="mt-2 text-xs text-tart-muted">در حال بررسی موجودی کیف پول…</p>
+                ) : (
+                  <p role="alert" className="mt-2 text-xs text-tart-red-dark">{quoteError ?? "موجودی کیف پول در دسترس نیست."}</p>
+                )
+              ) : (
+                <p className="mt-2 text-xs leading-6 text-tart-muted">برای استفاده از کیف پول، <Link href="/login?next=/checkout" className="font-bold text-tart-red-dark">وارد حساب خود شوید</Link>.</p>
+              )}
+            </div>
+
             <div className="space-y-3 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
               <h2 className="text-base font-extrabold">روش پرداخت</h2>
               {paymentOptions.map((option) => (
@@ -593,8 +754,17 @@ export default function CheckoutFlow({
                 )}
                 {referralDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان {quote?.referral?.code ? `(${quote.referral.code})` : ""}</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>}
                 {pointsDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز ({faNumber(pointsToRedeem)})</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>}
+                {walletUsed > 0 && <div className="flex justify-between text-tart-green"><span>مصرف کیف پول</span><span className="font-nums">− {formatToman(walletUsed, false)}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">ارسال</span><span className="text-left text-xs">{delivery.method === "pickup" ? "حضوری — بدون هزینه" : selectedZone ? `${selectedZone.name} — ${formatToman(shippingEstimate, false)}` : "محدودهٔ ارسال انتخاب نشده"}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs font-nums">{delivery.slot || "—"} · {delivery.date ? jalaliDisplay(delivery.date) : "—"}</span></div>
+                {gift.enabled && !isWholesaleBuyer && (
+                  <div className="flex justify-between gap-3 rounded-xl bg-tart-gold/10 p-2.5">
+                    <span className="font-bold text-tart-brown">هدیه برای {gift.recipientName.trim() || "—"}</span>
+                    <span className="text-left text-xs text-tart-brown">
+                      {gift.message.trim() ? `«${gift.message.trim()}» · ` : ""}{gift.recipientPhone}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-base font-extrabold"><span>مبلغ نهایی</span><span className="font-nums text-tart-red">{formatToman(estimatedTotal, false)}</span></div>
               </div>
               <label className="mt-3 flex items-start gap-2 text-xs leading-6">
@@ -606,7 +776,7 @@ export default function CheckoutFlow({
                 <button
                   type="button"
                   onClick={() => void submit()}
-                  disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0) || !paymentOptions.some((option) => option.id === paymentMethod)}
+                  disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0) || walletToUse > usableWallet || !paymentOptions.some((option) => option.id === paymentMethod)}
                   className="flex-1 rounded-full bg-tart-red py-3.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark disabled:opacity-50"
                 >
                   {busy ? "در حال ثبت…" : paymentMethod === "online" ? "ثبت و رفتن به درگاه" : paymentMethod === "wholesale_credit" ? "ثبت سفارش اعتباری" : "ثبت نهایی سفارش"}

@@ -39,11 +39,15 @@ export interface CartQuotePayload {
   maxRedeemablePoints: number;
   pointsToRedeem: number;
   pointsDiscount: number;
+  walletBalance: number;
+  maxWalletUse: number;
+  walletToUse: number;
+  walletUsed: number;
 }
 
 export type CartQuoteResult =
   | { ok: true; data: CartQuotePayload }
-  | { ok: false; status: number; message: string; maxRedeemablePoints?: number };
+  | { ok: false; status: number; message: string; maxRedeemablePoints?: number; maxWalletUse?: number };
 
 export interface CartQuoteInput {
   items: { productId: string; qty: number }[];
@@ -51,6 +55,7 @@ export interface CartQuoteInput {
   referralCode?: string;
   phone?: string;
   pointsToRedeem?: number;
+  walletToUse?: number;
   deliveryMethod?: "pickup" | "courier";
   zoneId?: string;
 }
@@ -159,15 +164,27 @@ export async function buildCartQuote(
     is_vip: boolean;
     total_orders: number;
     loyalty_points_balance: number;
+    wallet_balance: number;
   } | null = null;
   if (session) {
-    const { data: row, error: customerError } = await supabase
+    let row: typeof customer = null;
+    let customerError: { message: string } | null = null;
+    /* اگر ستون کیف پول هنوز اعمال نشده باشد، همان مبلغ صفر فرض می‌شود */
+    ({ data: row, error: customerError } = await supabase
       .from("customers")
-      .select("id, is_vip, total_orders, loyalty_points_balance")
+      .select("id, is_vip, total_orders, loyalty_points_balance, wallet_balance")
       .eq("id", session.customer.id)
-      .maybeSingle();
-    if (customerError || !row) {
-      return { ok: false, status: 503, message: "حساب مشتری در دسترس نیست." };
+      .maybeSingle());
+    if (customerError) {
+      const { data: fallbackRow, error: fallbackError } = await supabase
+        .from("customers")
+        .select("id, is_vip, total_orders, loyalty_points_balance")
+        .eq("id", session.customer.id)
+        .maybeSingle();
+      if (fallbackError) {
+        return { ok: false, status: 503, message: "حساب مشتری در دسترس نیست." };
+      }
+      row = { ...(fallbackRow ?? {}), wallet_balance: 0 } as typeof customer;
     }
     customer = row;
   }
@@ -292,6 +309,37 @@ export async function buildCartQuote(
     };
   }
 
+  /* کیف پول: تمام یا بخشی از موجودی، کنار امتیاز و تخفیف؛ سقف مصرف هم موجودی
+     کیف پول است و هم مبلغ باقی‌ماندهٔ سفارش که در سرور ثبت نهایی دوباره بررسی می‌شود. */
+  const walletBalance = customer ? Math.max(0, Number(customer.wallet_balance ?? 0)) : 0;
+  const payable = Math.max(0, subtotal - promoDiscount - referralDiscount - pointsToRedeem * LOYALTY_TOMAN_PER_POINT + shipping);
+  const maxWalletUse = Math.min(walletBalance, payable);
+  const walletToUse = Math.max(0, Math.trunc(Number(input.walletToUse ?? 0)));
+  if (walletToUse > 0 && !customer) {
+    return {
+      ok: false,
+      status: 401,
+      message: "برای مصرف کیف پول باید وارد حساب خود شوید.",
+      maxWalletUse: 0
+    };
+  }
+  if (walletToUse > walletBalance) {
+    return {
+      ok: false,
+      status: 409,
+      message: `موجودی کیف پول برای این مبلغ کافی نیست؛ حداکثر ${formatToman(walletBalance, false)} تومان قابل استفاده است. مبلغ کمتر وارد کنید تا بقیه با روش پرداخت معمول تکمیل شود.`,
+      maxWalletUse
+    };
+  }
+  if (walletToUse > payable) {
+    return {
+      ok: false,
+      status: 409,
+      message: "مبلغ کیف پول انتخابی از مبلغ باقی‌ماندهٔ سفارش بیشتر است.",
+      maxWalletUse
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -310,7 +358,11 @@ export async function buildCartQuote(
       pointsBalance,
       maxRedeemablePoints,
       pointsToRedeem,
-      pointsDiscount: pointsToRedeem * LOYALTY_TOMAN_PER_POINT
+      pointsDiscount: pointsToRedeem * LOYALTY_TOMAN_PER_POINT,
+      walletBalance,
+      maxWalletUse,
+      walletToUse,
+      walletUsed: Math.min(walletToUse, maxWalletUse)
     }
   };
 }

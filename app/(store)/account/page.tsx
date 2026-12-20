@@ -13,7 +13,7 @@ import {
 } from "@/lib/loyalty";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "حساب من | نان تارت کاشمر" };
+export const metadata = { title: "حساب من" };
 
 const statusLabels: Record<string, string> = {
   new: "جدید",
@@ -31,7 +31,12 @@ export default async function AccountPage() {
   const supabase = getSupabaseAdmin();
   const [{ data: customer }, { data: orders }, { data: loyalty }, { data: ledger }] = supabase
     ? await Promise.all([
-        supabase.from("customers").select("loyalty_points_balance, loyalty_tier, total_spent").eq("id", session!.customer.id).maybeSingle(),
+        (async () => {
+          /* تا migration کیف پول اعمال نشده باشد، بدون ستون کیف پول ادامه بده */
+          const primary = await supabase.from("customers").select("loyalty_points_balance, loyalty_tier, total_spent, wallet_balance").eq("id", session!.customer.id).maybeSingle();
+          if (primary.data) return primary;
+          return supabase.from("customers").select("loyalty_points_balance, loyalty_tier, total_spent").eq("id", session!.customer.id).maybeSingle();
+        })(),
         supabase
           .from("orders")
           .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
@@ -48,6 +53,7 @@ export default async function AccountPage() {
       ])
     : [{ data: null }, { data: [] }, { data: null }, { data: [] }];
   const pointsBalance = Number(customer?.loyalty_points_balance ?? 0);
+  const walletBalance = Number(customer?.wallet_balance ?? 0);
   const recentOrders = orders ?? [];
   const ledgerEntries = ledger ?? [];
 
@@ -81,6 +87,13 @@ export default async function AccountPage() {
             <span className="block text-xs text-tart-brown">امتیاز خرید</span>
             <strong className="font-nums text-tart-brown">{faNumber(pointsBalance)} امتیاز</strong>
             <small className="block text-[10px] text-tart-muted">هر امتیاز ۱۰۰ تومان تخفیف در تسویه</small>
+          </li>
+          <li className="rounded-xl border border-tart-red/25 bg-tart-red/5 p-3">
+            <span className="block text-xs text-tart-red-dark">کیف پول</span>
+            <strong className="font-nums text-tart-red-dark">{formatToman(walletBalance, false)} تومان</strong>
+            <Link href="/account/wallet" className="mt-0.5 block text-[10px] font-bold text-tart-red-dark underline underline-offset-2">
+              گردش و جزئیات کیف پول
+            </Link>
           </li>
           <li className="rounded-xl border border-tart-gold/30 bg-tart-gold/10 p-3 sm:col-span-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

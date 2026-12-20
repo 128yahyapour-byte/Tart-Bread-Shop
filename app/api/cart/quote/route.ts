@@ -11,6 +11,7 @@ const bodySchema = z.object({
   referralCode: z.string().trim().max(30).optional().or(z.literal("")),
   phone: z.string().trim().max(30).optional().or(z.literal("")),
   pointsToRedeem: z.number().int().min(0).max(2147483647).optional().default(0),
+  walletToUse: z.number().int().min(0).max(2147483647).optional().default(0),
   deliveryMethod: z.enum(["pickup", "courier"]).optional(),
   zoneId: z.string().uuid().optional().or(z.literal(""))
 });
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
         message: result.message,
         ...(typeof result.maxRedeemablePoints === "number"
           ? { maxRedeemablePoints: result.maxRedeemablePoints }
-          : {})
+          : {}),
+        ...(typeof result.maxWalletUse === "number" ? { maxWalletUse: result.maxWalletUse } : {})
       },
       { status: result.status, headers: { "Cache-Control": "no-store" } }
     );

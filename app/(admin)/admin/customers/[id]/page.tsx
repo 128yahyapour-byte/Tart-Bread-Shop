@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdmin, roleCan } from "@/lib/auth/admin";
 import { hasAdminPermission } from "@/lib/auth/permissions";
 import WholesaleTermsForm from "@/components/admin/WholesaleTermsForm";
+import WalletAdmin from "@/components/admin/WalletAdmin";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import { LOYALTY_TIER_LABELS, loyaltyMultiplierLabel, loyaltyTierForSpend, type LoyaltyTier } from "@/lib/loyalty";
@@ -26,7 +27,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
   const { data: customer } = await supabase.from("customers").select("*").eq("id", params.id).maybeSingle();
   if (!customer) notFound();
 
-  const [orders, addresses, pointsLedger, loyalty, referralsMade, referralUsed, wholesaleTerms] = await Promise.all([
+  const [orders, addresses, pointsLedger, loyalty, referralsMade, referralUsed, wholesaleTerms, walletLedger] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_number, status, total, created_at")
@@ -56,7 +57,13 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
       .from("wholesale_customer_terms")
       .select("is_active, payment_methods, credit_limit, payment_due_days")
       .eq("customer_id", params.id)
-      .maybeSingle()
+      .maybeSingle(),
+    supabase
+      .from("customer_wallet_transactions")
+      .select("id, order_id, entry_type, amount, description, created_by, created_at")
+      .eq("customer_id", params.id)
+      .order("created_at", { ascending: false })
+      .limit(50)
   ]);
 
   const referralRows = referralsMade.data ?? [];
@@ -83,7 +90,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
   const relatedOrders = new Map((relatedOrdersResult.data ?? []).map((order: any) => [order.id, order]));
   const relatedCustomers = new Map((relatedCustomersResult.data ?? []).map((row: any) => [row.id, row]));
   const rewardEntriesByOrder = new Map(
-    (pointsLedger.data ?? [])
+    (walletLedger.data ?? [])
       .filter((entry: any) => entry.entry_type === "referral_reward")
       .map((entry: any) => [entry.order_id, entry])
   );
@@ -97,6 +104,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
     { label: "میانگین سفارش", value: formatToman(customer.total_orders ? Math.round((customer.total_spent ?? 0) / customer.total_orders) : 0) },
     { label: "عضویت از", value: formatJalali(customer.registered_at, true) },
     { label: "امتیاز قابل‌استفاده", value: `${faNumber(customer.loyalty_points_balance ?? 0)} امتیاز` },
+    { label: "کیف پول", value: formatToman(customer.wallet_balance ?? 0) },
     {
       label: "سطح وفاداری",
       value: LOYALTY_TIER_LABELS[tier],
@@ -115,7 +123,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-7">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <b className="block font-nums text-lg font-extrabold text-tart-red">{stat.value}</b>
@@ -193,9 +201,11 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
                           </Link>
                         )}
                         {row.discount_amount > 0 && <span>تخفیف: {formatToman(row.discount_amount, false)} تومان</span>}
-                        {row.reward_points > 0 && <span>پاداش: {faNumber(row.reward_points)} امتیاز</span>}
+                        {(row.reward_amount > 0 || row.reward_points > 0) && (
+                          <span>پاداش کیف پول: {formatToman(row.reward_amount > 0 ? row.reward_amount : row.reward_points * 100, false)} تومان</span>
+                        )}
                         {rewardEntry && (
-                          <span>تراکنش امتیاز ثبت شد ({formatJalali(rewardEntry.created_at, true)})</span>
+                          <span>به کیف پول معرف واریز شد ({formatJalali(rewardEntry.created_at, true)})</span>
                         )}
                       </div>
                     </li>
@@ -246,11 +256,47 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         </div>
 
         <div className="space-y-5">
+          {roleCan(admin.role, "admin") && (
+            <WalletAdmin customerId={customer.id} balance={Number(customer.wallet_balance ?? 0)} />
+          )}
           <CustomerActions customerId={customer.id} isBlocked={customer.is_blocked} isVip={customer.is_vip} notes={customer.notes} />
           {hasAdminPermission(admin, "wholesale.manage") && (
             <WholesaleTermsForm customerId={customer.id} initialTerms={wholesaleTerms.data ?? null} />
           )}
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold">دفتر تراکنش‌های کیف پول</h2>
+          <strong className="font-nums text-sm text-tart-red-dark">{formatToman(customer.wallet_balance ?? 0)} تومان</strong>
+        </div>
+        {(walletLedger.data ?? []).length === 0 ? (
+          <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">
+            هنوز تراکنشی در کیف پول این مشتری ثبت نشده است.
+          </p>
+        ) : (
+          <ul className="divide-y divide-tart-charcoal/6 text-sm">
+            {(walletLedger.data ?? []).map((entry: any) => (
+              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <strong className="block text-xs">{entry.description}</strong>
+                  <span className="text-[10px] text-tart-muted">
+                    {formatJalali(entry.created_at, true)}
+                    {entry.created_by && ` · ثبت توسط مدیر`}
+                  </span>
+                  {entry.order_id && (
+                    <Link href={`/admin/orders/${entry.order_id}`} className="mr-3 text-[10px] font-bold text-tart-red-dark">سفارش مرتبط</Link>
+                  )}
+                </div>
+                <strong dir="ltr" className={`font-nums ${entry.amount > 0 ? "text-tart-green" : "text-tart-red-dark"}`}>
+                  {entry.amount > 0 ? "+" : "−"}{formatToman(Math.abs(Number(entry.amount)), false)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(walletLedger.data ?? []).length > 0 && <p className="mt-3 text-[10px] text-tart-muted">۵۰ تراکنش اخیر کیف پول</p>}
       </div>
     </div>
   );

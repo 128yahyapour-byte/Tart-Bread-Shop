@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -9,7 +9,8 @@ import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { toJalali } from "@/lib/jalali";
 import { notifyOrderStatus } from "@/lib/notifications";
-import { checkoutMessage } from "@/lib/order";
+import { checkoutMessage, giftRecipientSmsMessage } from "@/lib/order";
+import { sendSms } from "@/lib/auth/sms";
 import { env } from "@/lib/env";
 import { initiateZarinpalPayment, isZarinpalRequestPending } from "@/lib/payments/zarinpal";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
@@ -36,7 +37,27 @@ const bodySchema = z.object({
   discountCode: z.string().trim().max(50).optional().or(z.literal("")),
   referralCode: z.string().trim().max(30).optional().or(z.literal("")),
   pointsToRedeem: z.number().int().min(0).max(2147483647).default(0),
-  termsAccepted: z.literal(true)
+  walletAmountToUse: z.number().int().min(0).max(2147483647).default(0),
+  termsAccepted: z.literal(true),
+  gift: z
+    .object({
+      recipientName: z
+        .string({ invalid_type_error: "نام گیرندهٔ هدیه را وارد کنید.", required_error: "نام گیرندهٔ هدیه را وارد کنید." })
+        .trim()
+        .min(2, "نام گیرندهٔ هدیه را کامل وارد کنید.")
+        .max(120, "نام گیرندهٔ هدیه طولانی است."),
+      recipientPhone: z
+        .string({ invalid_type_error: "شمارهٔ موبایل گیرندهٔ هدیه را وارد کنید.", required_error: "شمارهٔ موبایل گیرندهٔ هدیه را وارد کنید." })
+        .transform((value) => normalizePhone(value))
+        .refine((value) => isValidPhone(value), "شمارهٔ موبایل گیرندهٔ هدیه معتبر نیست."),
+      message: z
+        .string({ invalid_type_error: "پیام کارت هدیه نامعتبر است." })
+        .trim()
+        .max(120, "پیام روی کارت هدیه حداکثر ۱۲۰ نویسه است.")
+        .optional()
+        .or(z.literal(""))
+    })
+    .optional()
 });
 
 function setOrderAccessCookies(response: NextResponse, orderNumber: string, token: string): void {
@@ -81,6 +102,9 @@ export async function POST(request: Request) {
   if (input.pointsToRedeem > 0 && !session) {
     return NextResponse.json({ ok: false, message: "برای مصرف امتیاز باید وارد حساب خود شوید." }, { status: 401 });
   }
+  if (input.walletAmountToUse > 0 && !session) {
+    return NextResponse.json({ ok: false, message: "برای مصرف کیف پول باید وارد حساب خود شوید." }, { status: 401 });
+  }
   const { data: wholesaleTerms } = session
     ? await supabase.from("wholesale_customer_terms").select("is_active, payment_methods").eq("customer_id", session.customer.id).maybeSingle()
     : { data: null };
@@ -91,40 +115,62 @@ export async function POST(request: Request) {
   if (isWholesale && !(wholesaleTerms?.payment_methods ?? []).includes(input.paymentMethod)) {
     return NextResponse.json({ ok: false, message: "این روش پرداخت در شرایط حساب عمدهٔ شما فعال نیست." }, { status: 403 });
   }
+  if (isWholesale && input.gift) {
+    return NextResponse.json({ ok: false, message: "سفارش هدیه برای خرید عمده فعال نیست." }, { status: 403 });
+  }
   const meta = requestMeta(request);
   const trackingToken = randomBytes(32).toString("hex");
   const trackingTokenHash = createHash("sha256").update(trackingToken).digest("hex");
+
+  /* کد پیگیری هدیه برای گیرنده: ۶ نویسهٔ بدون ابهام؛ هش آن همراه سفارش ذخیره می‌شود */
+  const giftCode = input.gift
+    ? `G${Array.from({ length: 6 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[randomInt(31)]).join("")}`
+    : null;
+  const giftCodeHash = giftCode ? createHash("sha256").update(giftCode).digest("hex") : null;
+
   const phone = normalizePhone(input.contact.phone);
   const ip = meta.ip && isIP(meta.ip) ? meta.ip : null;
 
   const { jy } = toJalali(new Date());
-  const rpcName = isWholesale ? "create_store_order_with_wholesale" : "create_store_order_with_rewards";
-  const { data, error } = await supabase.rpc(rpcName, {
-    p_order: {
-      idempotency_key: input.idempotencyKey,
-      tracking_token_hash: trackingTokenHash,
-      customer_id: session?.customer.id ?? null,
-      customer_name: input.contact.name,
-      customer_phone: phone,
-      customer_email: input.contact.email || null,
-      delivery_method: input.delivery.method,
-      delivery_address: input.delivery.address ?? "",
-      delivery_city: "کاشمر",
-      delivery_time_slot: input.delivery.slot,
-      delivery_date: input.delivery.date,
-      delivery_notes: input.delivery.notes ?? "",
-      delivery_zone_id: input.delivery.zoneId || null,
-      payment_method: input.paymentMethod,
-      discount_code: input.discountCode ?? "",
-      referral_code: input.referralCode ?? "",
-      loyalty_points_to_redeem: input.pointsToRedeem,
-      terms_accepted: input.termsAccepted,
-      ip,
-      user_agent: meta.userAgent
-    },
-    p_items: [...quantities].map(([productId, qty]) => ({ productId, qty })),
+  const pOrder = {
+    idempotency_key: input.idempotencyKey,
+    tracking_token_hash: trackingTokenHash,
+    customer_id: session?.customer.id ?? null,
+    customer_name: input.contact.name,
+    customer_phone: phone,
+    customer_email: input.contact.email || null,
+    delivery_method: input.delivery.method,
+    delivery_address: input.delivery.address ?? "",
+    delivery_city: "کاشمر",
+    delivery_time_slot: input.delivery.slot,
+    delivery_date: input.delivery.date,
+    delivery_notes: input.delivery.notes ?? "",
+    delivery_zone_id: input.delivery.zoneId || null,
+    payment_method: input.paymentMethod,
+    discount_code: input.discountCode ?? "",
+    referral_code: input.referralCode ?? "",
+    loyalty_points_to_redeem: input.pointsToRedeem,
+    wallet_amount_to_use: input.walletAmountToUse,
+    terms_accepted: input.termsAccepted,
+    ip,
+    user_agent: meta.userAgent
+  };
+  const pItems = [...quantities].map(([productId, qty]) => ({ productId, qty }));
+  const rpcName = isWholesale ? "create_store_order_with_wholesale" : "create_store_order_with_wallet";
+  let { data, error } = await supabase.rpc(rpcName, {
+    p_order: pOrder,
+    p_items: pItems,
     p_jalali_year: jy
   });
+
+  /* تا migration کیف پول اعمال نشده، تسویهٔ بدون کیف پول مسیر قدیمی می‌رود */
+  if (error && /create_store_order_with_wallet/.test(error.message ?? "") && input.walletAmountToUse === 0) {
+    ({ data, error } = await supabase.rpc("create_store_order_with_rewards", {
+      p_order: { ...pOrder },
+      p_items: pItems,
+      p_jalali_year: jy
+    }));
+  }
 
   if (error || !data?.ok || !data.orderNumber) {
     const message = checkoutMessage(error?.message ?? "");
@@ -134,6 +180,29 @@ export async function POST(request: Request) {
 
   if (data.orderId && !data.reused) {
     await notifyOrderStatus(data.orderId, "new", data.orderNumber, phone, input.contact.email || null, input.contact.name);
+
+    /* داده‌های هدیه همراه سفارش ذخیره می‌شوند و کد پیگیری گیرنده پیامک می‌شود؛
+       خطای ارسال پیامک یا ثبت هدیه هرگز روند سفارش را نمی‌گیرد. */
+    if (input.gift && giftCodeHash) {
+      const { error: giftError } = await supabase
+        .from("orders")
+        .update({
+          is_gift: true,
+          gift_recipient_name: input.gift.recipientName,
+          gift_recipient_phone: input.gift.recipientPhone,
+          gift_message: input.gift.message || null,
+          gift_access_code_hash: giftCodeHash
+        })
+        .eq("id", data.orderId);
+      if (!giftError) {
+        const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir").replace(/\/$/, "");
+        await sendSms(
+          input.gift.recipientPhone,
+          giftRecipientSmsMessage(data.orderNumber, giftCode, siteUrl),
+          "manual"
+        );
+      }
+    }
   }
 
   let paymentUrl: string | undefined;
@@ -156,6 +225,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, message: "پیوند پرداخت این سفارش در حال دریافت است؛ چند لحظه دیگر از صفحهٔ پیگیری تلاش کنید.", orderNumber: data.orderNumber }, { status: 409 });
       }
       paymentUrl = `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(order.payment_authority)}`;
+    } else if ((order.total ?? 0) <= 0) {
+      /* کل مبلغ با کیف پول/امتیاز پوشش داده شده؛ درگاه با مبلغ صفر معنا ندارد */
+      paymentUrl = undefined;
     } else {
       const payment = await initiateZarinpalPayment(supabase, order);
       if (!payment.ok) {

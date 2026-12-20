@@ -80,12 +80,21 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:points_insufficient")) return "موجودی امتیاز برای این سفارش کافی نیست؛ مقدار را به‌روز کنید.";
   if (error.includes("checkout:points_ineligible")) return "تعداد امتیاز از مبلغ قابل‌تخفیف سفارش بیشتر است.";
   if (error.includes("checkout:points_invalid")) return "تعداد امتیاز معتبر نیست.";
+  if (error.includes("checkout:wallet_login_required")) return "برای مصرف کیف پول باید وارد حساب خود شوید.";
+  if (error.includes("checkout:wallet_insufficient")) return "موجودی کیف پول برای این مبلغ کافی نیست؛ مقدار را کمتر کنید تا بقیه با روش پرداخت معمول تکمیل شود.";
+  if (error.includes("checkout:wallet_ineligible")) return "مبلغ کیف پول انتخابی از مبلغ باقی‌ماندهٔ سفارش بیشتر است.";
+  if (error.includes("checkout:wallet_invalid")) return "مبلغ کیف پول معتبر نیست.";
   if (error.includes("checkout:referral_invalid")) return "کد معرف شناخته نشد یا معتبر نیست.";
   if (error.includes("checkout:referral_self")) return "نمی‌توانید از کد معرف خودتان استفاده کنید.";
   if (error.includes("checkout:referral_first_order")) return "کد معرف فقط برای مشتریان جدید و اولین سفارش قابل استفاده است.";
   if (error.includes("checkout:referral_used")) return "کد معرف قبلاً برای اولین سفارش این حساب استفاده شده است.";
   if (error.includes("checkout:referral_locked")) return "کد معرف شما قبلاً ثبت شده است و قابل تغییر نیست.";
   if (error.includes("checkout:courier_unavailable")) return "ارسال با پیک فعلاً در دسترس نیست؛ تحویل حضوری را انتخاب کنید.";
+  if (error.includes("checkout:gift_name")) return "نام گیرندهٔ هدیه را کامل وارد کنید.";
+  if (error.includes("checkout:gift_phone")) return "شمارهٔ موبایل گیرندهٔ هدیه معتبر نیست.";
+  if (error.includes("checkout:gift_message")) return "پیام روی کارت هدیه بیش از حد مجاز است.";
+  if (error.includes("checkout:gift_not_allowed")) return "سفارش هدیه برای خرید عمده فعال نیست.";
+  if (error.includes("checkout:gift_unavailable")) return "ثبت اطلاعات هدیه انجام نشد؛ سفارش بدون هدیه ثبت شده است و می‌توانید با مجتمع تماس بگیرید.";
   if (error.includes("checkout:wholesale_required")) return "این روش پرداخت فقط برای خریدار عمدهٔ فعال است؛ با مجتمع تماس بگیرید.";
   if (error.includes("checkout:wholesale_terms_inactive")) return "شرایط خرید عمده برای حساب شما فعال نیست؛ با مجتمع تماس بگیرید.";
   if (error.includes("checkout:wholesale_method_unavailable")) return "این روش پرداخت در شرایط حساب عمدهٔ شما فعال نیست؛ روش دیگری انتخاب کنید.";
@@ -93,6 +102,11 @@ export function checkoutMessage(error: string): string {
   if (error.includes("checkout:wholesale_overdue")) return "فاکتور سررسیدگذشته دارید؛ ابتدا آن را از صورت‌حساب عمده تسویه کنید یا روش دیگری برگزینید.";
   if (error.includes("checkout:wholesale_credit_limit")) return "سقف اعتبار حساب عمدهٔ شما برای این سفارش کافی نیست؛ بخشی را تسویه کنید یا روش دیگری برگزینید.";
   return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
+}
+
+/** پیامک گیرندهٔ هدیه: کد پیگیری و پیوند صفحهٔ پیگیری برای دنبال‌کردن وضعیت */
+export function giftRecipientSmsMessage(orderNumber: string, trackingCode: string, siteUrl: string): string {
+  return `یک هدیهٔ نان تارت برای شما ثبت شد! کد پیگیری هدیه: ${trackingCode}\nوضعیت و فاکتور هدیه: ${siteUrl}/orders/${orderNumber}?gift=${trackingCode}`;
 }
 
 /** پیام خطای تغییر زمان تحویل سفارش توسط مشتری پیش از شروع پخت */
