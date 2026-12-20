@@ -1,5 +1,5 @@
 import type { DbClient } from "@/lib/db-client";
-import { formatJalali, isJalaliLeap, toGregorian, toJalali } from "@/lib/jalali";
+import { formatJalali, isJalaliLeap, jalaliMonths, toGregorian, toJalali } from "@/lib/jalali";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TEHRAN_OFFSET_MS = 210 * 60 * 1000;
@@ -12,6 +12,7 @@ type ReportOrder = {
   payment_status: string;
   payment_method: string;
   delivery_method: string;
+  customer_id?: string | null;
   customer_name: string;
   customer_phone: string;
   source?: string | null;
@@ -80,7 +81,7 @@ function chunks<T>(values: T[], size: number): T[][] {
 
 async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
-    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code, status, cancellation_reason", { count: "exact" })
+    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_id, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code, status, cancellation_reason", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
   const { data, error, count } = await ordersQuery
     .gte("created_at", new Date(from).toISOString())
@@ -887,6 +888,175 @@ async function fetchWasteFlourSummary(
   };
 }
 
+type CustomerCohortGroup = {
+  orders: number;
+  paidOrders: number;
+  revenue: number;
+  averageOrderValue: number;
+};
+
+type NewCustomerReportRow = {
+  name: string;
+  phone: string;
+  firstOrderDate: string;
+  firstOrderAt: string;
+};
+
+type NewReturningSummary = {
+  totalOrders: number;
+  newOrders: number;
+  returningOrders: number;
+  newShare: number | null;
+  returningShare: number | null;
+  newGroup: CustomerCohortGroup;
+  returningGroup: CustomerCohortGroup;
+  newCustomers: NewCustomerReportRow[];
+  returnRate: {
+    previousMonthLabel: string;
+    currentMonthLabel: string;
+    previousCustomers: number;
+    returningCustomers: number;
+    rate: number | null;
+  };
+};
+
+function emptyGroup(): CustomerCohortGroup {
+  return { orders: 0, paidOrders: 0, revenue: 0, averageOrderValue: 0 };
+}
+
+function customerKeyOf(row: { id?: string | null; customer_id?: string | null; customer_phone?: string | null }): string {
+  if (row.customer_id) return `id:${row.customer_id}`;
+  const phone = String(row.customer_phone ?? "").replace(/\D/g, "");
+  if (phone) return `phone:${phone}`;
+  return `order:${row.id ?? ""}`;
+}
+
+function jalaliMonthLabel(year: number, month: number): string {
+  return `${jalaliMonths[month - 1] ?? "ماه"} ${year.toLocaleString("fa-IR")}`;
+}
+
+function previousJalaliMonth(year: number, month: number): { year: number; month: number } {
+  return month <= 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+}
+
+function nextJalaliMonth(year: number, month: number): { year: number; month: number } {
+  return month >= 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+}
+
+/** شمارهٔ مشتریانِ دارای سفارش غیرلغوشده در یک بازهٔ زمانی (برای نرخ بازگشت و سابقه) */
+async function fetchCustomerKeySet(
+  supabase: DbClient,
+  startIso: string,
+  endIso?: string
+): Promise<Set<string>> {
+  type KeyRow = { id: string; customer_id: string | null; customer_phone: string | null };
+  const keys = new Set<string>();
+  const PAGE = 1000;
+  const MAX_COHORT_ROWS = 50000;
+  let offset = 0;
+  while (offset < MAX_COHORT_ROWS) {
+    let query = supabase
+      .from("orders")
+      .select("id, customer_id, customer_phone")
+      .neq("status", "cancelled")
+      .gte("created_at", startIso)
+      .order("id", { ascending: true });
+    if (endIso) query = query.lt("created_at", endIso);
+    const { data, error } = await query.range(offset, offset + PAGE - 1);
+    if (error) throw new Error("سابقهٔ مشتریان برای گزارش جدید و بازگشتی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    const page = (data ?? []) as KeyRow[];
+    for (const row of page) keys.add(customerKeyOf(row));
+    if (page.length < PAGE) break;
+    offset += PAGE;
+  }
+  return keys;
+}
+
+/**
+ * مشتریان جدید و بازگشتی: سفارش‌های اول مشتریانی که اولین سفارششان در همین بازه
+ * است در برابر سفارش‌های مشتریان بازگشتی؛ درآمد و میانگین ارزش هر گروه، نرخ
+ * بازگشت مشتریان ماه قبل به ماه جاری (ماه پایان بازه) و ۱۰ مشتری جدید بازه.
+ */
+async function fetchNewReturningSummary(
+  supabase: DbClient,
+  orders: ReportOrder[],
+  from: number,
+  toDate: JalaliDateParts
+): Promise<NewReturningSummary> {
+  const currentMonth = { year: toDate.year, month: toDate.month };
+  const previousMonth = previousJalaliMonth(currentMonth.year, currentMonth.month);
+  const nextMonth = nextJalaliMonth(currentMonth.year, currentMonth.month);
+  const previousMonthStart = startOfTehranDay({ year: previousMonth.year, month: previousMonth.month, day: 1 });
+  const currentMonthStart = startOfTehranDay({ year: currentMonth.year, month: currentMonth.month, day: 1 });
+  const currentMonthEnd = startOfTehranDay({ year: nextMonth.year, month: nextMonth.month, day: 1 });
+  const previousMonthLabel = jalaliMonthLabel(previousMonth.year, previousMonth.month);
+  const currentMonthLabel = jalaliMonthLabel(currentMonth.year, currentMonth.month);
+
+  const [priorKeys, previousMonthKeys, currentMonthKeys] = await Promise.all([
+    fetchCustomerKeySet(supabase, new Date(0).toISOString(), new Date(from).toISOString()),
+    fetchCustomerKeySet(supabase, new Date(previousMonthStart).toISOString(), new Date(currentMonthStart).toISOString()),
+    fetchCustomerKeySet(supabase, new Date(currentMonthStart).toISOString(), new Date(currentMonthEnd).toISOString())
+  ]);
+
+  const newGroup = emptyGroup();
+  const returningGroup = emptyGroup();
+  const newCustomers = new Map<string, NewCustomerReportRow>();
+  const seenInRange = new Set<string>();
+  const chronological = [...orders].sort((a, b) =>
+    a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id.localeCompare(b.id)
+  );
+
+  for (const order of chronological) {
+    const key = customerKeyOf(order);
+    const firstOrder = !priorKeys.has(key) && !seenInRange.has(key);
+    const group = firstOrder ? newGroup : returningGroup;
+    group.orders += 1;
+    if (order.payment_status === "paid") {
+      group.paidOrders += 1;
+      group.revenue += Number(order.total || 0);
+    }
+    if (firstOrder && !newCustomers.has(key)) {
+      const created = new Date(order.created_at);
+      newCustomers.set(key, {
+        name: order.customer_name || "مشتری",
+        phone: maskPhone(order.customer_phone || ""),
+        firstOrderDate: formatJalali(created, true),
+        firstOrderAt: created.toISOString()
+      });
+    }
+    seenInRange.add(key);
+  }
+
+  newGroup.averageOrderValue = newGroup.paidOrders ? Math.round(newGroup.revenue / newGroup.paidOrders) : 0;
+  returningGroup.averageOrderValue = returningGroup.paidOrders
+    ? Math.round(returningGroup.revenue / returningGroup.paidOrders)
+    : 0;
+
+  const totalOrders = orders.length;
+  const returningCustomers = [...previousMonthKeys].filter((key) => currentMonthKeys.has(key)).length;
+  return {
+    totalOrders,
+    newOrders: newGroup.orders,
+    returningOrders: returningGroup.orders,
+    newShare: totalOrders ? Math.round((newGroup.orders / totalOrders) * 100) : null,
+    returningShare: totalOrders ? Math.round((returningGroup.orders / totalOrders) * 100) : null,
+    newGroup,
+    returningGroup,
+    newCustomers: [...newCustomers.values()]
+      .sort((a, b) =>
+        a.firstOrderAt < b.firstOrderAt ? 1 : a.firstOrderAt > b.firstOrderAt ? -1 : a.name.localeCompare(b.name, "fa")
+      )
+      .slice(0, 10),
+    returnRate: {
+      previousMonthLabel,
+      currentMonthLabel,
+      previousCustomers: previousMonthKeys.size,
+      returningCustomers,
+      rate: previousMonthKeys.size ? Math.round((returningCustomers / previousMonthKeys.size) * 100) : null
+    }
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -911,6 +1081,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     fetchWasteFlourSummary(supabase, fromDate, toDate),
     fetchWholesaleReport(supabase, gregorianDateString(fromDate), gregorianDateString(toDate))
   ]);
+  const newReturning = await fetchNewReturningSummary(supabase, orders, from, toDate);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
   const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
@@ -1088,6 +1259,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     wasteFlour,
     wholesale,
     discounts: discountSummary,
-    cancelled: cancelledSummary
+    cancelled: cancelledSummary,
+    newReturning
   };
 }

@@ -66,6 +66,23 @@ type Report = {
     totalAmount: number;
     reasons: { reason: string; orders: number; amount: number }[];
   };
+  newReturning: {
+    totalOrders: number;
+    newOrders: number;
+    returningOrders: number;
+    newShare: number | null;
+    returningShare: number | null;
+    newGroup: { orders: number; paidOrders: number; revenue: number; averageOrderValue: number };
+    returningGroup: { orders: number; paidOrders: number; revenue: number; averageOrderValue: number };
+    newCustomers: { name: string; phone: string; firstOrderDate: string; firstOrderAt: string }[];
+    returnRate: {
+      previousMonthLabel: string;
+      currentMonthLabel: string;
+      previousCustomers: number;
+      returningCustomers: number;
+      rate: number | null;
+    };
+  };
   wasteFlour: {
     flourSacks: number;
     flourWeightKg: number;
@@ -417,6 +434,35 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               reason.orders,
               reason.amount
             ])
+          ]),
+      ...(report.newReturning.totalOrders === 0
+        ? [["مشتریان جدید و بازگشتی", "در این بازه سفارشی برای تفکیک مشتریان جدید و بازگشتی ثبت نشده است.", "", ""] as (string | number)[]]
+        : [
+            ["مشتریان جدید و بازگشتی", "سفارش‌های اول مشتریان جدید", report.newReturning.newOrders, `سهم ${report.newReturning.newShare ?? ""} درصد`] as (string | number)[],
+            ["مشتریان جدید و بازگشتی", "سفارش‌های مشتریان بازگشتی", report.newReturning.returningOrders, `سهم ${report.newReturning.returningShare ?? ""} درصد`] as (string | number)[],
+            ["مشتریان جدید و بازگشتی", "درآمد پرداخت‌شدهٔ مشتریان جدید", report.newReturning.newGroup.revenue, `میانگین سفارش ${report.newReturning.newGroup.averageOrderValue} تومان`] as (string | number)[],
+            ["مشتریان جدید و بازگشتی", "درآمد پرداخت‌شدهٔ مشتریان بازگشتی", report.newReturning.returningGroup.revenue, `میانگین سفارش ${report.newReturning.returningGroup.averageOrderValue} تومان`] as (string | number)[],
+            ["مشتریان جدید و بازگشتی", "میانگین ارزش سفارش مشتریان جدید", report.newReturning.newGroup.averageOrderValue, `از ${report.newReturning.newGroup.paidOrders} پرداخت موفق`] as (string | number)[],
+            ["مشتریان جدید و بازگشتی", "میانگین ارزش سفارش مشتریان بازگشتی", report.newReturning.returningGroup.averageOrderValue, `از ${report.newReturning.returningGroup.paidOrders} پرداخت موفق`] as (string | number)[],
+            ...(report.newReturning.returnRate.rate === null
+              ? [[
+                  "مشتریان جدید و بازگشتی",
+                  `نرخ بازگشت ${report.newReturning.returnRate.previousMonthLabel} به ${report.newReturning.returnRate.currentMonthLabel}`,
+                  "",
+                  "در ماه قبل مشتری با سفارش ثبت‌شده نبوده است."
+                ] as (string | number)[]]
+              : [[
+                  "مشتریان جدید و بازگشتی",
+                  `نرخ بازگشت ${report.newReturning.returnRate.previousMonthLabel} به ${report.newReturning.returnRate.currentMonthLabel}`,
+                  report.newReturning.returnRate.rate,
+                  `${report.newReturning.returnRate.returningCustomers} از ${report.newReturning.returnRate.previousCustomers} مشتری`
+                ] as (string | number)[]]),
+            ...report.newReturning.newCustomers.map((customer) => [
+              "مشتریان جدید و بازگشتی",
+              `مشتری جدید: ${customer.name}`,
+              customer.phone,
+              `اولین سفارش ${customer.firstOrderDate}`
+            ] as (string | number)[])
           ]),
       ...wasteFlourRows,
       ...(report.wholesale.totalOrders === 0
@@ -918,6 +964,106 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                           <td className="py-3 font-nums">{formatToman(reason.amount, false)} تومان</td>
                         </tr>
                       ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">مشتریان جدید و بازگشتی</h2>
+              <p className="text-xs text-tart-muted">سهم سفارش‌های اول مشتریان جدید در برابر سفارش‌های مشتریان بازگشتی، درآمد و میانگین ارزش سفارش هر گروه، نرخ بازگشت مشتریان ماه قبل به ماه جاری و مشتریان جدید این بازه</p>
+            </div>
+            {report.newReturning.totalOrders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارشی برای تفکیک مشتریان جدید و بازگشتی ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs font-bold text-tart-green">مشتریان جدید</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-green">
+                      {faNumber(report.newReturning.newOrders)} <span className="text-xs font-bold">سفارش اول</span>
+                    </strong>
+                    <p className="mt-1 text-xs text-tart-green">
+                      {report.newReturning.newShare === null ? "سهم از کل سفارش‌ها —" : `سهم ${faNumber(report.newReturning.newShare)}٪ از ${faNumber(report.newReturning.totalOrders)} سفارش`}
+                    </p>
+                    <div className="mt-3 space-y-1 border-t border-tart-green/20 pt-2 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-tart-green">درآمد پرداخت‌شده</span>
+                        <strong className="font-nums text-tart-green">{formatToman(report.newReturning.newGroup.revenue, false)} تومان</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-tart-green">میانگین ارزش سفارش</span>
+                        <strong className="font-nums text-tart-green">{formatToman(report.newReturning.newGroup.averageOrderValue, false)} تومان</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs font-bold text-tart-charcoal">مشتریان بازگشتی</p>
+                    <strong className="mt-1 block font-nums text-xl">
+                      {faNumber(report.newReturning.returningOrders)} <span className="text-xs font-bold">سفارش</span>
+                    </strong>
+                    <p className="mt-1 text-xs text-tart-muted">
+                      {report.newReturning.returningShare === null ? "سهم از کل سفارش‌ها —" : `سهم ${faNumber(report.newReturning.returningShare)}٪ از ${faNumber(report.newReturning.totalOrders)} سفارش`}
+                    </p>
+                    <div className="mt-3 space-y-1 border-t border-tart-charcoal/10 pt-2 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-tart-muted">درآمد پرداخت‌شده</span>
+                        <strong className="font-nums">{formatToman(report.newReturning.returningGroup.revenue, false)} تومان</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-tart-muted">میانگین ارزش سفارش</span>
+                        <strong className="font-nums">{formatToman(report.newReturning.returningGroup.averageOrderValue, false)} تومان</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 rounded-xl bg-tart-gold/15 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-tart-brown">نرخ بازگشت مشتریان</p>
+                      <p className="mt-0.5 text-[11px] leading-6 text-tart-brown">
+                        مشتریان {report.newReturning.returnRate.previousMonthLabel} که در {report.newReturning.returnRate.currentMonthLabel} دوباره سفارش دادند
+                      </p>
+                    </div>
+                    <strong className="font-nums text-xl text-tart-brown">
+                      {report.newReturning.returnRate.rate === null ? "—" : `${faNumber(report.newReturning.returnRate.rate)}٪`}
+                    </strong>
+                  </div>
+                  <p className="mt-2 text-[11px] leading-6 text-tart-brown">
+                    {report.newReturning.returnRate.rate === null
+                      ? "در ماه قبل مشتری‌ای با سفارش ثبت‌شده نبوده است."
+                      : `${faNumber(report.newReturning.returnRate.returningCustomers)} از ${faNumber(report.newReturning.returnRate.previousCustomers)} مشتری ماه قبل در ماه جاری دوباره سفارش داده‌اند.`}
+                  </p>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">مشتریان جدید این بازه</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">مشتری</th>
+                        <th scope="col" className="py-2">تلفن</th>
+                        <th scope="col" className="py-2">تاریخ اولین سفارش</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.newReturning.newCustomers.map((customer, index) => (
+                        <tr key={`${customer.phone}-${customer.firstOrderAt}-${index}`} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="max-w-[220px] truncate py-3 text-right font-bold">{customer.name}</th>
+                          <td dir="ltr" className="py-3 text-left font-nums text-xs text-tart-muted">{customer.phone}</td>
+                          <td className="whitespace-nowrap py-3 text-xs">{customer.firstOrderDate}</td>
+                        </tr>
+                      ))}
+                      {!report.newReturning.newCustomers.length && (
+                        <tr>
+                          <td colSpan={3} className="py-8 text-center text-sm text-tart-muted">مشتری جدیدی در این بازه ثبت نشده است.</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
