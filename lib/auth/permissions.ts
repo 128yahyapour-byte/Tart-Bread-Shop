@@ -360,6 +360,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/delivery-capacity": return "delivery_capacity.view";
     case "/admin/delivery-blackouts": return "delivery_blackouts.view";
     case "/admin/orders": return "orders.view";
+    case "/admin/sms": return "orders.view";
     case "/admin/cash-drawer": return "cash_drawer.view";
     case "/admin/bake-board": return "bake_board.view";
     case "/admin/subscriptions": return "subscriptions.view";
@@ -399,6 +400,10 @@ function apiPermission(pathname: string, method: string): string | null {
     if (segments.includes("receipt")) return "orders.receipt";
     if (segments.includes("refund")) return "orders.refund";
     return "orders.view";
+  }
+  if (first === "sms") {
+    if (segments.includes("delivery")) return "orders.view";
+    return "orders.sms";
   }
   if (first === "cash-drawer") {
     if (verb === "GET" && segments.length === 1) return "cash_drawer.view";
@@ -465,6 +470,7 @@ function pagePermission(pathname: string): string | null {
     return "orders.view";
   }
   if (first === "cash-drawer") return "cash_drawer.view";
+  if (first === "sms") return "orders.view";
   if (first === "bake-board") return "bake_board.view";
   if (first === "subscriptions") return "subscriptions.view";
   if (first === "customers") return "customers.view";

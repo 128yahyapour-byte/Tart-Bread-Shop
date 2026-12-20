@@ -15,6 +15,7 @@ const adminNav = [
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
   { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
+  { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "✉" },
   { href: "/admin/cash-drawer", label: "صندوق روز", icon: "◫" },
   { href: "/admin/bake-board", label: "تختهٔ پخت امروز", icon: "◐" },
   { href: "/admin/subscriptions", label: "اشتراک هفتگی", icon: "▦" },
