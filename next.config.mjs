@@ -9,7 +9,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.zarinpal.com https://api.kavenegar.com https://api.resend.com",
+  "connect-src 'self' https://api.zarinpal.com https://rest.payamak-panel.com https://api.resend.com",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests"
 ].join("; ");

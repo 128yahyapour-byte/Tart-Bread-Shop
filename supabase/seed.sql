@@ -11,7 +11,7 @@ insert into settings (key, value, group_name, description) values
   ('social', '{"instagram":"https://instagram.com/nantart","telegram":"https://t.me/nantart","whatsapp":""}', 'general', 'شبکه‌های اجتماعی'),
   ('shipping', '{"pickup":true,"courier":true,"area":"محدودهٔ شهر کاشمر","note":"هزینه و جزئیات نهایی پس از تأیید مجتمع اعلام می‌شود.","freeThreshold":0}', 'shipping', 'ارسال و تحویل'),
   ('payment', '{"online":false,"cardToCard":true,"cashOnDelivery":true,"gateway":"zarinpal"}', 'payment', 'روش‌های پرداخت'),
-  ('notification', '{"smsEnabled":false,"provider":"kavenegar","emailEnabled":false}', 'notification', 'اعلان‌ها'),
+  ('notification', '{"smsEnabled":false,"provider":"farapayamak","emailEnabled":false}', 'notification', 'اعلان‌ها'),
   ('seo', '{"titleSuffix":"| نان تارت کاشمر — TART BREAD","defaultMetaDescription":"نان تازهٔ سالم با شناسهٔ بهداشتی در کاشمر؛ مجوز دانشگاه علوم پزشکی و آزمایشگاه کنترل کیفیت."}', 'seo', 'پیش‌فرض‌های سئو'),
   ('rating', '{"value":4.6,"of":5,"source":"پلتفرم‌های محلی"}', 'general', 'امتیاز کاربران')
 on conflict (key) do nothing;

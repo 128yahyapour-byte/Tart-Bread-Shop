@@ -1,7 +1,7 @@
 import type { DbClient } from "@/lib/db-client";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { env } from "@/lib/env";
-import { sendSms } from "@/lib/auth/sms";
+import { sendSms, isSmsConfigured } from "@/lib/auth/sms";
 import { sendWebPushToCustomer } from "@/lib/web-push";
 
 export type WaitlistProduct = {
@@ -117,7 +117,7 @@ export async function notifyWaitingCustomers(
     }
 
     const phone = phoneById.get(request.customer_id);
-    if (env.kavenegarApiKey && phone) {
+    if (isSmsConfigured() && phone) {
       try {
         const sms = await sendSms(
           phone,

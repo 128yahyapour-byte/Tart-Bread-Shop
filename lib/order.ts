@@ -20,7 +20,7 @@ export async function generateOrderNumber(): Promise<string> {
   return `${prefix}${Date.now().toString().slice(-4)}`;
 }
 
-/** پیامک فارسی برای هر تغییر وضعیت (نیازمند کلید کاوه‌نگار؛ بدون کلید فقط در sms_log می‌نشیند) */
+/** پیامک فارسی برای هر تغییر وضعیت (نیازمند پیکربندی فراپیامک؛ بدون پیکربندی فقط در sms_log می‌نشیند) */
 export function orderStatusMessage(orderNumber: string, status: string): string {
   const messages: Record<string, string> = {
     new: `سفارش ${orderNumber} در مجتمع نان تارت ثبت شد؛ به‌زودی تأیید می‌شود.`,

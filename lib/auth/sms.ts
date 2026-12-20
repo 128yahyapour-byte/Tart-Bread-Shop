@@ -10,10 +10,17 @@ async function logSms(supabase: ReturnType<typeof getSupabaseAdmin>, values: Rec
   }
 }
 
+/** آیا زیرساخت پیامک فراپیامک کامل پیکربندی شده است؟ */
+export function isSmsConfigured(): boolean {
+  return Boolean(env.farapayamakUsername && env.farapayamakPassword && env.farapayamakSender);
+}
+
 /**
- * ارسال پیامک از طریق کاوه‌نگار. اگر کلید تنظیم نشده باشد، تلاش در
- * sms_log با وضعیت skipped ثبت می‌شود و ارسال در محیط توسعه (با متغیر
- * ALLOW_DEV_OTP=1) کد را در پاسخ برمی‌گرداند — هرگز در محیط واقعی.
+ * ارسال پیامک از طریق زیرساخت فراپیامک (پنل payamak-panel):
+ * POST https://rest.payamak-panel.com/api/SendSMS/SendSMS با نام کاربری و
+ * رمز پنل و شمارهٔ خط فرستنده. اگر پیکربندی ناقص باشد، تلاش در sms_log با
+ * وضعیت skipped ثبت می‌شود و ارسال در محیط توسعه (با متغیر ALLOW_DEV_OTP=1)
+ * کد را در پاسخ برمی‌گرداند — هرگز در محیط واقعی.
  */
 export async function sendSms(
   phone: string,
@@ -22,41 +29,49 @@ export async function sendSms(
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();
   const loggedMessage = template === "otp" ? message.replace(/\d{6}/g, "••••••") : message;
-  if (!env.kavenegarApiKey) {
+  if (!isSmsConfigured()) {
     await logSms(supabase, { phone, message: loggedMessage, template, status: "skipped", provider: "none" });
     return { sent: false };
   }
   try {
-    const response = await fetch(`https://api.kavenegar.com/v1/${env.kavenegarApiKey}/sms/send.json`, {
+    const response = await fetch("https://rest.payamak-panel.com/api/SendSMS/SendSMS", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ receptor: phone, message }),
+      body: new URLSearchParams({
+        username: env.farapayamakUsername,
+        password: env.farapayamakPassword,
+        to: phone,
+        from: env.farapayamakSender,
+        text: message,
+        isflash: "false"
+      }),
       signal: AbortSignal.timeout(15000)
     });
     const json = (await response.json().catch(() => null)) as {
-      return?: { status?: number; message?: string };
-      entries?: { messageid?: number | string }[];
+      RetStatus?: number | string;
+      StrRetStatus?: string;
+      Value?: string | number;
     } | null;
-    const ok = response.ok && json?.return?.status === 200;
+    /* RetStatus 1 یعنی «Ok»؛ Value شناسهٔ رهگیری پیامک است */
+    const ok = response.ok && Number(json?.RetStatus ?? 0) === 1;
     await logSms(supabase, {
       phone,
       message: loggedMessage,
       template,
       status: ok ? "sent" : "failed",
-      provider: "kavenegar",
-      provider_ref: json?.entries?.[0]?.messageid?.toString() ?? json?.return?.message ?? null
+      provider: "farapayamak",
+      provider_ref: ok ? String(json?.Value ?? "") : (json?.StrRetStatus ?? null)
     });
-    return { sent: ok };
+    return { sent: ok, providerRef: ok ? String(json?.Value ?? "") : undefined };
   } catch {
-    await logSms(supabase, { phone, message: loggedMessage, template, status: "failed", provider: "kavenegar" });
+    await logSms(supabase, { phone, message: loggedMessage, template, status: "failed", provider: "farapayamak" });
     return { sent: false };
   }
 }
 
 /**
  * تا زمانی که پنل پیامکی متصل نیست، کد ورود/بازیابی برای تست در پاسخ برمی‌گردد
- * (حالت تست پروژه)؛ با تنظیم KAVENEGAR_API_KEY دیگر کد در پاسخ نمایش داده نمی‌شود.
+ * (حالت تست پروژه)؛ با تنظیم FARAPAYAMAK_* دیگر کد در پاسخ نمایش داده نمی‌شود.
  * ALLOW_DEV_OTP=1 هم در محیط توسعه/تولید نمایش کد را مجاز می‌کند.
  */
-export const allowDevOtp = (): boolean =>
-  !env.kavenegarApiKey || process.env.ALLOW_DEV_OTP === "1";
+export const allowDevOtp = (): boolean => !isSmsConfigured() || process.env.ALLOW_DEV_OTP === "1";

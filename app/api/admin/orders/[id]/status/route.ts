@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       /* یادآوری نظرخواهی اختیاری است؛ وضعیت سفارش ثبت شده است. */
     }
   }
-  const smsNote = notifications.smsSent ? "" : " پیامک ارسال نشد؛ کلید کاوه‌نگار و اتصال آن را بررسی کنید. تلاش در sms_log ثبت شد.";
+  const smsNote = notifications.smsSent ? "" : " پیامک ارسال نشد؛ پیکربندی فراپیامک را بررسی کنید. تلاش در sms_log ثبت شد.";
   const emailNote = order.customer_email && !notifications.emailSent
     ? " ایمیل ارسال نشد؛ کلید RESEND_API_KEY و فرستندهٔ تأییدشدهٔ RESEND_FROM_EMAIL را بررسی کنید."
     : "";

@@ -47,5 +47,6 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/data ./data
 COPY --from=builder /app/scripts ./scripts
 EXPOSE 3000
-# supervisor: nginx (پورت لیارا) + فروشگاه Next (پشت پرده) + زمان‌بند پشتیبان‌گیری
-CMD ["supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+# نقطهٔ ورود مشروط: بدون PLATFORM_NGINX=1 فقط فروشگاه Next روی $PORT بالا می‌آید
+# (پیش‌نمایش و حالت قدیم)؛ روی اپ لیارا با PLATFORM_NGINX=1، nginx جلو می‌ایستد.
+CMD ["node", "scripts/entrypoint.mjs"]

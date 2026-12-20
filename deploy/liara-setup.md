@@ -47,7 +47,7 @@
 | `DATABASE_URL` | ✅ ثبت شده — رشتهٔ اتصال Postgres لیارا (بخش ۱) |
 | `NEXT_PUBLIC_SITE_URL` | ✅ ثبت شده — بعد از وصل دامنه به `https://nantart.ir` تغییر کند |
 | `UPLOAD_DIR` | ✅ ثبت شده — `/data/media` (بخش ۳) |
-| `ZARINPAL_MERCHANT_ID` / `KAVENEGAR_API_KEY` / `RESEND_API_KEY` | فعلاً ثبت نکنید؛ پرداخت، پیامک و ایمیل واقعی بعداً فعال می‌شود |
+| `ZARINPAL_MERCHANT_ID` / `FARAPAYAMAK_*` / `RESEND_API_KEY` | فعلاً ثبت نکنید؛ پرداخت، پیامک و ایمیل واقعی بعداً فعال می‌شود |
 
 ## ۶) ترتیب کارها از این پس
 
