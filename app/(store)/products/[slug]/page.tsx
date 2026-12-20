@@ -151,7 +151,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
               {product.is_featured && <span className="rounded-full bg-tart-gold/15 px-3 py-1 text-tart-brown">ویژهٔ تارت</span>}
             </div>
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-3xl font-extrabold">{product.name}</h1>
+              <h1 className="text-[clamp(1.875rem,4.2vw,2rem)] font-extrabold">{product.name}</h1>
               <FavoriteButton
                 productId={product.id}
                 isSignedIn={Boolean(session)}

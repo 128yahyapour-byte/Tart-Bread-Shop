@@ -7,7 +7,7 @@ import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import SubscriptionDraftReview, { type DraftReviewItem, type DraftReviewZone } from "@/components/account/SubscriptionDraftReview";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "تأیید سفارش اشتراک هفتگی | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "تأیید سفارش اشتراک هفتگی", robots: { index: false } };
 
 interface DraftItem {
   productId: string;

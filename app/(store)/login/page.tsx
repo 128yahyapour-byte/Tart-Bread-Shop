@@ -2,7 +2,7 @@ import Link from "next/link";
 import LoginForm from "@/components/auth/LoginForm";
 import { normalizeReferralCode } from "@/lib/referrals";
 
-export const metadata = { title: "ورود | نان تارت کاشمر" };
+export const metadata = { title: "ورود" };
 
 export default function LoginPage({ searchParams }: { searchParams?: { ref?: string } }) {
   const referralCode = normalizeReferralCode(searchParams?.ref ?? "");
@@ -17,12 +17,12 @@ export default function LoginPage({ searchParams }: { searchParams?: { ref?: str
         </p>
         <p className="mt-2 text-xs leading-6 text-tart-muted">
           کسب‌وکار هستید؟{" "}
-          <Link href="/b2b/register" className="font-bold text-tart-red-dark">
+          <Link href="/b2b/register" className="inline-flex min-h-11 items-center font-bold text-tart-red-dark">
             ثبت‌نام خریدار عمده
           </Link>
         </p>
         <p className="mt-3 text-xs">
-          <Link href="/" className="font-bold text-tart-red-dark">بازگشت به صفحهٔ اصلی</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center font-bold text-tart-red-dark">بازگشت به صفحهٔ اصلی</Link>
         </p>
       </div>
     </div>

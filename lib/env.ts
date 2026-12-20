@@ -10,7 +10,10 @@ export const env = {
   zarinpalMerchantId: process.env.ZARINPAL_MERCHANT_ID ?? "",
   kavenegarApiKey: process.env.KAVENEGAR_API_KEY ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
-  resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "orders@nantart.ir"
+  resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "orders@nantart.ir",
+  webPushPrivateKey: (process.env.VAPID_PRIVATE_KEY ?? "").trim(),
+  webPushPublicKey: (process.env.VAPID_PUBLIC_KEY ?? "").trim(),
+  webPushSubject: process.env.VAPID_SUBJECT ?? "mailto:orders@nantart.ir"
 };
 
 export function isSupabaseConfigured(): boolean {

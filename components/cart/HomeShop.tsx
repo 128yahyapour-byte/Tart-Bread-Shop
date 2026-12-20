@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { faNumber, formatToman } from "@/lib/money";
 import { breadSrcSet } from "@/lib/images";
@@ -26,14 +25,6 @@ export interface HomeProduct {
 }
 
 type StockTone = "in" | "low" | "out";
-
-function normalizeSearch(value: string): string {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/ي/g, "ی")
-    .replace(/ك/g, "ک");
-}
 
 function stockLabel(product: HomeProduct): { tone: StockTone; text: string } {
   if (!product.availableToday || product.remaining === 0) {
@@ -128,22 +119,6 @@ export default function HomeShop({
   showLoadError: boolean;
 }) {
   const { items: cartItems, count, ready } = useCart();
-  const [search, setSearch] = useState("");
-  const [headerOffset, setHeaderOffset] = useState(0);
-
-  useEffect(() => {
-    const header = document.getElementById("store-header");
-    if (!header) return;
-    const update = () => setHeaderOffset(Math.ceil(header.getBoundingClientRect().height));
-    update();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-    observer?.observe(header);
-    window.addEventListener("resize", update);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, []);
 
   const productById = new Map(products.map((product) => [product.id, product]));
   const cartIds = cartItems.map((item) => item.productId);
@@ -177,50 +152,12 @@ export default function HomeShop({
   const previousSet = new Set(previousProducts.map((product) => product.id));
   const suggestedProducts = products.filter((product) => !previousSet.has(product.id)).slice(0, 8);
 
-  const needle = normalizeSearch(search);
-  const searching = needle.length > 0;
-  const visibleProducts = searching
-    ? products.filter((product) => normalizeSearch(product.name).includes(needle))
-    : products;
-
-  function clearSearch() {
-    setSearch("");
-    document.getElementById("home-search")?.focus();
-  }
+  const visibleProducts = products;
 
   return (
-    <div className={styles.homeRoot}>
+    <div className={`${styles.homeRoot} home-shop-root`}>
       <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-5">
-        <h1 className="text-lg font-extrabold sm:text-xl">{shopHomeCopy.title}</h1>
-      </div>
-
-      <div className={styles.searchSticky} style={{ top: headerOffset }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-5">
-          <form action="/products" method="get" role="search" className={styles.searchBar}>
-            <label htmlFor="home-search" className="sr-only">{shopHomeCopy.searchLabel}</label>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="10.8" cy="10.8" r="6.8" />
-              <path d="m16 16 4.5 4.5" />
-            </svg>
-            <input
-              id="home-search"
-              name="q"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={shopHomeCopy.searchPlaceholder}
-              autoComplete="off"
-              enterKeyHint="search"
-              className={styles.searchInput}
-            />
-            {search && (
-              <button type="button" onClick={clearSearch} aria-label={shopHomeCopy.searchClear} className={styles.searchClear}>
-                ×
-              </button>
-            )}
-            <button type="submit" className={styles.searchSubmit}>{shopHomeCopy.searchSubmit}</button>
-          </form>
-        </div>
+        <h1 className="text-[clamp(1.125rem,3.2vw,1.375rem)] font-extrabold">{shopHomeCopy.title}</h1>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-2 pt-3 sm:px-5">
@@ -235,7 +172,7 @@ export default function HomeShop({
           </p>
         )}
 
-        {!searching && (previousProducts.length > 0 || suggestedProducts.length > 0) && (
+        {(previousProducts.length > 0 || suggestedProducts.length > 0) && (
           <div className={styles.rows}>
             {previousProducts.length > 0 && <ProductScroller title={shopHomeCopy.continueTitle} products={previousProducts} />}
             {suggestedProducts.length > 0 && <ProductScroller title={shopHomeCopy.suggestTitle} products={suggestedProducts} />}
@@ -243,21 +180,13 @@ export default function HomeShop({
         )}
 
         <div className={styles.gridHeading}>
-          <h2 id="home-products-title">{searching ? shopHomeCopy.resultsTitle : shopHomeCopy.allTitle}</h2>
-          {searching ? (
-            <button type="button" onClick={clearSearch} className={styles.headingLink}>{shopHomeCopy.searchClear}</button>
-          ) : (
-            <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink}</Link>
-          )}
+          <h2 id="home-products-title">{shopHomeCopy.allTitle}</h2>
+          <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink}</Link>
         </div>
 
         {visibleProducts.length === 0 ? (
           <div id="home-products" className={styles.emptyState}>
-            <span className={styles.emptyMark} aria-hidden="true">⌕</span>
-            <p>{searching ? shopHomeCopy.searchEmpty : shopHomeCopy.empty}</p>
-            {searching && (
-              <button type="button" onClick={clearSearch} className={styles.emptyButton}>{shopHomeCopy.searchClear}</button>
-            )}
+            <p>{shopHomeCopy.empty}</p>
           </div>
         ) : (
           <div id="home-products" className={styles.productGrid} aria-labelledby="home-products-title">
@@ -288,7 +217,6 @@ export default function HomeShop({
             className={styles.primaryCta}
             onClick={() => {
               document.getElementById("home-products")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              document.getElementById("home-search")?.focus({ preventScroll: true });
             }}
           >
             {shopHomeCopy.ctaBrowse}

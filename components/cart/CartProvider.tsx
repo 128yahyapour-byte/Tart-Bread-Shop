@@ -186,8 +186,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return (
     <CartContext.Provider value={{ items, add, update, remove, clear, replace, count, ready }}>
       {children}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {toast?.text ?? ""}
+      </div>
       {toast && (
-        <div key={toast.id} className="tart-toast" role="status" aria-live="polite" aria-atomic="true">
+        <div key={toast.id} className="tart-toast" aria-hidden="true">
           <span className="tart-toast-icon" aria-hidden="true">✓</span>
           <span>{toast.text}</span>
         </div>

@@ -1,0 +1,2057 @@
+/* ==========================================================================
+   vakil — سیستم طراحی «دفتر اسناد»
+   توکنها، شبکهی ۸pt، مقیاس تایپ مدولار، دارک مود، WCAG 2.2 AA
+   نسخهها: این فایل مشترک قالب وردپرس و پیشنمایش استاتیک است
+   ========================================================================== */
+
+/* ---------- ۱. توکنهای طراحی ---------- */
+
+:root {
+  color-scheme: light;
+
+  /* مقیاس نئوترال ۵۰–۹۵۰ */
+  --vk-neutral-50: #faf9f6;
+  --vk-neutral-100: #f3f0e9;
+  --vk-neutral-200: #e7e2d5;
+  --vk-neutral-300: #d5cebc;
+  --vk-neutral-400: #a8b0be;
+  --vk-neutral-500: #7d8aa0;
+  --vk-neutral-600: #5a6678;
+  --vk-neutral-700: #3d4a5c;
+  --vk-neutral-800: #22344b;
+  --vk-neutral-900: #14263c;
+  --vk-neutral-950: #0c1b2e;
+
+  /* طلایی (رنگ برند) */
+  --vk-gold-300: #e8d9b4;
+  --vk-gold-400: #d9be85;
+  --vk-gold-500: #c2a055;
+  --vk-gold-600: #a9813b;
+  --vk-gold-700: #8a6427;
+
+  /* اکسنت مهر */
+  --vk-seal: #9c4a33;
+
+  /* توکنهای معنایی (روشن) */
+  --vk-bg: var(--vk-neutral-50);
+  --vk-bg-alt: var(--vk-neutral-100);
+  --vk-surface: #fffdf8;
+  --vk-ink: var(--vk-neutral-950);
+  --vk-ink-2: #12283f;
+  --vk-text: var(--vk-neutral-950);
+  --vk-text-muted: var(--vk-neutral-600);
+  --vk-text-inverse: var(--vk-neutral-50);
+  --vk-text-inverse-muted: rgba(250, 249, 246, 0.72);
+  --vk-border: var(--vk-neutral-300);
+  --vk-border-strong: var(--vk-neutral-800);
+  --vk-border-inverse: rgba(194, 160, 85, 0.32);
+  --vk-rule: rgba(12, 27, 46, 0.045);
+  --vk-accent: var(--vk-gold-600);
+  --vk-accent-strong: var(--vk-gold-700);
+
+  /* فاصلهها — گام ۸pt */
+  --vk-space-1: 8px;
+  --vk-space-2: 16px;
+  --vk-space-3: 24px;
+  --vk-space-4: 32px;
+  --vk-space-5: 40px;
+  --vk-space-6: 48px;
+  --vk-space-7: 64px;
+  --vk-space-8: 80px;
+
+  /* گوشهها */
+  --vk-radius-sm: 8px;
+  --vk-radius-md: 12px;
+  --vk-radius-lg: 16px;
+  --vk-radius-pill: 999px;
+
+  /* سایههای لایهای و نرم */
+  --vk-shadow-sm: 0 1px 2px rgba(12, 27, 46, 0.06), 0 2px 8px rgba(12, 27, 46, 0.06);
+  --vk-shadow-md: 0 2px 4px rgba(12, 27, 46, 0.05), 0 8px 24px rgba(12, 27, 46, 0.08);
+  --vk-shadow-lg: 0 4px 8px rgba(12, 27, 46, 0.06), 0 24px 56px rgba(12, 27, 46, 0.16);
+
+  /* حرکت — ۱۵۰ تا ۳۰۰ms */
+  --vk-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --vk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --vk-transition-fast: 150ms var(--vk-ease);
+  --vk-transition-base: 250ms var(--vk-ease);
+  --vk-transition-slow: 300ms var(--vk-ease);
+
+  /* تایپ */
+  --vk-font-body: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --vk-font-display: "Noto Naskh Arabic", "Vazirmatn", serif;
+  --vk-wrap: 1160px;
+
+  /* خطوط راهنمای کاغذ (۴۰px = ۵ گام ۸pt) */
+  --vk-ledger: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 39px,
+    var(--vk-rule) 39px,
+    var(--vk-rule) 40px
+  );
+}
+
+/* دارک مود — فقط توکنهای معنایی جابهجا میشوند */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --vk-bg: var(--vk-neutral-950);
+    --vk-bg-alt: #0f2237;
+    --vk-surface: var(--vk-neutral-900);
+    --vk-ink: #0a1524;
+    --vk-ink-2: #081020;
+    --vk-text: var(--vk-neutral-100);
+    --vk-text-muted: var(--vk-neutral-400);
+    --vk-text-inverse: var(--vk-neutral-100);
+    --vk-text-inverse-muted: rgba(243, 240, 233, 0.72);
+    --vk-border: rgba(232, 217, 180, 0.16);
+    --vk-border-strong: rgba(232, 217, 180, 0.4);
+    --vk-border-inverse: rgba(232, 217, 180, 0.28);
+    --vk-rule: rgba(232, 217, 180, 0.045);
+    --vk-accent: var(--vk-gold-400);
+    --vk-accent-strong: var(--vk-gold-300);
+
+    --vk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --vk-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.45);
+    --vk-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.4), 0 24px 56px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* ---------- ۲. بازنشانی و پایه ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--vk-font-body);
+  font-size: 1rem; /* مقیاس مدولار: پایه ۱rem، گامهای بعدی با clamp */
+  line-height: 1.75;
+  color: var(--vk-text);
+  background: var(--vk-bg);
+  overflow-x: hidden;
+  transition: background var(--vk-transition-base), color var(--vk-transition-base);
+}
+
+body.vk-menu-open {
+  overflow: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--vk-gold-500);
+  color: var(--vk-neutral-950);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vk-accent);
+  outline-offset: 3px;
+  border-radius: var(--vk-radius-sm);
+}
+
+[id] {
+  scroll-margin-top: 104px;
+}
+
+/* مقیاس تایپ مدولار — ۱٫۲۵ موبایل / ۱٫۳۳۳ دسکتاپ */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--vk-font-display);
+  font-weight: 700;
+  line-height: 1.6;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.vk-wrap {
+  width: min(100% - 2rem, var(--vk-wrap));
+  margin-inline: auto;
+}
+
+.vk-skip {
+  position: fixed;
+  inset-inline-start: var(--vk-space-2);
+  top: -100%;
+  z-index: 100;
+  background: var(--vk-ink);
+  color: var(--vk-text-inverse);
+  padding: var(--vk-space-1) var(--vk-space-2);
+  border-radius: 0 0 var(--vk-radius-sm) var(--vk-radius-sm);
+  transition: top var(--vk-transition-fast);
+}
+
+.vk-skip:focus-visible {
+  top: 0;
+}
+
+/* ---------- ۳. نوار پیشرفت اسکرول ---------- */
+
+.vk-progress {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  z-index: 60;
+  background: linear-gradient(90deg, var(--vk-gold-600), var(--vk-gold-500));
+  transform-origin: right center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* ---------- ۴. نوار بالا ---------- */
+
+.vk-topbar {
+  background: var(--vk-ink);
+  color: var(--vk-gold-300);
+  font-size: 0.8125rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.vk-topbar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vk-space-2);
+  min-height: 40px;
+}
+
+.vk-topbar__links {
+  display: flex;
+  gap: var(--vk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.vk-topbar__links::-webkit-scrollbar {
+  display: none;
+}
+
+.vk-topbar__links a {
+  white-space: nowrap;
+  color: rgba(232, 217, 180, 0.75);
+  text-decoration: none;
+  padding-block: 4px;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-topbar__links a:hover,
+.vk-topbar__links a:focus-visible {
+  color: var(--vk-gold-500);
+}
+
+.vk-topbar__meta {
+  display: flex;
+  gap: var(--vk-space-3);
+  white-space: nowrap;
+}
+
+.vk-topbar__meta a {
+  color: var(--vk-gold-300);
+  text-decoration: none;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-topbar__meta a:hover,
+.vk-topbar__meta a:focus-visible {
+  color: var(--vk-gold-500);
+}
+
+/* ---------- ۵. سربرگ ---------- */
+
+.vk-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--vk-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--vk-transition-base), background var(--vk-transition-base);
+}
+
+.vk-header.is-scrolled {
+  background: color-mix(in srgb, var(--vk-bg) 96%, transparent);
+  border-bottom-color: var(--vk-border);
+}
+
+.vk-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vk-space-3);
+  min-height: 72px;
+}
+
+.vk-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-1);
+  text-decoration: none;
+  border-radius: var(--vk-radius-sm);
+}
+
+.vk-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-family: var(--vk-font-display);
+  font-size: 1.375rem;
+  color: var(--vk-gold-400);
+  background: var(--vk-ink);
+  border: 1px solid rgba(194, 160, 85, 0.5);
+  box-shadow: inset 0 0 0 3px var(--vk-ink);
+  border-radius: var(--vk-radius-sm);
+  transition: transform var(--vk-transition-fast);
+}
+
+.vk-brand:hover .vk-brand__mark {
+  transform: rotate(-6deg);
+}
+
+.vk-brand__mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vk-brand__name {
+  display: block;
+  font-family: var(--vk-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--vk-text);
+}
+
+.vk-brand__tag {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-nav ul {
+  display: flex;
+  gap: var(--vk-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vk-nav a {
+  position: relative;
+  display: inline-block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--vk-text);
+  text-decoration: none;
+  padding-block: 4px;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--vk-gold-500);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform var(--vk-transition-base);
+}
+
+.vk-nav a:hover,
+.vk-nav a:focus-visible {
+  color: var(--vk-accent-strong);
+}
+
+.vk-nav a:hover::after,
+.vk-nav a:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.vk-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-1);
+}
+
+.vk-burger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 40px;
+  height: 40px;
+  padding: 0 9px;
+  background: none;
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-sm);
+  cursor: pointer;
+  transition: border-color var(--vk-transition-fast);
+}
+
+.vk-burger:hover {
+  border-color: var(--vk-accent);
+}
+
+.vk-burger span,
+.vk-burger::before,
+.vk-burger::after {
+  content: "";
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vk-text);
+  transition: transform var(--vk-transition-fast), opacity var(--vk-transition-fast);
+}
+
+.vk-burger[aria-expanded="true"] span {
+  opacity: 0;
+}
+
+.vk-burger[aria-expanded="true"]::before {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.vk-burger[aria-expanded="true"]::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* ---------- ۶. دکمهها ---------- */
+
+.vk-btn {
+  display: inline-block;
+  padding: 10px 24px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--vk-radius-pill);
+  cursor: pointer;
+  transition: background var(--vk-transition-fast), color var(--vk-transition-fast),
+    border-color var(--vk-transition-fast), transform var(--vk-transition-fast),
+    box-shadow var(--vk-transition-fast);
+}
+
+.vk-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.vk-btn--gold {
+  color: var(--vk-neutral-950);
+  background: linear-gradient(140deg, var(--vk-gold-500), var(--vk-gold-600));
+  border-color: var(--vk-gold-600);
+  box-shadow: 0 8px 20px -10px rgba(169, 129, 59, 0.65);
+}
+
+.vk-btn--gold:hover,
+.vk-btn--gold:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(169, 129, 59, 0.75);
+}
+
+.vk-btn--ghost {
+  color: var(--vk-text);
+  border-color: var(--vk-border);
+  background: transparent;
+}
+
+.vk-btn--ghost:hover,
+.vk-btn--ghost:focus-visible {
+  border-color: var(--vk-accent);
+  color: var(--vk-accent-strong);
+  transform: translateY(-2px);
+}
+
+.vk-btn--ghost-light {
+  color: var(--vk-gold-300);
+  border-color: rgba(232, 217, 180, 0.35);
+  background: transparent;
+}
+
+.vk-btn--ghost-light:hover,
+.vk-btn--ghost-light:focus-visible {
+  border-color: var(--vk-gold-500);
+  color: var(--vk-gold-400);
+  transform: translateY(-2px);
+}
+
+.vk-btn--ink {
+  color: var(--vk-text-inverse);
+  background: var(--vk-ink);
+  border-color: var(--vk-ink);
+}
+
+.vk-btn--ink:hover,
+.vk-btn--ink:focus-visible {
+  background: var(--vk-neutral-800);
+  transform: translateY(-2px);
+}
+
+/* ---------- ۷. هیرو ---------- */
+
+.vk-hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--vk-space-6) var(--vk-space-5);
+  background: var(--vk-ledger), var(--vk-bg);
+}
+
+.vk-hero::before,
+.vk-hero::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--vk-gold-500) 15%, var(--vk-gold-500) 85%, transparent);
+  opacity: 0.5;
+}
+
+.vk-hero::before {
+  inset-inline-start: 8px;
+}
+
+.vk-hero::after {
+  inset-inline-end: 8px;
+}
+
+.vk-hero__monogram {
+  position: absolute;
+  inset-inline-end: -4%;
+  bottom: -22%;
+  font-family: var(--vk-font-display);
+  font-size: clamp(16rem, 34vw, 30rem);
+  font-weight: 700;
+  line-height: 1;
+  color: color-mix(in srgb, var(--vk-gold-500) 8%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.vk-hero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-5);
+}
+
+.vk-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-1);
+  max-width: 30em;
+  margin: 0 0 var(--vk-space-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vk-accent);
+}
+
+.vk-eyebrow::before {
+  content: "";
+  width: 32px;
+  height: 1px;
+  background: var(--vk-gold-500);
+  flex: none;
+}
+
+.vk-hero__title {
+  margin: 0 0 var(--vk-space-2);
+  font-size: clamp(1.953rem, 5.6vw, 3.157rem);
+  line-height: 1.55;
+  color: var(--vk-text);
+}
+
+.vk-hero__lead {
+  max-width: 34em;
+  margin: 0 0 var(--vk-space-3);
+  font-size: 1rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vk-space-1);
+  margin-bottom: var(--vk-space-4);
+}
+
+.vk-hero__meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--vk-border);
+}
+
+.vk-hero__meta-item {
+  padding-top: var(--vk-space-2);
+}
+
+.vk-hero__meta-item + .vk-hero__meta-item {
+  border-inline-start: 1px solid var(--vk-border);
+  padding-inline-start: var(--vk-space-2);
+}
+
+.vk-hero__meta-item strong {
+  display: block;
+  font-family: var(--vk-font-display);
+  font-size: clamp(1.25rem, 3.4vw, 1.777rem);
+  line-height: 1.5;
+  color: var(--vk-text);
+}
+
+.vk-hero__meta-item span {
+  font-size: 0.8125rem;
+  color: var(--vk-text-muted);
+}
+
+/* ---------- ۸. کارت پروانه ---------- */
+
+.vk-hero__media {
+  position: relative;
+  width: min(100%, 320px);
+  margin-inline: auto;
+}
+
+.vk-idcard {
+  position: relative;
+  margin: 0;
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-lg);
+  transform: rotate(2.2deg);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.vk-idcard__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--vk-radius-md) var(--vk-radius-md) 0 0;
+  transition: opacity var(--vk-transition-slow);
+}
+
+/* با جاوااسکریپت: تصویر بعد از بارگذاری کامل محو-به-ظاهر میشود */
+.vk-js .vk-idcard__photo {
+  opacity: 0;
+}
+
+.vk-js .vk-idcard__photo.is-loaded {
+  opacity: 1;
+}
+
+/* اسکلتون بارگذاری تصویر (فقط با جاوااسکریپت) */
+.vk-idcard__loading {
+  display: none;
+}
+
+.vk-js .vk-idcard__loading {
+  position: absolute;
+  inset: 0 0 auto 0;
+  aspect-ratio: 4 / 5;
+  display: block;
+  background: linear-gradient(
+    100deg,
+    var(--vk-bg-alt) 40%,
+    color-mix(in srgb, var(--vk-gold-300) 35%, var(--vk-bg-alt)) 50%,
+    var(--vk-bg-alt) 60%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--vk-radius-md) var(--vk-radius-md) 0 0;
+  animation: vk-shimmer 1.4s linear infinite;
+}
+
+.vk-js .vk-idcard__loading.is-done {
+  display: none;
+}
+
+@keyframes vk-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.vk-idcard__foot {
+  display: grid;
+  gap: 2px;
+  padding: var(--vk-space-1) var(--vk-space-2) var(--vk-space-2);
+  border-top: 2px solid var(--vk-border-strong);
+}
+
+.vk-idcard__foot strong {
+  font-family: var(--vk-font-display);
+  font-size: 1.125rem;
+  color: var(--vk-text);
+}
+
+.vk-idcard__foot span {
+  font-size: 0.6875rem;
+  line-height: 1.7;
+  color: var(--vk-text-muted);
+}
+
+.vk-badge-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-1);
+  width: min(100%, 300px);
+  margin: -24px auto 0;
+  padding: var(--vk-space-1) var(--vk-space-2);
+  background: var(--vk-ink);
+  color: var(--vk-text-inverse);
+  border: 1px solid var(--vk-border-inverse);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-md);
+}
+
+.vk-badge-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  font-family: var(--vk-font-display);
+  font-size: 1.125rem;
+  color: var(--vk-gold-400);
+  border: 1px solid var(--vk-border-inverse);
+  border-radius: 50%;
+}
+
+.vk-badge-card strong {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.vk-badge-card > span:last-child > span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--vk-text-inverse-muted);
+}
+
+/* ---------- ۹. نوار اعتماد ---------- */
+
+.vk-trust {
+  padding-block: var(--vk-space-2);
+  background: var(--vk-ink);
+  border-block: 1px solid rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.vk-trust__track {
+  display: flex;
+  width: max-content;
+}
+
+.vk-trust__list {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: vk-marquee 46s linear infinite;
+}
+
+.vk-trust:hover .vk-trust__list,
+.vk-trust:focus-within .vk-trust__list {
+  animation-play-state: paused;
+}
+
+.vk-trust__list li {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: rgba(232, 217, 180, 0.8);
+}
+
+.vk-trust__list li::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-inline: var(--vk-space-3);
+  background: var(--vk-gold-500);
+  border-radius: 50%;
+  flex: none;
+}
+
+@keyframes vk-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(50%);
+  }
+}
+
+/* ---------- ۱۰. بخشها ---------- */
+
+.vk-section {
+  padding-block: var(--vk-space-7);
+}
+
+.vk-section--sand {
+  background: var(--vk-bg-alt);
+}
+
+.vk-head {
+  max-width: 46rem;
+  margin-bottom: var(--vk-space-5);
+}
+
+.vk-head h2 {
+  margin-bottom: var(--vk-space-1);
+  font-size: clamp(1.563rem, 3.4vw, 2.369rem);
+  color: var(--vk-text);
+}
+
+.vk-head p,
+.vk-muted {
+  margin: 0;
+  color: var(--vk-text-muted);
+}
+
+/* ---------- ۱۱. خدمات: دفتر کل ---------- */
+
+.vk-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--vk-border);
+}
+
+.vk-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-1);
+  padding: var(--vk-space-3) var(--vk-space-2);
+  border-bottom: 1px solid var(--vk-border);
+  transition: background var(--vk-transition-base);
+}
+
+.vk-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--vk-gold-500);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform var(--vk-transition-base);
+}
+
+.vk-card:hover,
+.vk-card:focus-within {
+  background: var(--vk-surface);
+}
+
+.vk-card:hover::before,
+.vk-card:focus-within::before {
+  transform: scaleY(1);
+}
+
+.vk-card__num {
+  display: none;
+}
+
+.vk-card h3 {
+  font-size: clamp(1.125rem, 1.9vw, 1.333rem);
+  color: var(--vk-text);
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-card:hover h3,
+.vk-card:focus-within h3 {
+  color: var(--vk-accent-strong);
+}
+
+.vk-card p {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-link {
+  justify-self: start;
+  align-self: start;
+  margin-top: var(--vk-space-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--vk-accent-strong);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--vk-accent) 40%, transparent);
+  padding-bottom: 2px;
+  white-space: nowrap;
+  transition: border-color var(--vk-transition-fast), color var(--vk-transition-fast);
+}
+
+.vk-link:hover,
+.vk-link:focus-visible {
+  color: var(--vk-text);
+  border-color: var(--vk-text);
+}
+
+.vk-card--dark {
+  background: var(--vk-ink);
+  border-bottom-color: var(--vk-ink);
+}
+
+.vk-card--dark h3 {
+  color: var(--vk-gold-300);
+}
+
+.vk-card--dark p {
+  color: var(--vk-text-inverse-muted);
+}
+
+.vk-card--dark .vk-link {
+  color: var(--vk-gold-400);
+  border-bottom-color: rgba(194, 160, 85, 0.5);
+}
+
+.vk-card--dark .vk-link:hover,
+.vk-card--dark .vk-link:focus-visible {
+  color: var(--vk-neutral-50);
+  border-color: var(--vk-neutral-50);
+}
+
+/* ---------- ۱۲. درباره ---------- */
+
+.vk-about {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-5);
+  align-items: start;
+}
+
+.vk-about__body h2 {
+  margin-bottom: var(--vk-space-1);
+  font-size: clamp(1.563rem, 3.4vw, 2.369rem);
+  color: var(--vk-text);
+}
+
+.vk-about__body p {
+  margin: 0 0 var(--vk-space-1);
+  color: var(--vk-text-muted);
+  max-width: 40em;
+}
+
+.vk-sign {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--vk-space-2);
+  padding-top: var(--vk-space-2);
+  border-top: 1px solid var(--vk-border);
+  font-size: 0.8125rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-sign strong {
+  font-family: var(--vk-font-display);
+  font-size: 1.25rem;
+  color: var(--vk-text);
+}
+
+.vk-panel {
+  padding: var(--vk-space-3);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-top: 3px solid var(--vk-gold-500);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-sm);
+}
+
+.vk-panel h3 {
+  margin-bottom: var(--vk-space-1);
+  font-size: 1.125rem;
+  color: var(--vk-text);
+}
+
+.vk-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vk-checklist li {
+  position: relative;
+  padding-block: var(--vk-space-1);
+  padding-inline-start: var(--vk-space-3);
+  font-size: 0.9375rem;
+  color: var(--vk-text);
+  border-bottom: 1px dashed var(--vk-border);
+}
+
+.vk-checklist li:last-child {
+  border-bottom: 0;
+}
+
+.vk-checklist li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 1.35rem;
+  width: 8px;
+  height: 8px;
+  background: var(--vk-gold-500);
+  border-radius: 50%;
+}
+
+/* ---------- ۱۳. روش کار: نخ طلایی ---------- */
+
+.vk-section--navy {
+  background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 39px,
+      rgba(248, 245, 237, 0.025) 39px,
+      rgba(248, 245, 237, 0.025) 40px
+    ),
+    var(--vk-ink);
+  color: var(--vk-text-inverse);
+}
+
+.vk-section--navy .vk-head h2 {
+  color: var(--vk-text-inverse);
+}
+
+.vk-section--navy .vk-head p {
+  color: var(--vk-text-inverse-muted);
+}
+
+.vk-section--navy .vk-eyebrow {
+  color: var(--vk-gold-400);
+}
+
+.vk-steps {
+  position: relative;
+  display: grid;
+  gap: var(--vk-space-3);
+  padding-inline-start: 24px;
+}
+
+.vk-steps__thread {
+  position: absolute;
+  inset-block: var(--vk-space-1);
+  inset-inline-start: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--vk-gold-500), rgba(194, 160, 85, 0.15));
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 1.2s var(--vk-ease);
+}
+
+.vk-steps.is-in .vk-steps__thread {
+  transform: scaleY(1);
+}
+
+.vk-step {
+  position: relative;
+}
+
+.vk-step::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -31px;
+  top: 8px;
+  width: 16px;
+  height: 16px;
+  background: var(--vk-ink);
+  border: 2px solid var(--vk-gold-500);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px rgba(194, 160, 85, 0.12);
+}
+
+.vk-step__num {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--vk-font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--vk-gold-400);
+}
+
+.vk-step h3 {
+  margin-bottom: 4px;
+  font-size: clamp(1.125rem, 2.2vw, 1.333rem);
+  color: var(--vk-gold-300);
+}
+
+.vk-step p {
+  margin: 0;
+  max-width: 38em;
+  font-size: 0.9375rem;
+  color: var(--vk-text-inverse-muted);
+}
+
+/* ---------- ۱۴. نظرات ---------- */
+
+.vk-quotes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-2);
+}
+
+.vk-quote {
+  position: relative;
+  margin: 0;
+  padding: var(--vk-space-4) var(--vk-space-2) var(--vk-space-2);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-sm);
+  transition: transform var(--vk-transition-base), box-shadow var(--vk-transition-base);
+}
+
+.vk-quote:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--vk-shadow-md);
+}
+
+.vk-quote::before {
+  content: "«";
+  position: absolute;
+  top: -4px;
+  inset-inline-start: 16px;
+  font-family: var(--vk-font-display);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vk-gold-300);
+}
+
+.vk-quote p {
+  margin: 0 0 var(--vk-space-1);
+  font-size: 0.9375rem;
+  color: var(--vk-text);
+}
+
+.vk-quote footer {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--vk-space-1);
+  border-top: 1px dashed var(--vk-border);
+}
+
+.vk-quote footer strong {
+  font-size: 0.9375rem;
+  color: var(--vk-text);
+}
+
+.vk-quote footer span {
+  font-size: 0.75rem;
+  color: var(--vk-text-muted);
+}
+
+/* ---------- ۱۵. پرسشهای متداول ---------- */
+
+.vk-faq {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-5);
+  align-items: start;
+}
+
+.vk-faq h2 {
+  font-size: clamp(1.563rem, 3.4vw, 2.369rem);
+  color: var(--vk-text);
+}
+
+.vk-accordion details {
+  border-bottom: 1px solid var(--vk-border);
+}
+
+.vk-accordion details:first-child {
+  border-top: 1px solid var(--vk-border);
+}
+
+.vk-accordion summary {
+  position: relative;
+  padding-block: var(--vk-space-1);
+  padding-inline-start: var(--vk-space-1);
+  padding-inline-end: 40px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--vk-text);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--vk-radius-sm);
+  transition: color var(--vk-transition-fast), background var(--vk-transition-fast);
+}
+
+.vk-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.vk-accordion summary:hover,
+.vk-accordion summary:focus-visible {
+  color: var(--vk-accent-strong);
+  background: color-mix(in srgb, var(--vk-surface) 60%, transparent);
+}
+
+.vk-accordion summary::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border-inline-start: 2px solid var(--vk-accent);
+  border-bottom: 2px solid var(--vk-accent);
+  transform: rotate(-45deg);
+  transition: transform var(--vk-transition-base);
+}
+
+.vk-accordion details[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.vk-accordion details p {
+  margin: 0;
+  padding-bottom: var(--vk-space-2);
+  font-size: 0.9375rem;
+  color: var(--vk-text-muted);
+  max-width: 42em;
+}
+
+/* ---------- ۱۶. نوار فراخوان ---------- */
+
+.vk-cta {
+  padding-block: var(--vk-space-6);
+  background: var(--vk-ink-2);
+}
+
+.vk-cta__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vk-space-3);
+  padding: var(--vk-space-3);
+  border: 1px solid var(--vk-border-inverse);
+  outline: 1px solid color-mix(in srgb, var(--vk-gold-500) 15%, transparent);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.vk-cta__inner h2 {
+  margin-bottom: 4px;
+  font-size: clamp(1.4rem, 2.9vw, 2.074rem);
+  color: var(--vk-text-inverse);
+}
+
+.vk-cta__inner p {
+  margin: 0;
+  max-width: 34em;
+  font-size: 0.9375rem;
+  color: var(--vk-text-inverse-muted);
+}
+
+.vk-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vk-space-1);
+}
+
+/* ---------- ۱۷. تماس ---------- */
+
+.vk-contact {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-5);
+  align-items: start;
+}
+
+.vk-contact__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vk-contact__item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: var(--vk-space-1) 0;
+  border-bottom: 1px solid var(--vk-border);
+  align-items: baseline;
+}
+
+.vk-contact__item > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vk-accent);
+}
+
+.vk-contact__item a,
+.vk-contact__item strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--vk-text);
+  text-decoration: none;
+}
+
+.vk-contact__item a {
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-contact__item a:hover,
+.vk-contact__item a:focus-visible {
+  color: var(--vk-accent-strong);
+}
+
+.vk-contact__note {
+  margin: var(--vk-space-2) 0 0;
+  font-size: 0.8125rem;
+  color: var(--vk-text-muted);
+}
+
+/* مسیر صفحه (بردکرامب) */
+
+.vk-crumbs {
+  margin: 0 0 var(--vk-space-2);
+  font-size: 0.8125rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-crumbs p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.vk-crumbs p > span[aria-hidden] {
+  color: var(--vk-accent);
+}
+
+.vk-crumbs a {
+  color: var(--vk-text-muted);
+  text-decoration: none;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-crumbs a:hover,
+.vk-crumbs a:focus-visible {
+  color: var(--vk-accent-strong);
+}
+
+/* پیامرسانها و شبکههای اجتماعی */
+
+.vk-social {
+  margin-top: var(--vk-space-2);
+  padding-top: var(--vk-space-2);
+  border-top: 1px dashed var(--vk-border);
+}
+
+.vk-social__label {
+  margin: 0 0 var(--vk-space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vk-accent);
+}
+
+.vk-social__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vk-space-1);
+}
+
+.vk-social__btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--vk-text);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: 50%;
+  text-decoration: none;
+  font-family: var(--vk-font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background var(--vk-transition-fast), color var(--vk-transition-fast),
+    border-color var(--vk-transition-fast), transform var(--vk-transition-fast),
+    box-shadow var(--vk-transition-fast);
+}
+
+.vk-social__btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+.vk-social__btn:hover {
+  color: var(--vk-neutral-50);
+  transform: translateY(-3px);
+  box-shadow: var(--vk-shadow-sm);
+}
+
+.vk-social__btn--instagram:hover {
+  background: #d6336c;
+  border-color: #d6336c;
+}
+
+.vk-social__btn--whatsapp:hover {
+  background: #25d366;
+  border-color: #25d366;
+}
+
+.vk-social__btn--telegram:hover {
+  background: #229ed9;
+  border-color: #229ed9;
+}
+
+.vk-social__btn--eitaa:hover {
+  background: #f58220;
+  border-color: #f58220;
+}
+
+.vk-social__btn--bale:hover {
+  background: #21b586;
+  border-color: #21b586;
+}
+
+.vk-note-card {
+  padding: var(--vk-space-3);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-top: 3px solid var(--vk-gold-500);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-sm);
+}
+
+.vk-note-card h3 {
+  margin-bottom: var(--vk-space-1);
+  font-size: 1.125rem;
+  color: var(--vk-text);
+}
+
+.vk-hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vk-hours li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vk-space-1);
+  padding: var(--vk-space-1) 0;
+  border-bottom: 1px dashed var(--vk-border);
+  font-size: 0.875rem;
+}
+
+.vk-hours li span {
+  color: var(--vk-text-muted);
+}
+
+.vk-hours li strong {
+  font-family: var(--vk-font-display);
+  color: var(--vk-text);
+}
+
+/* ---------- نقشهی دفتر: کارت مسیریابی ---------- */
+
+.vk-map {
+  margin-top: var(--vk-space-3);
+  padding: var(--vk-space-3);
+  background:
+    repeating-linear-gradient(
+      115deg,
+      transparent 0,
+      transparent 26px,
+      color-mix(in srgb, var(--vk-gold-500) 7%, transparent) 26px,
+      color-mix(in srgb, var(--vk-gold-500) 7%, transparent) 27px
+    ),
+    var(--vk-bg-alt);
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-md);
+}
+
+.vk-map__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-2);
+}
+
+.vk-map__pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--vk-seal);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: 50%;
+  box-shadow: var(--vk-shadow-sm);
+}
+
+.vk-map__pin svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vk-map__inner strong {
+  display: block;
+  font-family: var(--vk-font-display);
+  font-size: 1.05rem;
+  color: var(--vk-text);
+}
+
+.vk-map__inner span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-map__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vk-space-1);
+  margin-top: var(--vk-space-2);
+}
+
+.vk-map__actions .vk-btn {
+  padding: 8px 20px;
+  font-size: 0.875rem;
+}
+
+/* کارت نقشه درون فهرست تماس */
+.vk-contact__item.vk-map {
+  display: block;
+  border-bottom: 1px solid var(--vk-border);
+  padding: var(--vk-space-2);
+  margin-inline-start: calc(-1 * var(--vk-space-2));
+}
+
+@media (min-width: 1024px) {
+  .vk-contact__item.vk-map {
+    margin-inline-start: calc(-1 * var(--vk-space-1));
+  }
+}
+
+/* ---------- ۱۸. دکمهی شناور تماس ---------- */
+
+.vk-call {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  inset-inline-end: 12px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--vk-neutral-950);
+  text-decoration: none;
+  background: linear-gradient(140deg, var(--vk-gold-500), var(--vk-gold-600));
+  border: 1px solid var(--vk-gold-600);
+  border-radius: var(--vk-radius-pill);
+  box-shadow: 0 12px 28px -12px rgba(169, 129, 59, 0.8);
+  transition: transform var(--vk-transition-fast), box-shadow var(--vk-transition-fast);
+}
+
+.vk-call svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vk-call:hover,
+.vk-call:focus-visible {
+  transform: translateY(-3px);
+}
+
+.vk-call:active {
+  transform: scale(0.97);
+}
+
+.vk-call::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(194, 160, 85, 0.55);
+  border-radius: inherit;
+  animation: vk-pulse 2.6s var(--vk-ease) infinite;
+}
+
+@keyframes vk-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+
+  70%,
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+/* ---------- ۱۹. پابرگ ---------- */
+
+.vk-footer {
+  background: var(--vk-ink);
+  color: var(--vk-text-inverse-muted);
+  padding-block: var(--vk-space-6) var(--vk-space-2);
+}
+
+.vk-footer__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--vk-space-3);
+  padding-bottom: var(--vk-space-4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vk-footer__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--vk-space-1);
+  margin-bottom: var(--vk-space-1);
+}
+
+.vk-footer__brand strong {
+  font-family: var(--vk-font-display);
+  font-size: 1.125rem;
+  color: var(--vk-text-inverse);
+}
+
+.vk-footer__grid p {
+  margin: 0;
+  font-size: 0.875rem;
+  max-width: 30em;
+}
+
+.vk-footer__grid h4 {
+  margin-bottom: var(--vk-space-1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--vk-gold-300);
+}
+
+.vk-footer__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.vk-footer__list a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-footer__list a:hover,
+.vk-footer__list a:focus-visible {
+  color: var(--vk-gold-400);
+}
+
+.vk-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--vk-space-1);
+  padding-top: var(--vk-space-2);
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--vk-text-inverse-muted) 70%, transparent);
+}
+
+.vk-footer__credit {
+  color: var(--vk-gold-400);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--vk-transition-fast);
+}
+
+.vk-footer__credit:hover,
+.vk-footer__credit:focus-visible {
+  color: var(--vk-gold-300);
+}
+
+/* ---------- ۲۰. سازگاری با الگوهای وردپرس ---------- */
+
+.vk-portrait {
+  margin: 0;
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-md);
+  overflow: hidden;
+  box-shadow: var(--vk-shadow-md);
+}
+
+.vk-portrait img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.vk-hero__chip {
+  display: inline-block;
+  margin-bottom: var(--vk-space-1);
+  padding: 4px 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--vk-accent-strong);
+  border: 1px solid var(--vk-gold-300);
+  border-radius: var(--vk-radius-pill);
+  background: var(--vk-surface);
+}
+
+/* ---------- ۲۱. حرکت ---------- */
+
+/* ورود بخشها با اسکرول (فقط با جاوااسکریپت فعال میشود) */
+.vk-js .vk-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s var(--vk-ease-out), transform 0.6s var(--vk-ease-out);
+  transition-delay: var(--vk-stagger, 0s);
+}
+
+.vk-js .vk-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ورود هیرو در بارگذاری صفحه */
+@media (prefers-reduced-motion: no-preference) {
+  .vk-hero [style*="--rise"] {
+    animation: vk-rise 0.8s var(--vk-ease-out) both;
+    animation-delay: var(--rise, 0s);
+  }
+
+  .vk-idcard {
+    animation: vk-card-in 1s var(--vk-ease-out) 0.35s both;
+  }
+
+  @keyframes vk-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes vk-card-in {
+    from {
+      opacity: 0;
+      transform: rotate(6deg) translateY(40px) scale(0.96);
+    }
+
+    to {
+      opacity: 1;
+      transform: rotate(2.2deg);
+    }
+  }
+}
+
+/* بهبودهای Scroll-Driven در مرورگرهای نو */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .vk-cta__inner {
+      animation: vk-cta-glow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+
+    @keyframes vk-cta-glow {
+      from {
+        border-color: color-mix(in srgb, var(--vk-gold-500) 10%, transparent);
+        outline-color: color-mix(in srgb, var(--vk-gold-500) 5%, transparent);
+      }
+
+      to {
+        border-color: color-mix(in srgb, var(--vk-gold-500) 45%, transparent);
+        outline-color: color-mix(in srgb, var(--vk-gold-500) 20%, transparent);
+      }
+    }
+  }
+}
+
+/* ---------- ۲۲. بریکپوینتها (Mobile-First) ---------- */
+
+@media (min-width: 640px) {
+  .vk-wrap {
+    width: min(100% - 2.5rem, var(--vk-wrap));
+  }
+
+  .vk-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vk-quotes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .vk-hero__grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.8fr);
+    align-items: center;
+    gap: var(--vk-space-6);
+  }
+
+  .vk-hero__media {
+    width: min(100%, 340px);
+    margin-inline: 0;
+    justify-self: center;
+  }
+
+  .vk-cta__inner {
+    padding: var(--vk-space-4);
+  }
+}
+
+@media (min-width: 980px) {
+  .vk-burger {
+    display: none;
+  }
+
+  .vk-nav {
+    display: block;
+  }
+
+  .vk-header__actions .vk-btn {
+    display: inline-block;
+  }
+
+  .vk-about,
+  .vk-faq,
+  .vk-contact {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--vk-space-7);
+  }
+
+  .vk-faq,
+  .vk-contact {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .vk-faq > div:first-child {
+    grid-column: 1;
+  }
+
+  .vk-faq .vk-accordion {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .vk-contact > div:first-child {
+    grid-column: 1;
+  }
+
+  .vk-contact .vk-note-card {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .vk-quotes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vk-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--vk-space-4) var(--vk-space-6);
+  }
+
+  .vk-steps__thread {
+    inset-inline-start: 0;
+  }
+
+  .vk-step::before {
+    inset-inline-start: -39px;
+  }
+
+  .vk-footer__grid {
+    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .vk-card {
+    grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--vk-space-1) var(--vk-space-3);
+  }
+
+  .vk-link {
+    justify-self: end;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .vk-section {
+    padding-block: var(--vk-space-8);
+  }
+
+  .vk-hero {
+    padding-block: var(--vk-space-8) var(--vk-space-6);
+  }
+
+  .vk-hero::before {
+    inset-inline-start: 32px;
+  }
+
+  .vk-hero::after {
+    inset-inline-end: 32px;
+  }
+
+  .vk-contact__item {
+    grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr);
+    gap: 8px 24px;
+  }
+
+  .vk-section--tight {
+    padding-block: var(--vk-space-4);
+  }
+}
+
+@media (max-width: 979px) {
+  .vk-burger {
+    display: flex;
+  }
+
+  .vk-nav {
+    position: fixed;
+    inset: 110px 0 auto 0;
+    z-index: 49;
+    background: var(--vk-bg);
+    border-bottom: 1px solid var(--vk-border);
+    box-shadow: var(--vk-shadow-md);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height var(--vk-transition-slow);
+  }
+
+  .vk-nav.is-open {
+    max-height: 420px;
+  }
+
+  .vk-nav ul {
+    flex-direction: column;
+    gap: 0;
+    padding: var(--vk-space-1) var(--vk-space-3) var(--vk-space-2);
+  }
+
+  .vk-nav a {
+    display: block;
+    padding: var(--vk-space-1) 0;
+    font-size: 1rem;
+    border-bottom: 1px solid var(--vk-border);
+  }
+
+  .vk-nav a::after {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .vk-topbar__mail {
+    display: none;
+  }
+
+  .vk-header__actions .vk-btn {
+    display: none;
+  }
+
+  .vk-cta__inner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .vk-cta__actions {
+    justify-content: center;
+  }
+}
+
+/* ---------- ۲۳. کاهش حرکت ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .vk-js .vk-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .vk-trust__list {
+    animation: none;
+  }
+
+  .vk-steps__thread {
+    transform: scaleY(1);
+  }
+
+  .vk-idcard {
+    transform: none;
+  }
+
+  .vk-idcard__loading {
+    display: none;
+  }
+
+  .vk-idcard__photo {
+    opacity: 1;
+  }
+}

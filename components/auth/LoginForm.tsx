@@ -80,14 +80,14 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
         <button
           type="button"
           onClick={() => { setMode("otp"); setStage("input"); setStatus(null); }}
-          className={`flex-1 rounded-full px-4 py-2.5 transition ${mode === "otp" ? "bg-tart-red text-white" : "text-tart-muted"}`}
+          className={`min-h-12 flex-1 rounded-full px-4 py-2.5 transition ${mode === "otp" ? "bg-tart-red text-white" : "text-tart-muted"}`}
         >
           ورود با کد پیامکی
         </button>
         <button
           type="button"
           onClick={() => { setMode("password"); setStatus(null); }}
-          className={`flex-1 rounded-full px-4 py-2.5 transition ${mode === "password" ? "bg-tart-red text-white" : "text-tart-muted"}`}
+          className={`min-h-12 flex-1 rounded-full px-4 py-2.5 transition ${mode === "password" ? "bg-tart-red text-white" : "text-tart-muted"}`}
         >
           ورود با رمز عبور
         </button>
@@ -231,7 +231,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
       )}
 
       <p className="mt-4 text-center text-xs">
-        <a href="/forgot-password" className="font-bold text-tart-red-dark">
+        <a href="/forgot-password" className="inline-flex min-h-11 items-center font-bold text-tart-red-dark">
           رمز عبور را فراموش کرده‌اید؟ بازیابی با کد پیامکی
         </a>
       </p>

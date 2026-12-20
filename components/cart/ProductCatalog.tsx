@@ -82,7 +82,6 @@ export default function ProductCatalog({
   const router = useRouter();
   const { add, count, items } = useCart();
   const [isPending, startTransition] = useTransition();
-  const [search, setSearch] = useState(filters.q);
   const [minPrice, setMinPrice] = useState(filters.min);
   const [maxPrice, setMaxPrice] = useState(filters.max);
   const [sheetProduct, setSheetProduct] = useState<CatalogProduct | null>(null);
@@ -99,10 +98,9 @@ export default function ProductCatalog({
   const waitingSet = new Set(waitingIds);
 
   useEffect(() => {
-    setSearch(filters.q);
     setMinPrice(filters.min);
     setMaxPrice(filters.max);
-  }, [filters.q, filters.min, filters.max]);
+  }, [filters.min, filters.max]);
 
   useEffect(() => {
     if (!sheetProduct) return;
@@ -143,7 +141,7 @@ export default function ProductCatalog({
 
   function submitFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate({ q: search, min: minPrice, max: maxPrice, page: 1 });
+    navigate({ min: minPrice, max: maxPrice, page: 1 });
   }
 
   function openSheet(product: CatalogProduct, opener: HTMLElement) {
@@ -225,10 +223,9 @@ export default function ProductCatalog({
         <div className={styles.pageHeading}>
           <div>
             <p className="text-xs font-bold text-tart-red-dark">فروشگاه نان تارت</p>
-            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">نان تازه، انتخاب شما</h1>
+            <h1 className="mt-1 text-[clamp(1.875rem,4.6vw,2.25rem)] font-extrabold">نان تازه، انتخاب شما</h1>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">دسته‌تان را انتخاب کنید و موجودی امروز را ببینید.</p>
           </div>
-          <span className={styles.resultCount}>{faNumber(totalCount)} محصول</span>
         </div>
 
         <section className={styles.bento} aria-label="پیشنهاد و دسته‌بندی نان‌ها">
@@ -260,27 +257,32 @@ export default function ProductCatalog({
               onClick={() => navigate({ category: filters.category === category.id ? "" : category.id, page: 1 })}
               aria-pressed={filters.category === category.id}
             >
-              <span className={styles.categoryMark} aria-hidden="true">{index % 2 === 0 ? "✳" : "◌"}</span>
+              <span className={styles.categoryMark} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 12c0-3.3 3.6-6 8-6s8 2.7 8 6c0 1.6-.9 3-2.4 3.9-.9.5-1.4 1.3-1.6 2.1H9.9c-.1-.8-.7-1.6-1.6-2.1C6.9 15 4 13.6 4 12Z" />
+                  <path d="M9 9.5c1.4-1.4 5-1.9 6.6-.6" />
+                </svg>
+              </span>
               <span>{category.name}</span>
             </button>
           ))}
         </section>
 
-        <nav aria-label="چیپ‌های دسته‌بندی" className={styles.categoryChips}>
-          <button type="button" onClick={() => navigate({ category: "", page: 1 })} aria-pressed={!filters.category} className={`${styles.categoryChip} ${!filters.category ? styles.categoryChipActive : ""}`}>همهٔ نان‌ها</button>
-          {categories.map((category) => (
-            <button key={category.id} type="button" onClick={() => navigate({ category: filters.category === category.id ? "" : category.id, page: 1 })} aria-pressed={filters.category === category.id} className={`${styles.categoryChip} ${filters.category === category.id ? styles.categoryChipActive : ""}`}>
-              {category.name}
+        {filters.category && (
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-xs text-tart-muted">دستهٔ فعال:</span>
+            <button
+              type="button"
+              onClick={() => navigate({ category: "", page: 1 })}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-tart-red bg-tart-red/8 px-3.5 text-xs font-bold text-tart-red-dark transition hover:bg-tart-red/15"
+            >
+              {categories.find((category) => category.id === filters.category)?.name}
+              <span aria-hidden="true">×</span>
             </button>
-          ))}
-        </nav>
+          </div>
+        )}
 
         <form className={styles.filters} onSubmit={submitFilters}>
-          <label className={styles.searchField}>
-            <span className="sr-only">جست‌وجوی نان</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی نان…" />
-          </label>
           <label className={styles.selectField}>
             <span>مرتب‌سازی</span>
             <select value={filters.sort} onChange={(event) => navigate({ sort: event.target.value, page: 1 })}>
@@ -329,7 +331,7 @@ export default function ProductCatalog({
                     {product.featured && <span className={styles.featureTag}>پیشنهاد تارت</span>}
                     {product.isNew && <span>جدید</span>}
                     {product.isPopular && <span>محبوب</span>}
-                    {product.healthId && <span>شناسهٔ بهداشتی</span>}
+                    {product.healthId && <span title="شناسهٔ بهداشتی محصول">شناسهٔ بهداشتی {product.healthId.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>}
                   </div>
                   <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
                   {product.description && <p className={styles.productDescription}>{product.description}</p>}
@@ -349,7 +351,12 @@ export default function ProductCatalog({
             );
           }) : (
             <div className={styles.emptyState}>
-              <span className={styles.emptyMark} aria-hidden="true">⌕</span>
+              <span className={styles.emptyMark} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 12c0-3.3 3.6-6 8-6s8 2.7 8 6c0 1.6-.9 3-2.4 3.9-.9.5-1.4 1.3-1.6 2.1H9.9c-.1-.8-.7-1.6-1.6-2.1C6.9 15 4 13.6 4 12Z" />
+                  <path d="M9 9.5c1.4-1.4 5-1.9 6.6-.6" />
+                </svg>
+              </span>
               <h3>نانی با این مشخصات پیدا نشد</h3>
               <p>دسته یا فیلتر قیمت را عوض کنید تا انتخاب‌های بیشتری ببینید.</p>
               <button type="button" onClick={() => { setSearch(""); setMinPrice(""); setMaxPrice(""); navigate({ category: "", q: "", min: "", max: "", availability: "", page: 1 }); }}>پاک کردن فیلترها</button>

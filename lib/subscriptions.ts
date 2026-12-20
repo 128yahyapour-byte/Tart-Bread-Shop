@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { sendSms } from "@/lib/auth/sms";
+import { sendWebPushToCustomer } from "@/lib/web-push";
 import { formatJalali } from "@/lib/jalali";
 import { tehranToday } from "@/lib/admin/tehran";
 
@@ -112,23 +113,42 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
       continue;
     }
     created += 1;
-    try {
-      if (entry.phone) {
-        await sendSms(entry.phone, draftReminderMessage(entry.deliveryDate, siteUrl), "subscription");
-      }
-      if (entry.customerId) {
+    const dateLabel = formatJalali(`${entry.deliveryDate}T12:00:00+03:30`, true);
+    if (entry.customerId) {
+      try {
         await supabase.from("notifications").insert({
           user_type: "customer",
           user_id: entry.customerId,
           type: "bread_subscription",
           title: "پیش‌نویس سفارش اشتراک هفتگی آمادهٔ تأیید است",
-          body: `روز ${formatJalali(`${entry.deliveryDate}T12:00:00+03:30`, true)}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`,
+          body: `روز ${dateLabel}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`,
           link: "/account/subscriptions",
           priority: "normal"
         });
+      } catch {
+        // خطای اعلان درون‌برنامه‌ای نباید ساخت پیش‌نویس‌های دیگر را متوقف کند.
       }
-    } catch {
-      // خطای پیامک یا اعلان نباید ساخت پیش‌نویس‌های دیگر را متوقف کند.
+      try {
+        await sendWebPushToCustomer(
+          entry.customerId,
+          {
+            title: "پیش‌نویس سفارش اشتراک هفتگی آمادهٔ تأیید است",
+            body: `روز ${dateLabel}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`,
+            link: "/account/subscriptions",
+            tag: `subscription-draft-${entry.draftId}`
+          },
+          supabase
+        );
+      } catch {
+        // خطای اعلان فشاری نباید ساخت پیش‌نویس‌های دیگر را متوقف کند.
+      }
+    }
+    if (entry.phone) {
+      try {
+        await sendSms(entry.phone, draftReminderMessage(entry.deliveryDate, siteUrl), "subscription");
+      } catch {
+        // خطای پیامک نباید اعلان فشاری یا ساخت پیش‌نویس‌های دیگر را متوقف کند.
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CartProvider } from "@/components/cart/CartProvider";
 import CartBadge from "@/components/cart/CartBadge";
 import ViewTransitions from "@/components/system/ViewTransitions";
+import BrandMark from "@/components/system/BrandMark";
 import { shopNav, contentSubmenu } from "@/lib/shop-content";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <CartProvider>
       <ViewTransitions />
-      <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+      <div className="flex min-h-dvh flex-col pb-[calc(108px+env(safe-area-inset-bottom))] md:pb-0">
         <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
           رفتن به محتوای اصلی
         </a>
@@ -35,17 +36,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <span aria-hidden="true" className="text-tart-gold">←</span>
           </Link>
           <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
-            <Link href="/" className="flex min-h-12 min-w-12 items-center" aria-label="مجتمع نان تارت، صفحه اصلی">
-              {/* پس‌زمینهٔ سفید با mix-blend-darken روی کرم هدر حذف می‌شود */}
-              <img
-                src="/content/tart-wordmark.png"
-                alt="نان تارت"
-                width={1080}
-                height={260}
-                decoding="async"
-                className="h-9 w-auto max-w-[155px] flex-none object-contain mix-blend-darken sm:h-12 sm:max-w-[230px]"
-              />
-            </Link>
+            <BrandMark />
             <nav aria-label="ناوبری اصلی" className="hidden items-center gap-2 lg:flex">
               {shopNav.map((item) => (
                 <Link
@@ -134,7 +125,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </nav>
         </header>
         <main id="main" className="flex-1">{children}</main>
-        <footer data-print-hide className="mt-16 bg-tart-charcoal pb-8 pt-14 text-[#efe6d8]">
+        <footer data-print-hide className="mt-16 bg-tart-charcoal pb-[calc(92px+env(safe-area-inset-bottom))] pt-14 text-[#efe6d8] md:pb-8">
           <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <strong className="text-white">مجتمع نان تارت</strong>
@@ -147,23 +138,23 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <div>
               <h2 className="mb-3 text-sm font-extrabold text-white">مجتمع</h2>
               <ul className="space-y-2 text-sm text-[#cabfb0]">
-                <li><Link href="/about" className="hover:text-white">مجتمع نان تارت</Link></li>
-                <li><Link href="/about-founder" className="hover:text-white">محمد یحیی‌پور</Link></li>
-                <li><Link href="/honors" className="hover:text-white">افتخارات و فعالیت صنفی</Link></li>
-                <li><Link href="/schedule" className="hover:text-white">برنامهٔ پخت روزانه</Link></li>
+                <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">مجتمع نان تارت</Link></li>
+                <li><Link href="/about-founder" className="inline-flex min-h-11 items-center hover:text-white">محمد یحیی‌پور</Link></li>
+                <li><Link href="/honors" className="inline-flex min-h-11 items-center hover:text-white">افتخارات و فعالیت صنفی</Link></li>
+                <li><Link href="/schedule" className="inline-flex min-h-11 items-center hover:text-white">برنامهٔ پخت روزانه</Link></li>
               </ul>
             </div>
             <div>
               <h2 className="mb-3 text-sm font-extrabold text-white">دسترسی سریع و اطلاعات</h2>
               <ul className="space-y-2 text-sm text-[#cabfb0]">
-                <li><Link href="/products" className="hover:text-white">نان‌های تارت</Link></li>
-                <li><Link href="/b2b" className="hover:text-white">فروش عمده و نانوایی‌های کاشمر</Link></li>
-                <li><Link href="/faq" className="hover:text-white">پرسش‌های متداول</Link></li>
-                <li><Link href="/testimonials" className="hover:text-white">بازخورد مشتریان</Link></li>
-                <li><Link href="/blog" className="hover:text-white">مجلهٔ نان تارت</Link></li>
-                <li><Link href="/shipping" className="hover:text-white">ارسال و بازگشت</Link></li>
-                <li><Link href="/privacy" className="hover:text-white">حریم خصوصی</Link></li>
-                <li><Link href="/terms" className="hover:text-white">قوانین استفاده و خرید</Link></li>
+                <li><Link href="/products" className="inline-flex min-h-11 items-center hover:text-white">نان‌های تارت</Link></li>
+                <li><Link href="/b2b" className="inline-flex min-h-11 items-center hover:text-white">فروش عمده و نانوایی‌های کاشمر</Link></li>
+                <li><Link href="/faq" className="inline-flex min-h-11 items-center hover:text-white">پرسش‌های متداول</Link></li>
+                <li><Link href="/testimonials" className="inline-flex min-h-11 items-center hover:text-white">بازخورد مشتریان</Link></li>
+                <li><Link href="/blog" className="inline-flex min-h-11 items-center hover:text-white">مجلهٔ نان تارت</Link></li>
+                <li><Link href="/shipping" className="inline-flex min-h-11 items-center hover:text-white">ارسال و بازگشت</Link></li>
+                <li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">حریم خصوصی</Link></li>
+                <li><Link href="/terms" className="inline-flex min-h-11 items-center hover:text-white">قوانین استفاده و خرید</Link></li>
               </ul>
             </div>
             <div>
@@ -173,9 +164,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 <li>کاشمر، بلوار سید مرتضی، انتهای میلان، سازمان تعاون روستایی</li>
                 <li>هر روز، از ۶:۰۰ تا ۲۲:۰۰</li>
                 <li className="flex gap-3 pt-1">
-                  <a href="https://instagram.com/nantart" target="_blank" rel="noreferrer" className="hover:text-white">اینستاگرام</a>
-                  <a href="https://t.me/nantart" target="_blank" rel="noreferrer" className="hover:text-white">تلگرام</a>
-                  <Link href="/contact" className="hover:text-white">صفحهٔ تماس</Link>
+                  <a href="https://instagram.com/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-white">اینستاگرام</a>
+                  <a href="https://t.me/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-white">تلگرام</a>
+                  <Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">صفحهٔ تماس</Link>
                 </li>
                 <li className="font-latin text-xs tracking-[0.18em] text-[#a99e90]">TART BREAD · KASHMAR</li>
               </ul>
@@ -184,10 +175,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
             <span>© ۱۴۰۴ مجتمع نان تارت · کاشمر</span>
             <span>طراحی با ❤ در کاشمر</span>
-            <a href="#main" className="hover:text-white">بازگشت به بالا ↑</a>
+            <a href="#main" className="inline-flex min-h-11 items-center hover:text-white">بازگشت به بالا ↑</a>
           </div>
         </footer>
-        <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 backdrop-blur md:hidden">
+        <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
           <Link href="/" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="m4 11 8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Z" /><path d="M10 21v-6h4v6" /></svg>
             فروشگاه
@@ -198,7 +189,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </Link>
           <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-red-dark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="19.5" r="1.2" /><circle cx="18" cy="19.5" r="1.2" /></svg>
-            سبد <CartBadge />
+            <span className="flex items-center gap-1">سبد <CartBadge /></span>
           </Link>
           <Link href="/info" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5h.01" /></svg>

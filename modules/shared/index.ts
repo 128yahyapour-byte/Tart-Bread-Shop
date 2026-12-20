@@ -11,6 +11,7 @@ export { default as AppHeader } from "./AppHeader";
 export { default as BottomNavBar } from "./BottomNavBar";
 export type { BottomNavItem } from "./BottomNavBar";
 export { default as ThemeInit } from "./ThemeInit";
+export { default as ThemeToggle } from "./ThemeToggle";
 export { DEFAULT_THEME, THEME_STORAGE_KEY, applyTheme, getStoredTheme, setTheme, type ThemeName } from "./theme";
 
 /* اعداد فارسی و تاریخ جلالی — پشتیبانی کامل مشترک */

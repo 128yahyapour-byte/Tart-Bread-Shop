@@ -15,7 +15,7 @@ import { b2bBuyerStatusLabel, b2bOrderStatusLabel } from "@/lib/b2b-shared";
 import B2BBasket from "@/components/account/B2BBasket";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "سبد عمده‌فروشی | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "سبد عمده‌فروشی", robots: { index: false } };
 
 export default async function AccountB2BPage() {
   const session = await getCustomerSession();

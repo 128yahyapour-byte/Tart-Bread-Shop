@@ -18,7 +18,7 @@ import SubscriptionSetup, { type SubscriptionProductOption, type SubscriptionZon
 import SubscriptionActions from "@/components/account/SubscriptionActions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "اشتراک هفتگی نان | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "اشتراک هفتگی نان", robots: { index: false } };
 
 const statusLabels: Record<string, string> = {
   new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",

@@ -7,7 +7,7 @@ import B2BRegisterForm from "@/components/account/B2BRegisterForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "ثبت‌نام خریدار عمده | نان تارت کاشمر",
+  title: "ثبت‌نام خریدار عمده",
   description: "ثبت‌نام کسب‌وکارها به‌عنوان خریدار عمده نان از نانوایی‌های کاشمر با قیمت عمده، کد پیگیری و تحویل حضوری یا پیک."
 };
 

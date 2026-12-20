@@ -11,8 +11,8 @@
   تایپوگرافی Display/Headline/Title/Body/Label و ابزار دانهٔ ظریف پس‌زمینه.
 - `tokens.json` — همان توکن‌ها به‌شکل ماشینی برای تولید طرح‌بندی در Compose و
   پلتفرم‌های دیگر.
-- `theme.ts` / `ThemeInit.tsx` — دارک‌مود پیش‌فرض و حالت روشن گزینه‌ای، بدون پرش
-  پیش از رنگ‌آمیزی.
+- `theme.ts` / `ThemeInit.tsx` / `ThemeToggle.tsx` — دارک‌مود پیش‌فرض و حالت روشن
+  گزینه‌ای با دکمهٔ تغییر تم، بدون پرش پیش از رنگ‌آمیزی.
 - `AppHeader.tsx` / `BottomNavBar.tsx` / `AppShell.tsx` — هدر چسبان با بلور و
   shrinking، نوار ناوبری پایین M3 (حداکثر ۵ آیتم آیکن + برچسب) و پوستهٔ کامل.
 - `COMPOSE-MAPPING.md` — نگاشت توکن‌ها به ColorScheme/Shape/Typography/NavigationBar.

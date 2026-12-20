@@ -64,6 +64,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           {order.source === "subscription" && (
             <span className="rounded-full bg-tart-green/10 px-3 py-1.5 text-tart-green">منبع: اشتراک هفتگی</span>
           )}
+          {order.is_gift && (
+            <span className="rounded-full bg-tart-gold/25 px-3 py-1.5 text-tart-brown">هدیه</span>
+          )}
         </div>
       </div>
 
@@ -157,6 +160,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </li>
               <li className="text-xs text-tart-muted">بازه: {order.delivery_time_slot ?? "—"} · {order.delivery_date ? formatJalali(order.delivery_date, true) : "—"}</li>
               {order.customer_notes && <li className="rounded-xl bg-tart-cream p-2.5 text-xs">یادداشت مشتری: {order.customer_notes}</li>}
+              {order.is_gift && (
+                <li className="rounded-xl bg-tart-gold/12 p-3 text-xs leading-6">
+                  <strong className="text-tart-brown">سفارش هدیه</strong>
+                  <p className="mt-1">گیرنده: <strong>{order.gift_recipient_name ?? "—"}</strong> · <a href={`tel:${order.gift_recipient_phone ?? ""}`} dir="ltr" className="font-nums">{order.gift_recipient_phone ?? "—"}</a></p>
+                  {order.gift_message && <p className="mt-1">پیام کارت: «{order.gift_message}»</p>}
+                </li>
+              )}
               {order.cancellation_reason && <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</li>}
               <li className="text-xs text-tart-muted">روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}</li>
               {order.is_wholesale && (

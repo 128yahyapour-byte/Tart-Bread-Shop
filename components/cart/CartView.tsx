@@ -69,8 +69,15 @@ export default function CartView() {
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setQuoteError(error instanceof Error ? error.message : "محاسبهٔ تخفیف انجام نشد.");
-          setQuoteStatus("error");
+          const raw = error instanceof Error ? error.message : "محاسبهٔ تخفیف انجام نشد.";
+          /* پیام فنیِ قطع‌شدن پایگاه‌داده نباید به‌جای راهنمای کاربر نشان داده شود */
+          const soft = /پایگاه‌داده|متصل نیست/.test(raw)
+            ? appliedCode
+              ? "فعلاً محاسبهٔ تخفیف در دسترس نیست؛ مبلغ نهایی در تسویه بررسی می‌شود."
+              : null
+            : raw;
+          setQuoteError(soft);
+          setQuoteStatus(soft ? "error" : "ready");
         }
       });
     return () => controller.abort();
@@ -121,7 +128,7 @@ export default function CartView() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <Link href={`/products/${item.slug}`} data-view-transition="product-cart" className="min-w-0 break-words text-sm font-extrabold leading-6 hover:text-tart-red">{item.name}</Link>
-                    <button type="button" onClick={() => remove(item.productId)} aria-label="حذف" className="shrink-0 rounded-full border border-tart-red/30 px-2.5 py-1 text-[10px] font-bold text-tart-red transition hover:bg-tart-red/8">
+                    <button type="button" onClick={() => remove(item.productId)} aria-label={`حذف ${item.name} از سبد`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-tart-red/30 px-3.5 py-1.5 text-xs font-bold text-tart-red transition hover:bg-tart-red/8">
                       حذف
                     </button>
                   </div>
@@ -137,9 +144,9 @@ export default function CartView() {
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-tart-charcoal/5 pt-3">
                 <div className="flex items-center gap-1 rounded-full border border-tart-charcoal/10 p-1">
-                  <button type="button" onClick={() => update(item.productId, item.qty - 1)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream" aria-label="کم کردن">−</button>
+                  <button type="button" onClick={() => update(item.productId, item.qty - 1)} className="grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-tart-cream" aria-label="کم کردن">−</button>
                   <span className="w-8 text-center font-nums text-sm font-bold">{item.qty.toLocaleString("fa-IR")}</span>
-                  <button type="button" onClick={() => update(item.productId, item.qty + 1)} disabled={item.qty >= item.maxQty} className="grid h-7 w-7 place-items-center rounded-full hover:bg-tart-cream disabled:cursor-not-allowed disabled:opacity-35" aria-label="زیاد کردن">+</button>
+                  <button type="button" onClick={() => update(item.productId, item.qty + 1)} disabled={item.qty >= item.maxQty} className="grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-tart-cream disabled:cursor-not-allowed disabled:opacity-35" aria-label="زیاد کردن">+</button>
                 </div>
                 <strong className="font-nums text-sm text-tart-red-dark">
                   {item.price > 0 ? formatToman(item.price * item.qty, false) : "—"}
@@ -148,7 +155,7 @@ export default function CartView() {
             </div>
           );
         })}
-        <button type="button" onClick={() => clear()} className="text-xs font-bold text-tart-red-dark">
+        <button type="button" onClick={() => clear()} className="inline-flex min-h-11 items-center rounded-full px-1 text-xs font-bold text-tart-red-dark">
           خالی‌کردن سبد
         </button>
       </div>

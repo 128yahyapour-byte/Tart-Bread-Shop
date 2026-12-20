@@ -8,7 +8,6 @@ import {
   bakeryLicenseValid,
   bakeryPhoneHref,
   bakeryTodayHours,
-  faDigits,
   formatBakeryHours,
   formatBakeryPhone,
   loadBakeries,
@@ -145,7 +144,7 @@ export default async function B2BPage({
             placeholder="جست‌وجوی نانوایی، محله یا نان…"
             className="min-w-44 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
           />
-          <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">
+          <button type="submit" className="inline-flex min-h-12 items-center rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">
             جست‌وجو
           </button>
           {(q || breadFilter || openOnly) && (
@@ -158,7 +157,7 @@ export default async function B2BPage({
         <nav aria-label="فیلتر نان" className="mt-4 flex flex-wrap gap-2">
           <Link
             href={buildUrl({ bread: "" })}
-            className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-[48px] items-center rounded-full border px-4 py-2 text-xs font-bold transition ${
               !breadFilter
                 ? "border-tart-red bg-tart-red text-white"
                 : "border-tart-charcoal/10 bg-white text-tart-charcoal hover:border-tart-red/40 hover:text-tart-red-dark"
@@ -170,7 +169,7 @@ export default async function B2BPage({
             <Link
               key={bread.id}
               href={buildUrl({ bread: breadFilter === bread.id ? "" : bread.id })}
-              className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex min-h-[48px] items-center rounded-full border px-4 py-2 text-xs font-bold transition ${
                 breadFilter === bread.id
                   ? "border-tart-red bg-tart-red text-white"
                   : "border-tart-charcoal/10 bg-white text-tart-charcoal hover:border-tart-red/40 hover:text-tart-red-dark"
@@ -181,7 +180,7 @@ export default async function B2BPage({
           ))}
           <Link
             href={buildUrl({ open: openOnly ? "" : "1" })}
-            className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-[48px] items-center rounded-full border px-4 py-2 text-xs font-bold transition ${
               openOnly
                 ? "border-tart-green bg-tart-green text-white"
                 : "border-tart-charcoal/10 bg-white text-tart-charcoal hover:border-tart-green/40"
@@ -192,7 +191,7 @@ export default async function B2BPage({
         </nav>
 
         <p className="mt-4 text-xs text-tart-muted">
-          {faNumber(listed.length)} نانوایی · {faDigits(bakeries.length)} نانوایی در فهرست کاشمر
+          {faNumber(listed.length)} نانوایی از {faNumber(bakeries.length)} نانوایی ثبت‌شدهٔ کاشمر
         </p>
 
         {loadError && (
@@ -231,12 +230,12 @@ export default async function B2BPage({
                 ساعت کاری امروز ({today.label}):{" "}
                 <strong className="text-tart-charcoal">{formatBakeryHours(today.hours)}</strong>
               </p>
-              <p className="mt-1 text-xs leading-6 text-tart-muted">
-                <a href={bakeryPhoneHref(bakery.phone)} className="font-bold text-tart-red-dark hover:underline">
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6 text-tart-muted">
+                <a href={bakeryPhoneHref(bakery.phone)} dir="ltr" className="font-bold text-tart-red-dark hover:underline">
                   {formatBakeryPhone(bakery.phone)}
                 </a>
                 {!bakeryLicenseValid(bakery) && (
-                  <span className="mr-2 rounded-full bg-tart-red/8 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">
+                  <span className="rounded-full bg-tart-red/8 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">
                     مجوز بهداشتی منقضی
                   </span>
                 )}
@@ -259,12 +258,14 @@ export default async function B2BPage({
                 </p>
               )}
 
-              <Link
-                href={`/b2b/${bakery.slug}`}
-                className="mt-4 inline-flex justify-center rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark"
-              >
-                درخواست عمده
-              </Link>
+              <div className="mt-auto pt-4">
+                <Link
+                  href={`/b2b/${bakery.slug}`}
+                  className="inline-flex min-h-[48px] w-full justify-center rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark"
+                >
+                  درخواست عمده
+                </Link>
+              </div>
             </article>
           ))}
         </div>

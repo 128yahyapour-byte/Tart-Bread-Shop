@@ -15,7 +15,7 @@
   --tart-wheat: #f5e6d3;
   --tart-gold: #c88a3b;
   --tart-brown: #8b5a2b;
-  --tart-muted: #6b6b6b;
+  --tart-muted: #5e5e5e;
   --tart-green: #2e7d32;
   --tart-warning: #f59e0b;
   --tart-info: #2563eb;
@@ -25,10 +25,14 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* هدر چسبان بلند است؛ پیوندهای لنگری زیر آن پنهان نشوند */
+    scroll-padding-top: 140px;
   }
   body {
     @apply bg-tart-cream text-tart-charcoal antialiased;
     line-height: 1.75;
+    /* هیچ اسکرول افقی و هم‌پوشانی در ۳۷۵px */
+    overflow-x: clip;
   }
   ::selection {
     background: rgba(217, 38, 38, 0.18);
@@ -46,8 +50,11 @@
   }
 }
 
+/* وقتی نوار چسبان فروشگاه (صفحهٔ اصلی یا محصولات) پایین صفحه هست، نوار سریع
+   سفارش پنهان می‌شود تا دو نوار ثابت روی هم نیفتند و CTA در Thumb Zone تنها بماند */
 @media (max-width: 767px) {
-  body:has(.product-catalog-root) nav[aria-label="نوار سریع سفارش"] {
+  body:has(.product-catalog-root) nav[aria-label="نوار سریع سفارش"],
+  body:has(.home-shop-root) nav[aria-label="نوار سریع سفارش"] {
     display: none !important;
   }
 }
@@ -104,7 +111,7 @@
   bottom: calc(88px + env(safe-area-inset-bottom));
   display: flex;
   width: fit-content;
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100dvw - 2rem);
   margin-inline: auto;
   align-items: center;
   gap: .5rem;

@@ -23,7 +23,7 @@ import B2BWeeklyOrderManager from "@/components/account/B2BWeeklyOrderManager";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "سفارش هفتگی عمده | نان تارت کاشمر",
+  title: "سفارش هفتگی عمده",
   robots: { index: false, follow: false }
 };
 

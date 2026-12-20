@@ -8,6 +8,16 @@ const config: Config = {
     "./modules/**/*.{ts,tsx}"
   ],
   theme: {
+    /* نردبان رسپانسیو موبایل‌محور: پایهٔ ۳۷۵px، پیچیدگی با min-width در ۴۸۰/۷۶۸/۱۰۲۴.
+       md و lg همان ۷۶۸ و ۱۰۲۴ هستند؛ xs نردبان ۴۸۰ را کامل می‌کند. */
+    screens: {
+      xs: "480px",
+      sm: "640px",
+      md: "768px",
+      lg: "1024px",
+      xl: "1280px",
+      "2xl": "1536px"
+    },
     extend: {
       colors: {
         tart: {

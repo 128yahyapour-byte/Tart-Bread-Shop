@@ -37,6 +37,10 @@ interface TrackingOrder {
   items: { product_name: string; quantity: number; unit_price: number; line_total: number }[];
   history: { to_status: string; note: string | null; created_at: string }[];
   eta?: OrderEta | null;
+  is_gift?: boolean;
+  gift_recipient_name?: string | null;
+  gift_recipient_phone?: string | null;
+  gift_message?: string | null;
 }
 
 const statusLabels: Record<string, string> = {
@@ -59,7 +63,8 @@ export default function OrderTrackingClient({
   paymentResult,
   whatsappUrl,
   cardPaymentDetails,
-  today
+  today,
+  viewerIsGiftRecipient = false
 }: {
   orderNumber: string;
   initialOrder: TrackingOrder | null;
@@ -68,6 +73,7 @@ export default function OrderTrackingClient({
   whatsappUrl: string | null;
   cardPaymentDetails: CardPaymentDetails;
   today: string;
+  viewerIsGiftRecipient?: boolean;
 }) {
   const [order, setOrder] = useState(initialOrder);
   const router = useRouter();
@@ -91,7 +97,7 @@ export default function OrderTrackingClient({
     return () => window.clearInterval(timer);
   }, [liveStatus, router]);
 
-  const canReschedule = order?.status === "new" || order?.status === "confirmed";
+  const canReschedule = !viewerIsGiftRecipient && (order?.status === "new" || order?.status === "confirmed");
   const [rescheduleDate, setRescheduleDate] = useState(
     initialOrder?.delivery_date && initialOrder.delivery_date >= today ? initialOrder.delivery_date : today
   );
@@ -308,7 +314,40 @@ export default function OrderTrackingClient({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    <div>
+      {/* فاکتور هدیه بدون مبلغ — فقط هنگام چاپ نمایش داده می‌شود */}
+      {order.is_gift && (
+        <section className="hidden print:block" aria-label="فاکتور هدیه">
+          <div className="p-6 text-center">
+            <strong className="text-2xl font-black text-tart-red">نان تارت</strong>
+            <p className="mt-1 font-latin text-[10px] font-bold tracking-[0.22em] text-tart-charcoal/60">TART BREAD</p>
+          </div>
+          <div className="mx-auto max-w-md p-6 text-right">
+            <h1 className="text-lg font-extrabold">فاکتور هدیه</h1>
+            <p className="mt-1 text-xs text-tart-muted">شمارهٔ سفارش: {order.order_number} · {order.delivery_date ? formatJalali(order.delivery_date, true) : "—"}</p>
+            {order.gift_message && (
+              <div className="mt-4 rounded-2xl border border-tart-red/25 bg-tart-red/5 p-4 text-center">
+                <p className="text-sm font-bold">پیام روی کارت هدیه</p>
+                <p className="mt-2 text-sm leading-7">«{order.gift_message}»</p>
+              </div>
+            )}
+            <ul className="mt-5 space-y-1.5 border-t border-tart-charcoal/10 pt-4 text-sm">
+              {order.items.map((item, index) => (
+                <li key={`${item.product_name}-${index}`} className="flex justify-between gap-3">
+                  <span>{item.product_name}</span>
+                  <span className="font-nums">{item.quantity.toLocaleString("fa-IR")} عدد</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 border-t border-tart-charcoal/10 pt-4 text-xs leading-7 text-tart-muted">
+              <p>روز و بازهٔ تحویل: {order.delivery_time_slot ?? "—"} {order.delivery_date ? `· ${formatJalali(order.delivery_date, true)}` : ""}</p>
+              <p>{order.delivery_method === "pickup" ? "دریافت حضوری از مجتمع نان تارت — کاشمر، بلوار سید مرتضی" : "ارسال با پیک در کاشمر"}</p>
+              <p className="mt-3 text-center text-sm font-bold text-tart-red">با آرزوی لحظه‌های خوش</p>
+            </div>
+          </div>
+        </section>
+      )}
+      <div className="mx-auto max-w-3xl px-5 py-10 print:hidden">
       {justCreated && (
         <div className="mb-6 rounded-3xl border border-tart-green/30 bg-tart-green/8 p-6 text-center">
           <h1 className="text-2xl font-extrabold text-tart-green">سفارش شما ثبت شد!</h1>
@@ -359,6 +398,28 @@ export default function OrderTrackingClient({
           </div>
         )}
 
+        {order.is_gift && (
+          <div className="mt-5 rounded-2xl border border-tart-gold/30 bg-tart-gold/8 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <strong className="text-tart-brown">هدیه برای {order.gift_recipient_name ?? "—"}</strong>
+              <span className="font-nums text-xs text-tart-brown" dir="ltr">{order.gift_recipient_phone ?? ""}</span>
+            </div>
+            {order.gift_message && <p className="mt-2 text-xs leading-6 text-tart-brown">پیام کارت هدیه: «{order.gift_message}»</p>}
+            {viewerIsGiftRecipient ? (
+              <p className="mt-2 text-xs leading-6 text-tart-muted">
+                این سفارش برای شما هدیه است؛ وضعیت آن را از همین صفحه دنبال کنید و فاکتور هدیه بدون مبلغ را می‌توانید چاپ کنید.
+              </p>
+            ) : (
+              <p className="mt-2 text-xs leading-6 text-tart-muted">
+                کد پیگیری هدیه با پیامک برای گیرنده ارسال شده تا وضعیت و فاکتور بدون مبلغ را از همین صفحه دنبال کند.
+              </p>
+            )}
+            <button type="button" onClick={() => window.print()} className="mt-3 rounded-full bg-tart-charcoal px-4 py-2 text-xs font-bold text-white transition hover:bg-tart-charcoal/90">
+              چاپ فاکتور هدیه (بدون مبلغ)
+            </button>
+          </div>
+        )}
+
         <div className="mt-6 border-t border-tart-charcoal/8 pt-5">
           <h2 className="mb-3 text-base font-extrabold">روند سفارش</h2>
           <ol className="space-y-0 border-r-2 border-tart-charcoal/10 pr-4">
@@ -383,6 +444,7 @@ export default function OrderTrackingClient({
             <p>{order.delivery_method === "pickup" ? "حضوری از مجتمع (بلوار سید مرتضی)" : `پیک — ${order.delivery_address ?? ""}`}</p>
             <p className="text-xs text-tart-muted">{order.delivery_time_slot ?? ""} {order.delivery_date ? `· ${formatJalali(order.delivery_date, true)}` : ""}</p>
           </div>
+          {!viewerIsGiftRecipient && (
           <div>
             <p className="text-xs text-tart-muted">پرداخت</p>
             <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "bank_transfer" ? "حواله / واریز بانکی" : order.payment_method === "wholesale_credit" ? "اعتباری عمده" : order.payment_method === "online" ? "زرین‌پال آنلاین" : "پرداخت در محل"}</p>
@@ -421,6 +483,7 @@ export default function OrderTrackingClient({
               </div>
             )}
           </div>
+          )}
         </div>
 
         {canReschedule && (
@@ -499,10 +562,11 @@ export default function OrderTrackingClient({
             {order.items.map((item, index) => (
               <li key={`${item.product_name}-${index}`} className="flex justify-between gap-3">
                 <span>{item.product_name} × {item.quantity.toLocaleString("fa-IR")}</span>
-                <span className="font-nums">{formatToman(item.line_total, false)}</span>
+                {!viewerIsGiftRecipient && <span className="font-nums">{formatToman(item.line_total, false)}</span>}
               </li>
             ))}
           </ul>
+          {!viewerIsGiftRecipient && (
           <div className="mt-3 space-y-1 border-t border-tart-charcoal/8 pt-3 text-sm">
             <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(order.subtotal, false)}</span></div>
             {order.discount_amount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف {order.discount_code ?? ""}{order.discount_type ? ` — ${discountTypeLabel(order.discount_type)}` : ""}</span><span className="font-nums">− {formatToman(order.discount_amount, false)}</span></div>}
@@ -510,6 +574,7 @@ export default function OrderTrackingClient({
             {order.shipping_cost > 0 && <div className="flex justify-between"><span className="text-tart-muted">ارسال</span><span className="font-nums">{formatToman(order.shipping_cost, false)}</span></div>}
             <div className="flex justify-between font-extrabold"><span>مبلغ نهایی</span><span className="font-nums text-tart-red">{formatToman(order.total)}</span></div>
           </div>
+          )}
         </div>
       </section>
       {(actionMessage || actionError) && <p role={actionError ? "alert" : "status"} className={`mt-4 rounded-xl p-3 text-xs leading-6 ${actionError ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-green/10 text-tart-green"}`}>{actionError || actionMessage}</p>}
@@ -517,6 +582,7 @@ export default function OrderTrackingClient({
         پرسشی دربارهٔ سفارش دارید؟ <a href="tel:+985155253510" className="font-bold text-tart-red-dark">۰۵۱-۵۵۲۵۳۵۱۰</a>
         {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mr-3 inline-flex rounded-full bg-tart-green px-4 py-2 font-bold text-white">پیام در واتساپ</a>}
       </p>
+      </div>
     </div>
   );
 }

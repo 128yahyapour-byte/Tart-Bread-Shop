@@ -9,7 +9,7 @@ import { isWholesaleOutstanding, WHOLESALE_METHOD_LABELS, type WholesalePaymentM
 import WholesaleInvoiceActions from "@/components/account/WholesaleInvoiceActions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "صورت‌حساب عمده | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "صورت‌حساب عمده", robots: { index: false } };
 
 const orderStatusLabels: Record<string, string> = {
   new: "ثبت‌شده", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",

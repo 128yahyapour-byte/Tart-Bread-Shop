@@ -2,6 +2,7 @@ import type { DbClient } from "@/lib/db-client";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { env } from "@/lib/env";
 import { sendSms } from "@/lib/auth/sms";
+import { sendWebPushToCustomer } from "@/lib/web-push";
 
 export type WaitlistProduct = {
   id: string;
@@ -98,6 +99,21 @@ export async function notifyWaitingCustomers(
       });
     } catch {
       // خطای اعلان درون‌برنامه‌ای نباید پیامک یا بقیهٔ منتظران را متوقف کند.
+    }
+
+    try {
+      await sendWebPushToCustomer(
+        request.customer_id,
+        {
+          title: `نان «${product.name}» موجود شد`,
+          body: `نان «${product.name}» امروز دوباره قابل سفارش شد؛ برای دیدن و سفارش به صفحهٔ محصول بروید.`,
+          link: `/products/${product.slug}`,
+          tag: `waitlist-${product.id}`
+        },
+        supabase
+      );
+    } catch {
+      // خطای اعلان فشاری نباید پیامک یا بقیهٔ منتظران را متوقف کند.
     }
 
     const phone = phoneById.get(request.customer_id);

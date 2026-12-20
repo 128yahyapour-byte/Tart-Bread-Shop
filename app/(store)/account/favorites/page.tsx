@@ -8,7 +8,7 @@ import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "نان‌های محبوب من | نان تارت کاشمر" };
+export const metadata = { title: "نان‌های محبوب من" };
 
 export default async function FavoritesPage() {
   const session = await getCustomerSession();
@@ -93,7 +93,7 @@ export default async function FavoritesPage() {
                     ? "قابل سفارش"
                     : `${remaining.toLocaleString("fa-IR")} عدد موجود`;
             return (
-              <article key={product.id} className="flex flex-col rounded-2xl border border-tart-charcoal/6 bg-white p-3 shadow-[0_4px_20px_rgba(26,26,26,.04)]">
+              <article key={product.id} className="scroll-reveal flex flex-col rounded-2xl border border-tart-charcoal/6 bg-white p-3 shadow-[0_4px_20px_rgba(26,26,26,.04)]">
                 <div className="relative mb-3">
                   {product.is_active ? (
                     <Link href={`/products/${product.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">

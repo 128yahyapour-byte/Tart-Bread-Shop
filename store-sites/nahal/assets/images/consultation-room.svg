@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" role="img" aria-labelledby="title desc">
+  <title id="title">فضایی برای گفت‌وگو</title>
+  <desc id="desc">دو صندلی روبه‌روی هم در اتاقی روشن، کنار پنجره و گیاهی سبز</desc>
+  <rect width="720" height="560" rx="38" fill="#F7F4EF"/>
+  <circle cx="557" cy="119" r="100" fill="#E8E4D8"/>
+  <path d="M0 397c104-28 193-14 284 9 115 30 258 17 436-38v192H0z" fill="#E8E4D8"/>
+  <path d="M95 319V169a126 126 0 0 1 252 0v150" fill="#fff" stroke="#DCD6CB" stroke-width="5"/>
+  <path d="M116 247h210M221 71v248" fill="none" stroke="#DCD6CB" stroke-width="4"/>
+  <circle cx="285" cy="123" r="28" fill="#E8E4D8"/>
+  <path d="M131 194c23-37 52-55 85-55m30 9c22 6 42 21 58 46" fill="none" stroke="#8FA37A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M93 467c117-28 267-30 449 0 30 5 59 13 87 22-151 29-382 31-548 0Z" fill="#DCD6CB" opacity=".72"/>
+  <path d="M128 362v-54c0-41 26-68 67-68h39c42 0 68 27 68 68v54Z" fill="#fff" stroke="#5E6B4A" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M128 334c-19 4-30 17-30 37v45c0 12 9 21 21 21h35m148-103c19 4 30 17 30 37v45c0 12-9 21-21 21h-35" fill="none" stroke="#5E6B4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M135 368h160v48H135z" fill="#E8E4D8" stroke="#5E6B4A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M151 438v30m127-30v30" stroke="#5E6B4A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M420 362v-54c0-41 26-68 67-68h39c42 0 68 27 68 68v54Z" fill="#fff" stroke="#5E6B4A" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M420 334c-19 4-30 17-30 37v45c0 12 9 21 21 21h35m148-103c19 4 30 17 30 37v45c0 12-9 21-21 21h-35" fill="none" stroke="#5E6B4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M427 368h160v48H427z" fill="#E8E4D8" stroke="#5E6B4A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M443 438v30m127-30v30" stroke="#5E6B4A" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="360" cy="398" rx="49" ry="22" fill="#fff" stroke="#6B645A" stroke-width="5"/>
+  <path d="M360 420v34m-28 5h56" fill="none" stroke="#6B645A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M603 426h70l-10 43h-50z" fill="#fff" stroke="#5E6B4A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M637 426c-2-52-19-86-46-113m47 113c12-55 31-83 55-98m-55 98c-1-65 3-105 15-132" fill="none" stroke="#5E6B4A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M591 329c-16-16-26-35-28-57 25 8 42 24 50 49m35-4c14-22 34-36 59-43-5 26-20 46-43 59m-18-69c2-23 10-43 24-59 13 21 17 42 11 65" fill="#8FA37A"/>
+  <circle cx="374" cy="91" r="6" fill="#5E6B4A"/>
+</svg>

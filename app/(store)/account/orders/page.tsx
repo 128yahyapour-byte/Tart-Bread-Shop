@@ -5,7 +5,7 @@ import { formatToman } from "@/lib/money";
 import ReorderOrderButton from "@/components/cart/ReorderOrderButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "سفارش‌های من | نان تارت کاشمر" };
+export const metadata = { title: "سفارش‌های من" };
 
 const statusLabels: Record<string, string> = {
   new: "جدید",

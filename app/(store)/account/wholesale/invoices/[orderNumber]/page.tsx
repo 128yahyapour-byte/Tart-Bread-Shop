@@ -8,7 +8,7 @@ import { WHOLESALE_METHOD_LABELS, type WholesalePaymentMethod } from "@/lib/whol
 import InvoicePrintButton from "@/components/account/InvoicePrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "فاکتور خرید عمده | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "فاکتور خرید عمده", robots: { index: false } };
 
 export default async function WholesaleInvoicePage({ params }: { params: { orderNumber: string } }) {
   const session = await getCustomerSession();

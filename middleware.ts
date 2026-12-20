@@ -22,7 +22,10 @@ export function middleware(request: NextRequest) {
   }
 
   const originHeader = request.headers.get("origin") || request.headers.get("referer");
-  const expectedHost = (request.headers.get("host") || "").trim().toLowerCase();
+  const expectedHost = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
   const fetchSite = request.headers.get("sec-fetch-site");
   if (!originHeader) {
     if (fetchSite === "same-origin" || fetchSite === "none") return pass(request);
@@ -32,7 +35,9 @@ export function middleware(request: NextRequest) {
   try {
     const origin = new URL(originHeader);
     const validHost = origin.host.toLowerCase() === expectedHost;
-    const validProtocol = process.env.NODE_ENV !== "production" || origin.protocol === "https:";
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+    const isHttps = origin.protocol === "https:" || forwardedProto === "https";
+    const validProtocol = process.env.NODE_ENV !== "production" || isHttps;
     if (validHost && validProtocol) return pass(request);
   } catch {
     // Malformed Origin/Referer values fail closed.

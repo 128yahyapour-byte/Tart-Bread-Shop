@@ -4,7 +4,7 @@ import ProfileForm from "@/components/auth/ProfileForm";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "پروفایل | نان تارت کاشمر" };
+export const metadata = { title: "پروفایل" };
 
 export default async function ProfilePage() {
   const session = await getCustomerSession();

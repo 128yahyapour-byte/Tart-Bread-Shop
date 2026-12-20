@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 
-export const metadata = { title: "بازیابی رمز عبور | نان تارت کاشمر" };
+export const metadata = { title: "بازیابی رمز عبور" };
 
 export default function ForgotPasswordPage() {
   return (

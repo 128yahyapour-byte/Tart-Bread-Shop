@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import AddressesManager from "@/components/auth/AddressesManager";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "نشانی‌های من | نان تارت کاشمر" };
+export const metadata = { title: "نشانی‌های من" };
 
 export default async function AddressesPage() {
   const session = await getCustomerSession();

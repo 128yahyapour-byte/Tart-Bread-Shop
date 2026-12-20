@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { getCardPaymentDetails } from "@/lib/payment-details";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "تسویه سفارش | نان تارت کاشمر", robots: { index: false } };
+export const metadata = { title: "تسویه سفارش", robots: { index: false } };
 
 export default async function CheckoutPage() {
   const session = await getCustomerSession();
@@ -31,7 +31,7 @@ export default async function CheckoutPage() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
       <p className="text-xs font-bold text-tart-red-dark">گام آخر</p>
-      <h1 className="mb-7 mt-1 text-3xl font-extrabold">تسویه سفارش</h1>
+      <h1 className="mb-7 mt-1 text-[clamp(1.875rem,4.2vw,2rem)] font-extrabold">تسویه سفارش</h1>
       <CheckoutFlow
         session={
           session

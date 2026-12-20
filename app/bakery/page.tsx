@@ -9,7 +9,7 @@ import BakeryPanel, { type PanelBakery, type PanelProduct, type PanelRequest } f
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "پنل نانوایی | نان تارت کاشمر",
+  title: "پنل نانوایی",
   robots: { index: false, follow: false }
 };
 
