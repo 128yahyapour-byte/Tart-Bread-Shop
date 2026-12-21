@@ -2,8 +2,11 @@ import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
+import { hasAdminPermission } from "@/lib/auth/permissions";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
+import { tehranDateNDaysAgo } from "@/lib/admin/tehran";
+import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
@@ -23,7 +26,9 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: { q?: string; status?: string; payment?: string; page?: string };
 }) {
-  await requireAdmin("accountant");
+  const admin = await requireAdmin("accountant");
+  const canSendReminders = hasAdminPermission(admin, "orders.sms");
+  const tomorrowLabel = formatJalali(`${tehranDateNDaysAgo(-1)}T12:00:00+03:30`, true);
   const supabase = getSupabaseAdmin();
   const q = (searchParams.q ?? "").trim();
   const status = searchParams.status ?? "";
@@ -67,6 +72,7 @@ export default async function AdminOrdersPage({
           <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canSendReminders && <OrderRemindersButton tomorrowLabel={tomorrowLabel} />}
           {orders.length > 0 ? (
             <a href={exportUrl} className="inline-flex items-center gap-2 rounded-full border border-tart-charcoal/10 bg-white px-5 py-3 text-sm font-bold text-tart-charcoal transition hover:bg-tart-cream">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">

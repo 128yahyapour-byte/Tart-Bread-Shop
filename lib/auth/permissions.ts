@@ -397,6 +397,7 @@ function apiPermission(pathname: string, method: string): string | null {
     if (segments.includes("status")) return "orders.status";
     if (segments.includes("notes")) return "orders.notes";
     if (segments.includes("sms")) return "orders.sms";
+    if (segments.includes("reminders")) return "orders.sms";
     if (segments.includes("paid")) return "orders.paid";
     if (segments.includes("receipt")) return "orders.receipt";
     if (segments.includes("refund")) return "orders.refund";
