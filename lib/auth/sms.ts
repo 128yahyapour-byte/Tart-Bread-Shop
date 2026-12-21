@@ -105,13 +105,19 @@ export function withSmsFooter(message: string): string {
 export async function sendSms(
   phone: string,
   message: string,
-  template: "otp" | "order_status" | "manual" | "subscription" | "waitlist" | "review_reminder" | "wholesale_reminder" | "b2b_weekly" = "otp"
+  template: "otp" | "order_status" | "manual" | "subscription" | "waitlist" | "review_reminder" | "wholesale_reminder" | "b2b_weekly" = "otp",
+  options?: { ignoreOptOut?: boolean }
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();
   const loggedMessage = withSmsFooter(template === "otp" ? message.replace(/\d{6}/g, "••••••") : message);
   const config = await getSmsConfig();
   if (!(config.username && config.password && config.sender)) {
     await logSms(supabase, { phone, message: loggedMessage, template, status: "skipped", provider: "none" });
+    return { sent: false };
+  }
+  if (!options?.ignoreOptOut && (await isPhoneOptedOut(phone))) {
+    /* شماره با ارسال «۱۱» انصراف داده؛ هیچ پیامکی برایش فرستاده نمی‌شود */
+    await logSms(supabase, { phone, message: loggedMessage, template, status: "skipped", provider: "optout" });
     return { sent: false };
   }
   try {
@@ -256,4 +262,184 @@ export async function getSmsDeliveryStatus(providerRef: string): Promise<SmsDeli
   } catch {
     return unknown;
   }
+}
+
+/* ─── پیامک‌های دریافتی و انصراف «۱۱» / فعال‌سازی مجدد «۱۲» ────────────────── */
+
+export interface ReceivedSms {
+  id: number;
+  phone: string;
+  body: string;
+  receivedAt: string;
+}
+
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** تبدیل ارقام فارسی/عربی به لاتین */
+export function normalizeDigits(input: string): string {
+  return String(input ?? "").replace(/[۰-۹٠-٩]/g, (character) => {
+    const persian = PERSIAN_DIGITS.indexOf(character);
+    if (persian >= 0) return String(persian);
+    return String(ARABIC_DIGITS.indexOf(character));
+  });
+}
+
+/** یکدست‌سازی شمارهٔ موبایل: ۹۸/۰۰۹۸/+۹۸ حذف و صفر ابتدای ۱۰ رقم اضافه می‌شود */
+export function normalizeSmsPhone(input: string): string {
+  let digits = normalizeDigits(input).replace(/\D/g, "");
+  if (digits.startsWith("0098")) digits = digits.slice(4);
+  else if (digits.startsWith("98") && digits.length >= 12) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith("9")) digits = `0${digits}`;
+  return digits;
+}
+
+/** دستور داخل متن پیامک دریافتی: «۱۱» یا «لغو11» انصراف، «۱۲» فعال‌سازی مجدد */
+function classifySmsCommand(body: string): "optout" | "optin" | null {
+  const text = normalizeDigits(body).replace(/\s+/g, "").replace(/^لغو/, "");
+  if (text === "11") return "optout";
+  if (text === "12") return "optin";
+  return null;
+}
+
+/** آیا این شماره با ارسال «۱۱» انصراف داده و هنوز فعال‌سازی مجدد نکرده است؟ */
+export async function isPhoneOptedOut(phone: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+  try {
+    const { data } = await supabase
+      .from("sms_optouts")
+      .select("id")
+      .eq("phone", normalizeSmsPhone(phone))
+      .eq("status", "optout")
+      .maybeSingle();
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+/** خواندن صندوق دریافتی فراپیامک (POST /api/SendSMS/GetMessages) */
+export async function getReceivedMessages(count = 100): Promise<ReceivedSms[]> {
+  const config = await getSmsConfig();
+  if (!config.username || !config.password) return [];
+  try {
+    const response = await fetch("https://rest.payamak-panel.com/api/SendSMS/GetMessages", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        username: config.username,
+        password: config.password,
+        location: "1",
+        from: "",
+        index: "0",
+        count: String(count)
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const json = (await response.json().catch(() => null)) as {
+      MyBase?: { RetStatus?: number | string };
+      Data?: { MsgID?: number | string; Body?: string; SendDate?: string; Sender?: string }[] | null;
+    } | null;
+    if (!response.ok || Number(json?.MyBase?.RetStatus ?? 0) !== 1) return [];
+    return (json?.Data ?? []).map((message) => {
+      const rawDate = String(message.SendDate ?? "");
+      const isoDate = /[Z+]|-\d{2}:/.test(rawDate) ? rawDate : `${rawDate}Z`;
+      return {
+        id: Number(message.MsgID ?? 0),
+        phone: normalizeSmsPhone(String(message.Sender ?? "")),
+        body: String(message.Body ?? ""),
+        receivedAt: new Date(isoDate).toISOString()
+      };
+    }).filter((message) => Number.isFinite(message.id) && message.id > 0 && message.phone);
+  } catch {
+    return [];
+  }
+}
+
+export interface SmsOptOutSyncResult {
+  stored: number;
+  optedOut: number;
+  optedIn: number;
+  message: string;
+}
+
+/** فقط پیام‌های سه روز اخیر پردازش می‌شوند تا انصراف‌های قدیمی دوباره فعال نشوند */
+const SMS_INBOX_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * همگام‌سازی صندوق دریافتی: پیام‌های تازه در sms_inbox ذخیره می‌شوند؛ «۱۱»
+ * شماره را در sms_optouts غیرفعال و پیامک راهنمای «۱۲» می‌فرستد، و «۱۲»
+ * شماره را دوباره فعال می‌کند.
+ */
+export async function syncSmsOptOuts(): Promise<SmsOptOutSyncResult> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { stored: 0, optedOut: 0, optedIn: 0, message: "پایگاه‌داده متصل نیست." };
+  const now = Date.now();
+  const messages = (await getReceivedMessages(100)).filter(
+    (message) => Number.isFinite(Date.parse(message.receivedAt)) && Date.parse(message.receivedAt) > now - SMS_INBOX_WINDOW_MS
+  );
+  if (messages.length === 0) {
+    return { stored: 0, optedOut: 0, optedIn: 0, message: "پیام تازه‌ای در سه روز اخیر نیست." };
+  }
+
+  const { data: known } = await supabase.from("sms_inbox").select("id").in("id", messages.map((message) => message.id));
+  const knownIds = new Set(((known ?? []) as { id: number | string }[]).map((row) => Number(row.id)));
+  const fresh = messages.filter((message) => !knownIds.has(message.id));
+
+  let stored = 0;
+  let optedOut = 0;
+  let optedIn = 0;
+  for (const message of fresh) {
+    const action = classifySmsCommand(message.body);
+    try {
+      await supabase.from("sms_inbox").insert({
+        id: message.id,
+        sender_phone: message.phone,
+        body: message.body,
+        action,
+        received_at: message.receivedAt
+      });
+      stored += 1;
+    } catch {
+      continue;
+    }
+    if (!action) continue;
+
+    const { data: current } = await supabase
+      .from("sms_optouts")
+      .select("status")
+      .eq("phone", message.phone)
+      .maybeSingle();
+    const currentStatus = (current as { status?: string } | null)?.status ?? null;
+
+    if (action === "optout" && currentStatus !== "optout") {
+      try {
+        await supabase
+          .from("sms_optouts")
+          .upsert({ phone: message.phone, status: "optout", updated_at: new Date().toISOString() });
+        optedOut += 1;
+        await sendSms(
+          message.phone,
+          "دریافت پیامک‌های نان تارت برای شما غیرفعال شد؛ برای فعال‌سازی مجدد عدد ۱۲ را به همین شماره ارسال کنید.",
+          "manual",
+          { ignoreOptOut: true }
+        );
+      } catch {
+        /* خطای ثبت انصراف نباید بقیهٔ پیام‌ها را متوقف کند */
+      }
+    } else if (action === "optin" && currentStatus === "optout") {
+      try {
+        await supabase
+          .from("sms_optouts")
+          .upsert({ phone: message.phone, status: "optin", updated_at: new Date().toISOString() });
+        optedIn += 1;
+        await sendSms(message.phone, "دریافت پیامک‌های نان تارت دوباره فعال شد.", "manual");
+      } catch {
+        /* خطای فعال‌سازی نباید بقیهٔ پیام‌ها را متوقف کند */
+      }
+    }
+  }
+
+  return { stored, optedOut, optedIn, message: `پیام‌های تازه: ${stored}، انصراف: ${optedOut}، فعال‌سازی مجدد: ${optedIn}.` };
 }

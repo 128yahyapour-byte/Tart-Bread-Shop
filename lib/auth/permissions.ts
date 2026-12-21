@@ -360,6 +360,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/delivery-capacity": return "delivery_capacity.view";
     case "/admin/delivery-blackouts": return "delivery_blackouts.view";
     case "/admin/orders": return "orders.view";
+    case "/admin/sms/inbox": return "orders.view";
     case "/admin/sms": return "orders.view";
     case "/admin/cash-drawer": return "cash_drawer.view";
     case "/admin/bake-board": return "bake_board.view";
@@ -402,7 +403,7 @@ function apiPermission(pathname: string, method: string): string | null {
     return "orders.view";
   }
   if (first === "sms") {
-    if (segments.includes("delivery") || segments.includes("status")) return "orders.view";
+    if (segments.includes("delivery") || segments.includes("status") || segments.includes("inbox")) return "orders.view";
     if (segments.includes("keys")) return "orders.sms";
     return "orders.sms";
   }

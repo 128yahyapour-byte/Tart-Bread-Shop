@@ -85,7 +85,10 @@ export default async function AdminSmsPage({
         <div>
           <h1 className="text-2xl font-extrabold">پیامک‌های ارسالی</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
-            همهٔ تلاش‌های ارسال پیامک از طریق فراپیامک؛ وضعیت رسیدن به گوشی هر پیامک را با «استعلام تحویل» بگیرید و پیامک‌های ناموفق را دوباره بفرستید.
+            همهٔ تلاش‌های ارسال پیامک از طریق فراپیامک؛ وضعیت رسیدن به گوشی هر پیامک را با «استعلام تحویل» بگیرید و پیامک‌های ناموفق را دوباره بفرستید.{" "}
+            <Link href="/admin/sms/inbox" className="font-bold text-tart-red-dark underline decoration-tart-red/30 underline-offset-4">
+              پیامک‌های دریافتی ←
+            </Link>
           </p>
         </div>
         {!configured && (

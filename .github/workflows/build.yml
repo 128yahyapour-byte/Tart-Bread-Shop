@@ -32,6 +32,7 @@ jobs:
           node --check scripts/start-with-backup.mjs
           node --check scripts/subscription-scheduler.mjs
           node --check scripts/wholesale-reminder-scheduler.mjs
+          node --check scripts/sms-inbox-scheduler.mjs
           node --check scripts/entrypoint.mjs
       # ساخت docker روی pull requestها انجام نمی‌شود تا دقیقهٔ Actions الکی مصرف نشود؛
       # روی push به main و اجرای دستی ساخته می‌شود.
