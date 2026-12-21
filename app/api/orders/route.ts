@@ -11,8 +11,8 @@ import { toJalali } from "@/lib/jalali";
 import { notifyOrderStatus } from "@/lib/notifications";
 import { checkoutMessage, giftRecipientSmsMessage } from "@/lib/order";
 import { sendSms } from "@/lib/auth/sms";
-import { env } from "@/lib/env";
-import { initiateZarinpalPayment, isZarinpalRequestPending } from "@/lib/payments/zarinpal";
+import { isOnlinePaymentAvailable } from "@/lib/env";
+import { initiateZarinpalPayment, isZarinpalRequestPending, paymentUrlForAuthority } from "@/lib/payments/zarinpal";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     quantities.set(item.productId, qty);
   }
 
-  if (input.paymentMethod === "online" && !env.zarinpalMerchantId) {
+  if (input.paymentMethod === "online" && !isOnlinePaymentAvailable()) {
     return NextResponse.json({ ok: false, message: "درگاه زرین‌پال پیکربندی نشده است؛ شناسهٔ پذیرنده را تنظیم کنید یا روش پرداخت دیگری برگزینید." }, { status: 503 });
   }
   const supabase = getSupabaseAdmin();
@@ -173,9 +173,11 @@ export async function POST(request: Request) {
   }
 
   if (error || !data?.ok || !data.orderNumber) {
+    /* عیب‌یابی موقت: خطای واقعی پایگاه‌داده در پاسخ ۵۰۰ برگردانده می‌شود تا ریشه پیدا شود */
+    console.error("[orders] RPC error:", JSON.stringify(error));
     const message = checkoutMessage(error?.message ?? "");
     const status = error?.message?.includes("checkout:discount") ? 409 : error?.message?.includes("checkout:") ? 409 : 500;
-    return NextResponse.json({ ok: false, message }, { status });
+    return NextResponse.json({ ok: false, message, debugError: error?.message ?? null }, { status });
   }
 
   if (data.orderId && !data.reused) {
@@ -224,7 +226,7 @@ export async function POST(request: Request) {
       if (isZarinpalRequestPending(order.payment_authority)) {
         return NextResponse.json({ ok: false, message: "پیوند پرداخت این سفارش در حال دریافت است؛ چند لحظه دیگر از صفحهٔ پیگیری تلاش کنید.", orderNumber: data.orderNumber }, { status: 409 });
       }
-      paymentUrl = `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(order.payment_authority)}`;
+      paymentUrl = paymentUrlForAuthority(order.payment_authority);
     } else if ((order.total ?? 0) <= 0) {
       /* کل مبلغ با کیف پول/امتیاز پوشش داده شده؛ درگاه با مبلغ صفر معنا ندارد */
       paymentUrl = undefined;
