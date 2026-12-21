@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
-import { getSmsDeliveryStatus, isSmsConfigured } from "@/lib/auth/sms";
+import { getSmsDeliveryStatus, getSmsConfig } from "@/lib/auth/sms";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,8 @@ export async function POST(request: Request) {
   if (isGuardError(guard)) return guard;
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ ok: false, message: "پایگاه‌داده متصل نیست." }, { status: 503 });
-  if (!isSmsConfigured()) {
+  const smsConfig = await getSmsConfig();
+  if (!(smsConfig.username && smsConfig.password)) {
     return NextResponse.json({ ok: false, message: "پیکربندی فراپیامک کامل نیست؛ استعلام تحویل در دسترس نیست." }, { status: 503 });
   }
 

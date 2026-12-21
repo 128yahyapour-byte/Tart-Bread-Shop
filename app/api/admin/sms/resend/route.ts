@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
-import { sendSms, isSmsConfigured } from "@/lib/auth/sms";
+import { sendSms, getSmsConfig } from "@/lib/auth/sms";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +16,9 @@ export async function POST(request: Request) {
   if (isGuardError(guard)) return guard;
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ ok: false, message: "پایگاه‌داده متصل نیست." }, { status: 503 });
-  if (!isSmsConfigured()) {
-    return NextResponse.json({ ok: false, message: "پیکربندی فراپیامک کامل نیست؛ نام کاربری، رمز و خط فرستنده را تنظیم کنید." }, { status: 503 });
+  const smsConfig = await getSmsConfig();
+  if (!(smsConfig.username && smsConfig.password && smsConfig.sender)) {
+    return NextResponse.json({ ok: false, message: "پیکربندی فراپیامک کامل نیست؛ نام کاربری، رمز و خط فرستنده را در کارت «اتصال و کلیدهای پیامک» تنظیم کنید." }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);

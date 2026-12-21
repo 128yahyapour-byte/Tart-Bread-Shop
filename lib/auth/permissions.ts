@@ -402,7 +402,8 @@ function apiPermission(pathname: string, method: string): string | null {
     return "orders.view";
   }
   if (first === "sms") {
-    if (segments.includes("delivery")) return "orders.view";
+    if (segments.includes("delivery") || segments.includes("status")) return "orders.view";
+    if (segments.includes("keys")) return "orders.sms";
     return "orders.sms";
   }
   if (first === "cash-drawer") {

@@ -8,6 +8,7 @@ import {
   tehranToday
 } from "@/lib/admin/tehran";
 import { faNumber } from "@/lib/money";
+import { getSmsConfig, getSmsCredit, getSmsPanelSettings, SMS_CREDIT_THRESHOLD, DEFAULT_COST_PER_SMS } from "@/lib/auth/sms";
 
 /**
  * مرکز هشدارهای امروز مدیر: همهٔ شمارش‌ها روی سرور از داده‌های موجود
@@ -215,6 +216,38 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
         href: "/admin/cash-drawer"
       });
     }
+  }
+
+  /* اعتبار و اتصال پیامک فراپیامک: کمتر از ۱۰۰۰ پیامک یا قطع اتصال هشدار داده می‌شود */
+  try {
+    const smsConfig = await getSmsConfig();
+    if (smsConfig.username && smsConfig.password && smsConfig.sender) {
+      const credit = await getSmsCredit(smsConfig);
+      if (!credit.ok) {
+        rows.push({
+          key: "sms_connection",
+          title: "اتصال به فراپیامک برقرار نیست",
+          detail: credit.message,
+          count: 1,
+          href: "/admin/sms"
+        });
+      } else {
+        const panel = await getSmsPanelSettings();
+        const cost = panel.costPerSms > 0 ? panel.costPerSms : DEFAULT_COST_PER_SMS;
+        const estimated = Math.floor((credit.credit ?? 0) / cost);
+        if (estimated < SMS_CREDIT_THRESHOLD) {
+          rows.push({
+            key: "sms_credit",
+            title: "اعتبار پیامک کم است",
+            detail: `حدود ${faNumber(estimated)} پیامک باقی مانده است؛ آستانهٔ هشدار ${faNumber(SMS_CREDIT_THRESHOLD)} پیامک. پنل فراپیامک را شارژ کنید.`,
+            count: Math.max(estimated, 1),
+            href: "/admin/sms"
+          });
+        }
+      }
+    }
+  } catch {
+    addError("استعلام اعتبار یا اتصال پیامک انجام نشد؛ دوباره تلاش کنید.");
   }
 
   return { today, rows, errors };

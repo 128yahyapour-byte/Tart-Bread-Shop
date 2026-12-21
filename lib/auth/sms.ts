@@ -10,9 +10,77 @@ async function logSms(supabase: ReturnType<typeof getSupabaseAdmin>, values: Rec
   }
 }
 
-/** آیا زیرساخت پیامک فراپیامک کامل پیکربندی شده است؟ */
-export function isSmsConfigured(): boolean {
-  return Boolean(env.farapayamakUsername && env.farapayamakPassword && env.farapayamakSender);
+/* ─── پیکربندی پیامک: متغیرهای محیطی، در غیر این‌صورت کلیدهای ذخیره‌شده در پنل ─── */
+
+export const SMS_SETTINGS_KEY = "sms";
+/** هزینهٔ هر پیامک به واحد اعتبار پنل؛ مدیر می‌تواند در پنل تغییرش دهد */
+export const DEFAULT_COST_PER_SMS = 1;
+/** آستانهٔ هشدار اعتبار: کمتر از این تعداد پیامک به مدیر اطلاع داده می‌شود */
+export const SMS_CREDIT_THRESHOLD = 1000;
+
+export interface SmsPanelSettings {
+  username: string;
+  password: string;
+  sender: string;
+  costPerSms: number;
+}
+
+export interface SmsConfig {
+  username: string;
+  password: string;
+  sender: string;
+  source: "env" | "panel" | "none";
+}
+
+/** خواندن کلیدهای فراپیامک ذخیره‌شده در تنظیمات پنل (جدول settings، کلید «sms») */
+export async function getSmsPanelSettings(): Promise<SmsPanelSettings> {
+  const empty: SmsPanelSettings = { username: "", password: "", sender: "", costPerSms: DEFAULT_COST_PER_SMS };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return empty;
+  try {
+    const { data } = await supabase.from("settings").select("value").eq("key", SMS_SETTINGS_KEY).maybeSingle();
+    const value = (data?.value ?? {}) as Partial<SmsPanelSettings>;
+    return {
+      username: String(value.username ?? ""),
+      password: String(value.password ?? ""),
+      sender: String(value.sender ?? ""),
+      costPerSms: Number(value.costPerSms) > 0 ? Number(value.costPerSms) : DEFAULT_COST_PER_SMS
+    };
+  } catch {
+    return empty;
+  }
+}
+
+/** پیکربندی فعال پیامک: اول متغیرهای محیطی، بعد کلیدهای پنل مدیریت */
+export async function getSmsConfig(): Promise<SmsConfig> {
+  if (env.farapayamakUsername && env.farapayamakPassword && env.farapayamakSender) {
+    return { username: env.farapayamakUsername, password: env.farapayamakPassword, sender: env.farapayamakSender, source: "env" };
+  }
+  const panel = await getSmsPanelSettings();
+  if (panel.username && panel.password && panel.sender) {
+    return { username: panel.username, password: panel.password, sender: panel.sender, source: "panel" };
+  }
+  return {
+    username: env.farapayamakUsername || panel.username,
+    password: env.farapayamakPassword || panel.password,
+    sender: env.farapayamakSender || panel.sender,
+    source: "none"
+  };
+}
+
+/** آیا زیرساخت پیامک برای ارسال واقعاً آماده است؟ (محیطی یا پنل) */
+export async function isSmsReady(): Promise<boolean> {
+  const config = await getSmsConfig();
+  return Boolean(config.username && config.password && config.sender);
+}
+
+/**
+ * تا زمانی که پنل پیامکی متصل نیست، کد ورود/بازیابی برای تست در پاسخ برمی‌گردد
+ * (حالت تست پروژه)؛ با تنظیم FARAPAYAMAK_* یا کلیدهای پنل دیگر کد نمایش داده نمی‌شود.
+ * ALLOW_DEV_OTP=1 هم نمایش کد را در هر حالت مجاز می‌کند.
+ */
+export async function allowDevOtp(): Promise<boolean> {
+  return !(await isSmsReady()) || process.env.ALLOW_DEV_OTP === "1";
 }
 
 /**
@@ -29,7 +97,8 @@ export async function sendSms(
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();
   const loggedMessage = template === "otp" ? message.replace(/\d{6}/g, "••••••") : message;
-  if (!isSmsConfigured()) {
+  const config = await getSmsConfig();
+  if (!(config.username && config.password && config.sender)) {
     await logSms(supabase, { phone, message: loggedMessage, template, status: "skipped", provider: "none" });
     return { sent: false };
   }
@@ -38,10 +107,10 @@ export async function sendSms(
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        username: env.farapayamakUsername,
-        password: env.farapayamakPassword,
+        username: config.username,
+        password: config.password,
         to: phone,
-        from: env.farapayamakSender,
+        from: config.sender,
         text: message,
         isflash: "false"
       }),
@@ -69,12 +138,56 @@ export async function sendSms(
   }
 }
 
-/**
- * تا زمانی که پنل پیامکی متصل نیست، کد ورود/بازیابی برای تست در پاسخ برمی‌گردد
- * (حالت تست پروژه)؛ با تنظیم FARAPAYAMAK_* دیگر کد در پاسخ نمایش داده نمی‌شود.
- * ALLOW_DEV_OTP=1 هم در محیط توسعه/تولید نمایش کد را مجاز می‌کند.
- */
-export const allowDevOtp = (): boolean => !isSmsConfigured() || process.env.ALLOW_DEV_OTP === "1";
+/* ─── استعلام اعتبار و اتصال پنل فراپیامک ─────────────────────────────────── */
+
+export interface SmsCredit {
+  ok: boolean;
+  credit: number | null;
+  retStatus: number | null;
+  message: string;
+}
+
+/** پیام فارسی کدهای رایج RetStatus فراپیامک */
+export function retStatusMessage(retStatus: number | null): string {
+  switch (retStatus) {
+    case 1: return "موفق";
+    case 11: return "نام کاربری یا رمز پنل فراپیامک اشتباه است.";
+    case 20: return "اعتبار پنل کافی نیست.";
+    case 35: return "اطلاعات ارسالی به فراپیامک نامعتبر است.";
+    case 0: return "پاسخ نامشخص از فراپیامک.";
+    default: return `اتصال به فراپیامک برقرار نشد (کد ${retStatus ?? "—"}).`;
+  }
+}
+
+/** ماندهٔ اعتبار پنل فراپیامک (POST /api/SendSMS/GetCredit) */
+export async function getSmsCredit(config: SmsConfig): Promise<SmsCredit> {
+  if (!config.username || !config.password) {
+    return { ok: false, credit: null, retStatus: null, message: "نام کاربری یا رمز فراپیامک تنظیم نشده است." };
+  }
+  try {
+    const response = await fetch("https://rest.payamak-panel.com/api/SendSMS/GetCredit", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ username: config.username, password: config.password }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const json = (await response.json().catch(() => null)) as {
+      RetStatus?: number | string;
+      Value?: string | number;
+    } | null;
+    const retStatus = Number(json?.RetStatus ?? 0);
+    if (!response.ok || retStatus !== 1) {
+      return { ok: false, credit: null, retStatus, message: retStatusMessage(retStatus) };
+    }
+    const credit = Number.parseFloat(String(json?.Value ?? ""));
+    if (!Number.isFinite(credit)) {
+      return { ok: false, credit: null, retStatus, message: "اعتبار پنل خوانده نشد." };
+    }
+    return { ok: true, credit, retStatus, message: "اتصال برقرار است." };
+  } catch {
+    return { ok: false, credit: null, retStatus: null, message: "ارتباط با فراپیامک برقرار نشد؛ کمی بعد دوباره تلاش کنید." };
+  }
+}
 
 /* ─── استعلام تحویل پیامک (رسیدن به گوشی) ───────────────────────────────────── */
 
@@ -102,14 +215,16 @@ const DELIVERY_LABELS: Record<string, string> = {
 export async function getSmsDeliveryStatus(providerRef: string): Promise<SmsDelivery> {
   const unknown: SmsDelivery = { status: "unknown", label: DELIVERY_LABELS.unknown, code: null };
   const ref = String(providerRef ?? "").trim();
-  if (!ref || !isSmsConfigured()) return unknown;
+  if (!ref) return unknown;
+  const config = await getSmsConfig();
+  if (!config.username || !config.password) return unknown;
   try {
     const response = await fetch("https://rest.payamak-panel.com/api/SendSMS/GetDeliveries", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        username: env.farapayamakUsername,
-        password: env.farapayamakPassword,
+        username: config.username,
+        password: config.password,
         recId: ref
       }),
       signal: AbortSignal.timeout(15000)

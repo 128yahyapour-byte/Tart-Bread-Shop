@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
-import { sendSms, isSmsConfigured } from "@/lib/auth/sms";
+import { sendSms, isSmsReady } from "@/lib/auth/sms";
 
 /** لنگر فرم نظر در صفحهٔ محصول */
 const REVIEW_LINK_ANCHOR = "#product-reviews-title";
@@ -123,7 +123,7 @@ export async function sendDeliveredReviewReminder(
     }
 
     let smsSent = false;
-    if (isSmsConfigured() && phone) {
+    if ((await isSmsReady()) && phone) {
       try {
         const result = await sendSms(phone, smsText, "review_reminder");
         smsSent = result.sent;

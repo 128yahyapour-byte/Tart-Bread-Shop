@@ -2,9 +2,10 @@ import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import { hasAdminPermission } from "@/lib/auth/permissions";
-import { isSmsConfigured } from "@/lib/auth/sms";
+import { isSmsReady } from "@/lib/auth/sms";
 import { formatJalali } from "@/lib/jalali";
 import SmsRowActions from "@/components/admin/SmsRowActions";
+import SmsConnectionCard from "@/components/admin/SmsConnectionCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "پیامک‌های ارسالی | پنل مدیریت نان تارت" };
@@ -52,7 +53,8 @@ export default async function AdminSmsPage({
 }) {
   const admin = await requireAdmin("staff");
   const supabase = getSupabaseAdmin();
-  const configured = isSmsConfigured();
+  const configured = await isSmsReady();
+  const canManageKeys = admin.role === "super_admin" || admin.role === "admin";
   const q = (searchParams?.q ?? "").trim();
   const template = searchParams?.template ?? "";
   const status = searchParams?.status ?? "";
@@ -92,6 +94,8 @@ export default async function AdminSmsPage({
           </span>
         )}
       </div>
+
+      <SmsConnectionCard canManageKeys={canManageKeys} />
 
       {loadError && <p role="alert" className="rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">{loadError}</p>}
 

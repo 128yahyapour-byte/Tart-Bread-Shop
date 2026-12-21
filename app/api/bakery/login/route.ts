@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       ? "کد تأیید پیامک شد. تا ۲ دقیقه اعتبار دارد."
       : "سامانهٔ پیامک متصل نیست؛ کلید پیامک‌رسان را در تنظیمات وارد کنید."
   };
-  if (!sent && allowDevOtp()) {
+  if (!sent && (await allowDevOtp())) {
     response.devCode = code;
     response.message = "سامانهٔ پیامک هنوز متصل نیست؛ کد برای تست نمایش داده می‌شود.";
   }

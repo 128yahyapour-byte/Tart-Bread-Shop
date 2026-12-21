@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     sent,
     message: sent ? "کد بازیابی پیامک شد." : "سامانهٔ پیامک متصل نیست؛ کلید پیامک‌رسان را تنظیم کنید."
   };
-  if (!sent && allowDevOtp()) {
+  if (!sent && (await allowDevOtp())) {
     response.devCode = code;
     response.message = "سامانهٔ پیامک هنوز متصل نیست؛ کد بازیابی برای تست نمایش داده می‌شود.";
   }
