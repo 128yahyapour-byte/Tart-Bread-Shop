@@ -23,13 +23,13 @@ export async function generateOrderNumber(): Promise<string> {
 /** پیامک فارسی برای هر تغییر وضعیت (نیازمند پیکربندی فراپیامک؛ بدون پیکربندی فقط در sms_log می‌نشیند) */
 export function orderStatusMessage(orderNumber: string, status: string): string {
   const messages: Record<string, string> = {
-    new: `سفارش ${orderNumber} در مجتمع نان تارت ثبت شد؛ به‌زودی تأیید می‌شود.`,
-    confirmed: `سفارش ${orderNumber} شما تأیید شد.`,
+    new: `سفارش ${orderNumber} ثبت شد؛ به‌زودی تأیید می‌شود.`,
+    confirmed: `سفارش ${orderNumber} تأیید شد.`,
     baking: `نان سفارش ${orderNumber} در حال پخت است.`,
-    ready: `سفارش ${orderNumber} شما آمادهٔ تحویل است.`,
+    ready: `سفارش ${orderNumber} آمادهٔ تحویل است.`,
     out_for_delivery: `سفارش ${orderNumber} در مسیر ارسال است.`,
-    delivered: `سفارش ${orderNumber} تحویل شد. سپاس از خرید شما.`,
-    cancelled: `سفارش ${orderNumber} لغو شد. برای اطلاعات بیشتر با ۰۵۱-۵۵۲۵۳۵۱۰ تماس بگیرید.`,
+    delivered: `سفارش ${orderNumber} تحویل شد؛ سپاس از خرید شما.`,
+    cancelled: `سفارش ${orderNumber} لغو شد.`,
     returned: `سفارش ${orderNumber} مرجوع شد.`
   };
   return messages[status] ?? `وضعیت سفارش ${orderNumber} به‌روزرسانی شد.`;
@@ -106,7 +106,7 @@ export function checkoutMessage(error: string): string {
 
 /** پیامک گیرندهٔ هدیه: کد پیگیری و پیوند صفحهٔ پیگیری برای دنبال‌کردن وضعیت */
 export function giftRecipientSmsMessage(orderNumber: string, trackingCode: string, siteUrl: string): string {
-  return `یک هدیهٔ نان تارت برای شما ثبت شد! کد پیگیری هدیه: ${trackingCode}\nوضعیت و فاکتور هدیه: ${siteUrl}/orders/${orderNumber}?gift=${trackingCode}`;
+  return `هدیه‌ای برای شما ثبت شد! کد پیگیری هدیه: ${trackingCode}\n${siteUrl}/orders/${orderNumber}?gift=${trackingCode}`;
 }
 
 /** پیام خطای تغییر زمان تحویل سفارش توسط مشتری پیش از شروع پخت */

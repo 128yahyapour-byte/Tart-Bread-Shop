@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (!claimed) continue;
 
     const dueDate = invoice.wholesale_due_at ? formatJalali(invoice.wholesale_due_at, true) : "به‌زودی";
-    const message = `یادآوری نان تارت: سررسید فاکتور ${invoice.order_number} به مبلغ ${formatToman(invoice.total, false)} تومان ${dueDate} است. مشاهده و پرداخت: ${env.siteUrl}/account/wholesale`;
+    const message = `سررسید فاکتور ${invoice.order_number}: ${formatToman(invoice.total, false)} تومان، ${dueDate}. ${env.siteUrl}/account/wholesale`;
     const result = await sendSms(invoice.customer_phone, message, "wholesale_reminder");
     if (result.sent) {
       sent += 1;

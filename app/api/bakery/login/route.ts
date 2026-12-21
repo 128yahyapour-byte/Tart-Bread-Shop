@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: result.message }, { status: 429 });
   }
   const code = result.message;
-  const smsResult = await sendSms(phone, `کد ورود پنل نانوایی نان تارت: ${code}\nاعتبار: ۲ دقیقه`);
+  const smsResult = await sendSms(phone, `کد ورود نانوایی ${code}`);
   const sent = Boolean(smsResult.sent);
 
   const response: Record<string, unknown> = {

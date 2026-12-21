@@ -154,7 +154,7 @@ export function b2bWeeklyReminderMessage(input: {
 }): string {
   const label = b2bWeeklyDateLabel(input.deliveryDate);
   const siteUrl = input.siteUrl.replace(/\/$/, "");
-  return `نان تارت عمده: ${input.businessName}؛ پیش‌نویس تحویل ${label} (${input.deliverySlot}) از ${input.bakeryName} آمادهٔ تأیید یا رد کردن است. تا پایان مهلت به حساب خود بروید: ${siteUrl}/account/b2b/weekly`;
+  return `پیش‌نویس عمدهٔ ${label} (${input.deliverySlot}) از ${input.bakeryName} آمادهٔ تأیید است: ${siteUrl}/account/b2b/weekly`;
 }
 
 export function b2bWeeklyOrderDateLabel(order: Pick<B2BWeeklyOrderData, "weekdays">, weekdays: readonly string[]): string {

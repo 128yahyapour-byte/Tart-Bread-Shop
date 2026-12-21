@@ -83,12 +83,24 @@ export async function allowDevOtp(): Promise<boolean> {
   return !(await isSmsReady()) || process.env.ALLOW_DEV_OTP === "1";
 }
 
+/* خط برند و متن لغو در پایین هر پیامک (قاعدهٔ پیام‌های انبوه) */
+export const SMS_BRAND_LINE = "نان تارت";
+export const SMS_CANCEL_TEXT = "لغو11";
+
+/** پیام کوتاه + پایین‌نویس ثابت «نان تارت / لغو11»؛ اگر پیام قبلاً پایین‌نویس داشت، دست‌نخورده می‌ماند */
+export function withSmsFooter(message: string): string {
+  const trimmed = message.replace(/\s+$/, "");
+  if (trimmed.endsWith(SMS_CANCEL_TEXT)) return trimmed;
+  return `${trimmed}\n${SMS_BRAND_LINE}\n${SMS_CANCEL_TEXT}`;
+}
+
 /**
  * ارسال پیامک از طریق زیرساخت فراپیامک (پنل payamak-panel):
  * POST https://rest.payamak-panel.com/api/SendSMS/SendSMS با نام کاربری و
- * رمز پنل و شمارهٔ خط فرستنده. اگر پیکربندی ناقص باشد، تلاش در sms_log با
- * وضعیت skipped ثبت می‌شود و ارسال در محیط توسعه (با متغیر ALLOW_DEV_OTP=1)
- * کد را در پاسخ برمی‌گرداند — هرگز در محیط واقعی.
+ * رمز پنل و شمارهٔ خط فرستنده. متن هر پیامک کوتاه است و پایین‌نویس ثابت
+ * «نان تارت / لغو11» خودکار اضافه می‌شود. اگر پیکربندی ناقص باشد، تلاش در
+ * sms_log با وضعیت skipped ثبت می‌شود و ارسال در محیط توسعه (با متغیر
+ * ALLOW_DEV_OTP=1) کد را در پاسخ برمی‌گرداند — هرگز در محیط واقعی.
  */
 export async function sendSms(
   phone: string,
@@ -96,7 +108,7 @@ export async function sendSms(
   template: "otp" | "order_status" | "manual" | "subscription" | "waitlist" | "review_reminder" | "wholesale_reminder" | "b2b_weekly" = "otp"
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();
-  const loggedMessage = template === "otp" ? message.replace(/\d{6}/g, "••••••") : message;
+  const loggedMessage = withSmsFooter(template === "otp" ? message.replace(/\d{6}/g, "••••••") : message);
   const config = await getSmsConfig();
   if (!(config.username && config.password && config.sender)) {
     await logSms(supabase, { phone, message: loggedMessage, template, status: "skipped", provider: "none" });
@@ -111,7 +123,7 @@ export async function sendSms(
         password: config.password,
         to: phone,
         from: config.sender,
-        text: message,
+        text: withSmsFooter(message),
         isflash: "false"
       }),
       signal: AbortSignal.timeout(15000)

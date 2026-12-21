@@ -121,7 +121,7 @@ export async function notifyWaitingCustomers(
       try {
         const sms = await sendSms(
           phone,
-          `نان «${product.name}» امروز موجود شد. برای سفارش: ${url}`,
+          `نان «${product.name}» امروز موجود شد: ${url}`,
           "waitlist"
         );
         if (sms.sent) smsSent += 1;

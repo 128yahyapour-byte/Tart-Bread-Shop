@@ -70,7 +70,7 @@ export function subscriptionSlotLabel(slot: string): string {
 
 export function draftReminderMessage(deliveryDate: string, siteUrl: string): string {
   const dateLabel = formatJalali(`${deliveryDate}T12:00:00+03:30`, true);
-  return `اشتراک هفتگی نان تارت: سفارش ${dateLabel} آمادهٔ تأیید است. برای بازبینی، تغییر یا پرداخت به حساب خود بروید: ${siteUrl}/account/subscriptions`;
+  return `سفارش اشتراک ${dateLabel} آمادهٔ تأیید است: ${siteUrl}/account/subscriptions`;
 }
 
 export interface DailyDraftResult {

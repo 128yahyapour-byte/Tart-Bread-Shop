@@ -106,7 +106,7 @@ export async function sendDeliveredReviewReminder(
 
     const title = `نظر شما دربارهٔ ${names} چیست؟`;
     const body = `سفارش ${order.order_number} تحویل شد${customerName ? ` ${customerName} عزیز` : ""}؛ تجربه‌تان از ${names} را برای دیگران بنویسید.`;
-    const smsText = `نان تارت: سفارش ${order.order_number} تحویل شد. نظر شما دربارهٔ ${names} برای ما ارزشمند است؛ ثبت نظر: ${siteUrl}${link}`;
+    const smsText = `سفارش ${order.order_number} تحویل شد؛ لطفاً به ${names} امتیاز بدهید: ${siteUrl}${link}`;
 
     try {
       await supabase.from("notifications").insert({
