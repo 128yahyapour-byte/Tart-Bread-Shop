@@ -236,4 +236,97 @@
       portrait.addEventListener("error", portraitReady);
     }
   }
+
+  /* ---------- فرم درخواست مشاوره: ساخت متن و ارسال با واتساپ یا تلگرام ---------- */
+
+  var consultForm = doc.getElementById("consult-form");
+
+  if (consultForm) {
+    var consultResult = doc.getElementById("consult-result");
+    var consultWa = doc.getElementById("consult-wa");
+    var consultTg = doc.getElementById("consult-tg");
+    var consultFields = ["consult-name", "consult-phone", "consult-type", "consult-subject"]
+      .map(function (id) { return doc.getElementById(id); })
+      .filter(function (field) { return field; });
+
+    function validateConsultField(field) {
+      var value = field.value.trim();
+      var message = "";
+
+      if (field.id === "consult-name") {
+        if (value.length < 2) message = "نام و نام خانوادگی را کامل بنویسید.";
+      } else if (field.id === "consult-phone") {
+        var phone = value
+          .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+          .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+          .replace(/[\s\-()]/g, "");
+        if (!/^(?:\+98|0098|98|0)?9\d{9}$/.test(phone)) {
+          message = "شماره‌ی تماس را درست وارد کنید؛ مثلاً ۰۹۱۵۱۱۱۱۱۱۱.";
+        }
+      } else if (field.id === "consult-type") {
+        if (!value) message = "نوع پرونده را انتخاب کنید.";
+      } else if (field.id === "consult-subject") {
+        if (value.length < 10) message = "شرح موضوع را کمی کامل‌تر بنویسید (حداقل ۱۰ نویسه).";
+      }
+
+      var error = doc.getElementById(field.getAttribute("aria-describedby"));
+      field.setAttribute("aria-invalid", message ? "true" : "false");
+      if (error) {
+        error.textContent = message;
+        error.hidden = !message;
+      }
+
+      return !message;
+    }
+
+    consultFields.forEach(function (field) {
+      var eventName = field.tagName === "SELECT" ? "change" : "input";
+      field.addEventListener(eventName, function () {
+        if (field.getAttribute("aria-invalid") === "true") validateConsultField(field);
+      });
+    });
+
+    consultForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      var firstInvalid = null;
+
+      consultFields.forEach(function (field) {
+        if (!validateConsultField(field) && !firstInvalid) firstInvalid = field;
+      });
+
+      if (firstInvalid) {
+        if (consultResult) consultResult.hidden = true;
+        firstInvalid.focus();
+        return;
+      }
+
+      var message = [
+        "سلام، درخواست مشاوره از سایت vakilkhalili.ir",
+        "",
+        "نام: " + doc.getElementById("consult-name").value.trim(),
+        "شماره تماس: " + doc.getElementById("consult-phone").value.trim(),
+        "نوع پرونده: " + doc.getElementById("consult-type").value.trim(),
+        "موضوع: " + doc.getElementById("consult-subject").value.trim()
+      ].join("\n");
+
+      var encoded = encodeURIComponent(message);
+
+      if (consultWa) {
+        consultWa.href = "https://wa.me/989151195197?text=" + encoded;
+      }
+
+      if (consultTg) {
+        consultTg.href =
+          "https://t.me/share/url?url=" +
+          encodeURIComponent("https://vakilkhalili.ir/") +
+          "&text=" + encoded;
+      }
+
+      if (consultResult) {
+        consultResult.hidden = false;
+        consultResult.focus();
+      }
+    });
+  }
 })();

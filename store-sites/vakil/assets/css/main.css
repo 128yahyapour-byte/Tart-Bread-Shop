@@ -400,6 +400,34 @@ h4 {
   gap: var(--vk-space-1);
 }
 
+.vk-header__nav {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--vk-text-muted);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--vk-radius-pill);
+  white-space: nowrap;
+  transition: color var(--vk-transition-fast), background var(--vk-transition-fast);
+}
+
+.vk-header__nav:hover,
+.vk-header__nav:focus-visible {
+  color: var(--vk-text);
+  background: var(--vk-bg-alt);
+}
+
+.vk-header__nav[aria-current="page"] {
+  color: var(--vk-text);
+}
+
+@media (max-width: 639px) {
+  .vk-header__nav {
+    font-size: 0.8125rem;
+    padding: 5px 8px;
+  }
+}
+
 .vk-burger {
   display: none;
   flex-direction: column;
@@ -1374,6 +1402,145 @@ h4 {
 .vk-crumbs a:hover,
 .vk-crumbs a:focus-visible {
   color: var(--vk-accent-strong);
+}
+
+/* فرم درخواست مشاوره */
+
+.vk-form-card {
+  --vk-form-error: #9c4a33;
+
+  margin-top: var(--vk-space-4);
+  padding: var(--vk-space-3);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-top: 3px solid var(--vk-gold-500);
+  border-radius: var(--vk-radius-md);
+  box-shadow: var(--vk-shadow-sm);
+}
+
+@media (prefers-color-scheme: dark) {
+  .vk-form-card {
+    --vk-form-error: #f2b9a4;
+  }
+}
+
+.vk-form-card h3 {
+  margin: 0 0 var(--vk-space-1);
+  font-size: 1.125rem;
+  color: var(--vk-text);
+}
+
+.vk-form-card > p {
+  margin: 0 0 var(--vk-space-2);
+  font-size: 0.8125rem;
+  color: var(--vk-text-muted);
+}
+
+.vk-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vk-space-2);
+}
+
+.vk-field {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.vk-field--full {
+  grid-column: 1 / -1;
+}
+
+.vk-field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vk-text);
+}
+
+.vk-field input,
+.vk-field select,
+.vk-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--vk-text);
+  background: var(--vk-bg);
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius-sm);
+  transition: border-color var(--vk-transition-fast);
+}
+
+.vk-field textarea {
+  min-height: 96px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.vk-field input:focus-visible,
+.vk-field select:focus-visible,
+.vk-field textarea:focus-visible {
+  border-color: var(--vk-accent);
+  outline-offset: 1px;
+}
+
+.vk-field ::placeholder {
+  color: var(--vk-text-muted);
+  opacity: 0.7;
+}
+
+.vk-field [aria-invalid="true"] {
+  border-color: var(--vk-form-error);
+}
+
+.vk-field__error {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--vk-form-error);
+}
+
+.vk-form__actions {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: var(--vk-space-1);
+}
+
+.vk-form__result {
+  margin-top: var(--vk-space-3);
+  padding: var(--vk-space-2);
+  background: color-mix(in srgb, var(--vk-gold-500) 10%, var(--vk-surface));
+  border: 1px solid var(--vk-border-inverse);
+  border-radius: var(--vk-radius-sm);
+}
+
+.vk-form__result:focus-visible {
+  outline-offset: 3px;
+}
+
+.vk-form__result p {
+  margin: 0 0 var(--vk-space-1);
+  font-size: 0.875rem;
+  color: var(--vk-text);
+}
+
+.vk-form__result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vk-space-1);
+}
+
+@media (max-width: 640px) {
+  .vk-form {
+    grid-template-columns: 1fr;
+  }
+
+  .vk-form__result-actions .vk-btn {
+    flex: 1 1 auto;
+  }
 }
 
 /* پیامرسانها و شبکههای اجتماعی */

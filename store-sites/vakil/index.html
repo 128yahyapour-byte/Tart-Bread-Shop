@@ -192,6 +192,7 @@
     </nav>
 
     <div class="vk-header__actions">
+      <a class="vk-header__nav" href="articles.html">مقالات قانونی</a>
       <a class="vk-btn vk-btn--gold" href="tel:+989151195197">تماس تلفنی</a>
       <button class="vk-burger" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="باز و بسته کردن منو">
         <span></span>
@@ -282,6 +283,7 @@
             مطالبه وجه، الزام به تنظیم سند، فسخ و ابطال قرارداد، مطالبه خسارت و صدور دستور موقت.
           </p>
           <a class="vk-link" href="#contact">مشاوره در این زمینه</a>
+          <a class="vk-link" href="vakil-hoghoghi-mashhad.html">راهنمای وکیل حقوقی</a>
         </li>
 
         <li class="vk-card vk-reveal" id="service-criminal">
@@ -311,6 +313,7 @@
             الزام به تنظیم سند، تخلیه ید، خلع ید، مشارکت در ساخت، رهن و اجاره و رفع تصرف.
           </p>
           <a class="vk-link" href="#contact">مشاوره در این زمینه</a>
+          <a class="vk-link" href="vakil-melki-mashhad.html">راهنمای وکیل ملکی و ثبتی</a>
         </li>
 
         <li class="vk-card vk-reveal" id="service-contract">
@@ -606,6 +609,62 @@
           <a class="vk-btn vk-btn--ink" href="tel:+989151195197">تماس با دفتر</a>
         </aside>
       </div>
+
+      <!-- فرم درخواست مشاوره: بدون سرور؛ فقط ساخت متن و ارسال با واتساپ یا تلگرام -->
+      <div class="vk-form-card vk-reveal">
+        <h3>فرم درخواست مشاوره</h3>
+        <p>
+          اطلاعات را پر کنید تا متن آماده‌ی پیام ساخته شود؛ ارسال فقط با دکمه‌ی واتساپ یا تلگرام
+          و به تصمیم خودتان انجام می‌شود.
+        </p>
+        <form class="vk-form" id="consult-form" novalidate>
+          <div class="vk-field">
+            <label for="consult-name">نام و نام خانوادگی</label>
+            <input id="consult-name" name="name" type="text" autocomplete="name" required aria-describedby="consult-name-error" placeholder="مثلاً: سارا محمدی">
+            <p class="vk-field__error" id="consult-name-error" hidden></p>
+          </div>
+          <div class="vk-field">
+            <label for="consult-phone">شماره تماس</label>
+            <input id="consult-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required aria-describedby="consult-phone-error" placeholder="۰۹۱۵۱۱۱۱۱۱۱">
+            <p class="vk-field__error" id="consult-phone-error" hidden></p>
+          </div>
+          <div class="vk-field vk-field--full">
+            <label for="consult-type">نوع پرونده</label>
+            <select id="consult-type" name="type" required aria-describedby="consult-type-error">
+              <option value="">انتخاب کنید</option>
+              <option value="خانواده">خانواده</option>
+              <option value="کیفری">کیفری</option>
+              <option value="حقوقی">حقوقی</option>
+              <option value="ملکی">ملکی</option>
+              <option value="قرارداد">قرارداد</option>
+            </select>
+            <p class="vk-field__error" id="consult-type-error" hidden></p>
+          </div>
+          <div class="vk-field vk-field--full">
+            <label for="consult-subject">شرح کوتاه موضوع</label>
+            <textarea id="consult-subject" name="subject" rows="4" required minlength="10" aria-describedby="consult-subject-error" placeholder="در چند خط بنویسید موضوع پرونده چیست و چه مدرکی دارید."></textarea>
+            <p class="vk-field__error" id="consult-subject-error" hidden></p>
+          </div>
+          <div class="vk-form__actions">
+            <button class="vk-btn vk-btn--gold" type="submit">ساخت متن درخواست</button>
+            <p class="vk-contact__note">
+              اطلاعات فقط در همین صفحه می‌ماند؛ هیچ‌جا ثبت یا ارسال نمی‌شود مگر خودتان دکمه‌ی
+              واتساپ یا تلگرام را بزنید.
+            </p>
+          </div>
+        </form>
+
+        <div class="vk-form__result" id="consult-result" tabindex="-1" role="status" aria-live="polite" hidden>
+          <p>
+            <strong>متن درخواست آماده شد.</strong> برای ارسال، یکی از دو دکمه را بزنید؛ تا آن
+            زمان اطلاعاتی ارسال نشده است.
+          </p>
+          <div class="vk-form__result-actions">
+            <a class="vk-btn vk-btn--gold" id="consult-wa" href="https://wa.me/989151195197" target="_blank" rel="noopener">ارسال در واتساپ</a>
+            <a class="vk-btn vk-btn--ghost" id="consult-tg" href="https://t.me/share/url?url=https%3A%2F%2Fvakilkhalili.ir%2F" target="_blank" rel="noopener">ارسال در تلگرام</a>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -635,10 +694,10 @@
       <div>
         <h4>خدمات</h4>
         <ul class="vk-footer__list">
-          <li><a href="#service-civil">دعاوی حقوقی</a></li>
+          <li><a href="vakil-hoghoghi-mashhad.html">وکیل حقوقی در مشهد</a></li>
           <li><a href="vakil-keifari-mashhad.html">وکیل کیفری در مشهد</a></li>
           <li><a href="vakil-khanevadeh-mashhad.html">وکیل خانواده در مشهد</a></li>
-          <li><a href="#service-property">ملکی و ثبتی</a></li>
+          <li><a href="vakil-melki-mashhad.html">وکیل ملکی و ثبتی در مشهد</a></li>
           <li><a href="#service-contract">قراردادها و شرکت‌ها</a></li>
         </ul>
       </div>
@@ -650,6 +709,7 @@
           <li><a href="#process">روش کار</a></li>
           <li><a href="#faq">پرسش‌های متداول</a></li>
           <li><a href="#contact">تماس و نشانی</a></li>
+          <li><a href="articles.html">راهنماها و مقالات حقوقی</a></li>
           <li><a href="vakil-khan-mashhad.html">وکیل خانم در مشهد (وکیل زن)</a></li>
         </ul>
       </div>
