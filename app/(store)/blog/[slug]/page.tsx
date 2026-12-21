@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
 import { fallbackArticles, type ContentArticle } from "@/lib/content";
 import { formatJalali } from "@/lib/jalali";
-import { SITE_ORIGIN, safeJsonLd } from "@/lib/seo";
+import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +28,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const article = await getArticle(params.slug);
   if (!article) return { title: "نوشته پیدا نشد" };
   return {
-    title: article.meta_title || article.title,
+    title: cleanBrandTitle(article.meta_title) || article.title,
     description: article.meta_description || article.excerpt || undefined,
     alternates: { canonical: `/blog/${article.slug}` },
     openGraph: {
       type: "article",
-      title: article.meta_title || article.title,
+      title: cleanBrandTitle(article.meta_title) || article.title,
       description: article.meta_description || article.excerpt || undefined,
       publishedTime: article.published_at || undefined,
       images: article.cover_image ? [{ url: article.cover_image, alt: article.cover_image_alt || article.title }] : undefined

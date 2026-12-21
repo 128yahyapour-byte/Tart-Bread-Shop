@@ -39,7 +39,7 @@ export const fallbackArticles: ContentArticle[] = [
     cover_image_alt: "نان و دانه‌های گندم در روایت کیفیت نان تارت",
     published_at: "2025-01-20T09:00:00.000Z",
     reading_time_minutes: 6,
-    meta_title: "چرا نان آرد کامل؟ | نان تارت کاشمر — TART BREAD",
+    meta_title: "چرا نان آرد کامل؟",
     meta_description: "آرد کامل چیست و چه تفاوتی با آرد سفید دارد؟ مروری بر تفاوت آرد کامل در رنگ و بافت نان و چرا ترویج نان با آرد کامل هدف اعلام‌شدهٔ مجتمع و اتحادیهٔ نانوایان است.",
     content: `## آرد کامل چیست؟
 
@@ -77,7 +77,7 @@ export const fallbackArticles: ContentArticle[] = [
     cover_image_alt: "نان تازه و اهمیت نگهداری درست پس از پخت",
     published_at: "2025-01-14T09:00:00.000Z",
     reading_time_minutes: 5,
-    meta_title: "نگهداری صحیح نان در خانه | نان تارت کاشمر — TART BREAD",
+    meta_title: "نگهداری صحیح نان در خانه",
     meta_description: "چند نکتهٔ سادهٔ نگهداری نان در خانه؛ از پارچهٔ تمیز تا فریزر و برگرداندن نان بیات به سفره.",
     content: `## نان تازه را چطور نگه داریم؟
 
@@ -117,7 +117,7 @@ export const fallbackArticles: ContentArticle[] = [
     cover_image_alt: "پخت روزانهٔ نان در مجتمع نان تارت کاشمر",
     published_at: "2025-01-08T09:00:00.000Z",
     reading_time_minutes: 7,
-    meta_title: "نان در فرهنگ ایرانی | نان تارت کاشمر — TART BREAD",
+    meta_title: "نان در فرهنگ ایرانی",
     meta_description: "نان، ساده‌ترین سفره و قدیمی‌ترین مهمان‌نوازی؛ نگاهی به جایگاه نان در فرهنگ ایرانی و پیوند آن با نام یک شهر.",
     content: `## نان، مهمان همیشگی سفره
 

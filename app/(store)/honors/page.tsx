@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
 import HonorsGallery, { type GalleryItem } from "@/components/content/HonorsGallery";
 import { getStaticPageRecord } from "@/lib/static-pages";
-import { SITE_ORIGIN, safeJsonLd } from "@/lib/seo";
+import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const page = await getStaticPageRecord("honors");
   if (!page) return { title: "افتخارات نان تارت" };
   return {
-    title: page.meta_title || page.title,
+    title: cleanBrandTitle(page.meta_title || page.title),
     description: page.meta_description || page.description || undefined,
     alternates: { canonical: "/honors" }
   };

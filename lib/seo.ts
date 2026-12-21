@@ -10,6 +10,15 @@ export function titleWithBrand(title: string): string {
   return `${title} | نان تارت کاشمر — TART BREAD`;
 }
 
+/** عنوان صفحات را از پسوند برند پاک می‌کند تا قالب لایوت فقط یک بار برند را اضافه کند. */
+export function cleanBrandTitle(title: string | null | undefined): string {
+  if (!title) return "";
+  return title
+    .replace(/\s*\|\s*نان تارت کاشمر\s*—\s*TART BREAD\s*$/u, "")
+    .replace(/\s*\|\s*نان تارت کاشمر\s*$/u, "")
+    .trim();
+}
+
 /** اسکیمای پایهٔ کسب‌وکار و وب‌سایت که از سایت استاتیک به ریشهٔ سایت فروشگاه منتقل شده است. */
 export function businessJsonLd() {
   return {

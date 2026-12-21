@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
 import { getStaticPageRecord } from "@/lib/static-pages";
-import { SITE_ORIGIN, safeJsonLd } from "@/lib/seo";
+import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const page = await getStaticPageRecord("about");
   if (!page) return { title: "مجتمع نان تارت" };
   return {
-    title: page.meta_title || page.title,
+    title: cleanBrandTitle(page.meta_title || page.title),
     description: page.meta_description || page.description || undefined,
     alternates: { canonical: "/about" }
   };

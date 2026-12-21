@@ -13,6 +13,7 @@ import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/adm
 import { productIsUnavailableToday } from "@/lib/waitlist";
 import { breadSrcSet } from "@/lib/images";
 import { fallbackProducts } from "@/lib/catalog-fallback";
+import { cleanBrandTitle } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     : { data: null };
   if (!product) return { title: "محصول پیدا نشد" };
   return {
-    title: product.meta_title ?? `${product.name} | نان تارت کاشمر`,
+    title: cleanBrandTitle(product.meta_title) || product.name,
     description: product.meta_description ?? product.short_description ?? undefined
   };
 }

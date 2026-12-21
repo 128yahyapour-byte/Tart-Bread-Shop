@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
 import { getStaticPageRecord } from "@/lib/static-pages";
+import { cleanBrandTitle } from "@/lib/seo";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 type PageProps = { params: { slug: string } };
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const page = await getStaticPageRecord(params.slug);
   if (!page) return { title: "صفحه پیدا نشد" };
   return {
-    title: page.meta_title || page.title,
+    title: cleanBrandTitle(page.meta_title || page.title),
     description: page.meta_description || page.description || undefined,
     alternates: { canonical: `/${page.slug}` }
   };

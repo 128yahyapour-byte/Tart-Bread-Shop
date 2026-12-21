@@ -38,7 +38,7 @@ function clockLabel(value: string | null | undefined): string {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   return {
-    title: `جزئیات سفارش عمدهٔ ${params.trackingCode} | نان تارت کاشمر — TART BREAD`,
+    title: `جزئیات سفارش عمدهٔ ${params.trackingCode}`,
     description: "جزئیات سفارش عمده‌فروشی نان تارت؛ اقلام با قیمت پلکانی، حداقل سفارش، بازهٔ ارسال و ظرفیت رزروشده.",
     alternates: { canonical: `/b2b/orders/${params.trackingCode}` },
     robots: { index: false, follow: true }

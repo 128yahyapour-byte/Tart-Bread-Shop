@@ -36,7 +36,7 @@ export const contentHubItems = [
 
 /** متن‌های صفحهٔ فروشگاه (صفحهٔ اصلی) */
 export const shopHomeCopy = {
-  metadataTitle: "فروشگاه نان تارت | نان تارت کاشمر — TART BREAD",
+  metadataTitle: "فروشگاه نان تارت",
   metadataDescription: "خرید آنلاین نان تازهٔ مجتمع نان تارت کاشمر؛ ویترین نان‌ها با عکس و قیمت، افزودن به سبد و فرایند سفارش.",
   eyebrow: "فروشگاه نان تازه",
   title: "نان‌های امروز",
