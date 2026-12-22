@@ -345,6 +345,43 @@ export default async function AdminDashboardPage({
         </div>
       )}
 
+      {data && can("orders.view") && (
+        <section aria-labelledby="daily-flow-title" className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 id="daily-flow-title" className="text-base font-extrabold">مسیر امروز</h2>
+          <p className="mt-0.5 text-[11px] text-tart-muted">سه کاری که هر روز به این ترتیب خوب است انجام شود.</p>
+          <ol className="mt-3 grid gap-2 sm:grid-cols-3">
+            <li className="rounded-xl bg-tart-cream p-3">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۱</span>
+              <p className="mt-2 text-xs font-bold">هشدارهای امروز را ببینید</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="font-nums text-[11px] text-tart-muted">{faNumber(alerts.length)} مورد در انتظار</span>
+                <Link href="/admin/alerts" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
+              </div>
+            </li>
+            <li className="rounded-xl bg-tart-cream p-3">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۲</span>
+              <p className="mt-2 text-xs font-bold">سفارش‌های جدید را تأیید کنید</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="font-nums text-[11px] text-tart-muted">{faNumber(kpis?.newOrders ?? 0)} سفارش جدید</span>
+                <Link href="/admin/orders?status=new" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
+              </div>
+            </li>
+            {can("cash_drawer.view") && (
+              <li className="rounded-xl bg-tart-cream p-3">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۳</span>
+                <p className="mt-2 text-xs font-bold">صندوق دیروز را ببندید</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className={`text-[11px] font-bold ${data.cash?.yesterdayClosed ? "text-tart-green" : "text-tart-red-dark"}`}>
+                    {data.cash?.yesterdayClosed || (kpis?.ordersYesterday ?? 0) === 0 ? "انجام شد" : "بسته نشده"}
+                  </span>
+                  <Link href="/admin/cash-drawer" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
+                </div>
+              </li>
+            )}
+          </ol>
+        </section>
+      )}
+
       {kpiCards.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {kpiCards.map((card) => (

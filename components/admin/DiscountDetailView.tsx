@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -72,7 +74,7 @@ export default function DiscountDetailView({
 
   async function stopCode() {
     if (!discount || !discount.is_active || busy) return;
-    if (!window.confirm(`کد تخفیف «${discount.code}» متوقف شود؟ بعد از توقف در تسویه پذیرفته نمی‌شود.`)) return;
+    if (!(await confirmAction(`کد تخفیف «${discount.code}» متوقف شود؟ بعد از توقف در تسویه پذیرفته نمی‌شود.`))) return;
     setBusy(true);
     setNotice(null);
     try {

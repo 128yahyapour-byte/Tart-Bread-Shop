@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -106,7 +108,7 @@ export default function ProductForm({
       setStatus({ type: "err", text: "دلیل غیرفعال‌سازی محصول را بنویسید." });
       return;
     }
-    if (!window.confirm(`محصول «${product.name}» با این دلیل غیرفعال شود؟\n«${reason}»\nتاریخچهٔ سفارش‌ها و عکس‌ها می‌ماند.`)) return;
+    if (!(await confirmAction(`محصول «${product.name}» با این دلیل غیرفعال شود؟\n«${reason}»\nتاریخچهٔ سفارش‌ها و عکس‌ها می‌ماند.`))) return;
     setBusy(true);
     setStatus(null);
     try {

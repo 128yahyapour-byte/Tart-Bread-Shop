@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -56,7 +58,7 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
   }
 
   async function remove(page: StaticPage) {
-    if (!window.confirm(`صفحهٔ «${page.title}» حذف شود؟`)) return;
+    if (!(await confirmAction(`صفحهٔ «${page.title}» حذف شود؟`))) return;
     const response = await fetch(`/api/admin/pages/${page.id}`, { method: "DELETE" });
     const result = await response.json();
     setMessage(result.message ?? "حذف صفحه انجام نشد.");

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import Link from "next/link";
@@ -52,7 +54,7 @@ export default function TeamAccessManager({
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (form.role === "super_admin" && !window.confirm("حساب مدیر ارشد دسترسی کامل به پنل دارد. این حساب را بسازم؟")) return;
+    if (form.role === "super_admin" && !(await confirmAction("حساب مدیر ارشد دسترسی کامل به پنل دارد. این حساب را بسازم؟"))) return;
 
     setBusy("create");
     setNotice(null);
@@ -105,13 +107,13 @@ export default function TeamAccessManager({
   function saveRole(user: TeamMember) {
     const nextRole = roleDrafts[user.id] ?? user.role;
     if (user.id === currentAdminId || nextRole === user.role) return;
-    const confirmed = window.confirm(`نقش «${user.full_name}» از «${roleLabels[user.role]}» به «${roleLabels[nextRole]}» تغییر کند؟ دسترسی جدید بلافاصله اعمال می‌شود.`);
+    const confirmed = await confirmAction(`نقش «${user.full_name}» از «${roleLabels[user.role]}» به «${roleLabels[nextRole]}» تغییر کند؟ دسترسی جدید بلافاصله اعمال می‌شود.`);
     if (confirmed) void updateUser(user, { role: nextRole });
   }
 
   function deactivateUser(user: TeamMember) {
     if (user.id === currentAdminId || !user.is_active) return;
-    const confirmed = window.confirm(`دسترسی «${user.full_name}» غیرفعال شود؟ نشست‌های فعال این حساب نیز باطل می‌شوند.`);
+    const confirmed = await confirmAction(`دسترسی «${user.full_name}» غیرفعال شود؟ نشست‌های فعال این حساب نیز باطل می‌شوند.`);
     if (confirmed) void updateUser(user, { is_active: false });
   }
 

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -29,8 +31,8 @@ export default function B2BBuyerReview({
         setError("شمارهٔ مجوز بهداشتی خریدار عمده را بررسی و وارد کنید.");
         return;
       }
-      if (!window.confirm(`حساب «${businessName}» با شمارهٔ مجوز «${license.trim()}» تأیید شود؟`)) return;
-    } else if (!window.confirm(`حساب «${businessName}» رد شود؟`)) {
+      if (!(await confirmAction(`حساب «${businessName}» با شمارهٔ مجوز «${license.trim()}» تأیید شود؟`))) return;
+    } else if (!(await confirmAction(`حساب «${businessName}» رد شود؟`))) {
       return;
     }
     setBusy(true);

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -17,7 +19,7 @@ export default function ProductCopyButton({
 
   async function copy() {
     if (busy) return;
-    if (!window.confirm(`از محصول «${productName}» با عکس‌ها و واریانت‌هایش یک کپی ساخته شود؟`)) return;
+    if (!(await confirmAction(`از محصول «${productName}» با عکس‌ها و واریانت‌هایش یک کپی ساخته شود؟`))) return;
     setBusy(true);
     setStatus(null);
     try {

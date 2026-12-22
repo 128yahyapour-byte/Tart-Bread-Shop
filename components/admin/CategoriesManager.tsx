@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -79,7 +81,7 @@ export default function CategoriesManager({ initial }: { initial: Category[] }) 
   }
 
   async function remove(id: string) {
-    if (!window.confirm("این دسته حذف شود؟ محصولاتش بدون دسته می‌شوند.")) return;
+    if (!(await confirmAction("این دسته حذف شود؟ محصولاتش بدون دسته می‌شوند."))) return;
     setBusy(true);
     const response = await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
     const result = await response.json();

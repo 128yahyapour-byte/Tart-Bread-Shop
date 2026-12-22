@@ -429,7 +429,7 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "delivery-capacity") return verb === "GET" ? "delivery_capacity.view" : "delivery_capacity.edit";
   if (first === "delivery-blackouts") return `delivery_blackouts.${action}`;
   if (first === "bakeries") return verb === "GET" ? "bakeries.view" : "bakeries.edit";
-  if (first === "b2b") return "wholesale.manage";
+  if (first === "b2b" || first === "b2b-settings") return "wholesale.manage";
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
   if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
   if (first === "settings") return verb === "GET" ? "settings.view" : "settings.edit";

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -295,7 +297,7 @@ export default function BakeriesManager({
 
   async function removeBakery(item: BakeryListItem) {
     if (busy) return;
-    if (!window.confirm(`نانوایی «${item.bakery.name}» از فهرست کاشمر حذف شود؟`)) return;
+    if (!(await confirmAction(`نانوایی «${item.bakery.name}» از فهرست کاشمر حذف شود؟`))) return;
     setBusy(true);
     setNotice(null);
     try {

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -132,7 +134,7 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
       changesLabel.push("وضعیت فعال");
     }
 
-    if (!window.confirm(`تغییر ${changesLabel.join("، ")} برای ${faNumber(ids.length)} محصول به‌صورت دسته‌ای ذخیره شود؟`)) return;
+    if (!(await confirmAction(`تغییر ${changesLabel.join("، ")} برای ${faNumber(ids.length)} محصول به‌صورت دسته‌ای ذخیره شود؟`))) return;
 
     setBusy(true);
     try {

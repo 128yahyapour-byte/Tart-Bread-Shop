@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import Link from "next/link";
@@ -14,7 +16,7 @@ export default function BlogPostList({ posts }: { posts: BlogPostSummary[] }) {
   const [message, setMessage] = useState("");
 
   async function remove(post: BlogPostSummary) {
-    if (!window.confirm(`نوشتهٔ «${post.title}» حذف شود؟`)) return;
+    if (!(await confirmAction(`نوشتهٔ «${post.title}» حذف شود؟`))) return;
     setBusyId(post.id);
     setMessage("");
     try {

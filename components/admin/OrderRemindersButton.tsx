@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -20,7 +22,7 @@ export default function OrderRemindersButton({ tomorrowLabel }: { tomorrowLabel:
   const [error, setError] = useState<string | null>(null);
 
   async function send() {
-    if (!window.confirm(`برای همهٔ سفارش‌های تحویل ${tomorrowLabel} یادآوری ارسال شود؟ هر سفارش فقط یک‌بار یادآوری می‌گیرد.`)) return;
+    if (!(await confirmAction(`برای همهٔ سفارش‌های تحویل ${tomorrowLabel} یادآوری ارسال شود؟ هر سفارش فقط یک‌بار یادآوری می‌گیرد.`))) return;
     setBusy(true);
     setError(null);
     setResult(null);

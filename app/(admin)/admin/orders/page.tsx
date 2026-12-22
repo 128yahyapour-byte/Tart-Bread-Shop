@@ -7,6 +7,7 @@ import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import { tehranDateNDaysAgo } from "@/lib/admin/tehran";
 import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
@@ -174,13 +175,7 @@ export default async function AdminOrdersPage({
         </table>
       </div>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2 text-xs font-bold">
-          {page > 1 && <Link href={buildUrl({ page: String(page - 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">قبلی</Link>}
-          <span className="text-tart-muted">صفحهٔ {faNumber(page)} از {faNumber(pages)}</span>
-          {page < pages && <Link href={buildUrl({ page: String(page + 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">بعدی</Link>}
-        </div>
-      )}
+      {pages > 1 && <AdminPagination page={page} pages={pages} buildUrl={buildUrl} label="صفحه" />}
     </div>
   );
 }

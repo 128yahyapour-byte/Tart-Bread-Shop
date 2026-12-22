@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -30,7 +32,7 @@ export default function FaqManager({ initial }: { initial: Faq[] }) {
   }
 
   async function remove(item: Faq) {
-    if (!window.confirm("این پرسش را حذف کنید؟")) return;
+    if (!(await confirmAction("این پرسش را حذف کنید؟"))) return;
     const result = await fetch(`/api/admin/faqs/${item.id}`, { method: "DELETE" }).then((response) => response.json());
     setMessage(result.message ?? "حذف انجام نشد.");
     if (result.ok) router.refresh();

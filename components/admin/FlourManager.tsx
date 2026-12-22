@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -144,7 +146,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
 
   async function remove(delivery: FlourDelivery) {
     if (removingId) return;
-    if (!window.confirm(`ردیف تحویل آرد «${delivery.supplier_name}» حذف شود؟`)) return;
+    if (!(await confirmAction(`ردیف تحویل آرد «${delivery.supplier_name}» حذف شود؟`))) return;
     setNotice(null);
     setRemovingId(delivery.id);
     try {

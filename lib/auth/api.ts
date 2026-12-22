@@ -27,9 +27,9 @@ export async function requireApiAdmin(minimum: AdminRole, permission?: string): 
     if (!hasAdminPermission(admin, required)) {
       return NextResponse.json({ ok: false, message: "برای این اقدام دسترسی ندارید." }, { status: 403 });
     }
-    if (Array.isArray(admin.permissions)) return { admin };
   }
 
+  /* حداقل نقش در همهٔ حالت‌ها چک می‌شود؛ مجوز سفارشی فقط جایگزین نقشهٔ مسیر است */
   if (!roleCan(admin.role, minimum)) {
     return NextResponse.json({ ok: false, message: "برای این اقدام دسترسی ندارید." }, { status: 403 });
   }

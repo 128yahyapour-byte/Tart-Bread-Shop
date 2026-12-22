@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -419,7 +421,7 @@ export default function DiscountManager({
 
   async function remove(code: DiscountCode) {
     if (busyId) return;
-    if (!window.confirm(`کد تخفیف «${code.code}» حذف شود؟ این کار برگشت‌پذیر نیست.`)) return;
+    if (!(await confirmAction(`کد تخفیف «${code.code}» حذف شود؟ این کار برگشت‌پذیر نیست.`))) return;
     setBusyId(code.id);
     setNotice(null);
     try {

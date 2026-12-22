@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -36,7 +38,7 @@ export default function VariantsManager({ productId, variants }: { productId: st
   }
 
   async function remove(variantId: string) {
-    if (!window.confirm("این واریانت حذف شود؟")) return;
+    if (!(await confirmAction("این واریانت حذف شود؟"))) return;
     const response = await fetch(`/api/admin/products/${productId}/variants`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },

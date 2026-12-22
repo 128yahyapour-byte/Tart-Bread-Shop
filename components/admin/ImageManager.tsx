@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -127,7 +129,7 @@ export default function ImageManager({ productId, images }: { productId: string;
 
   async function remove(imageId: string) {
     if (busyId) return;
-    if (!window.confirm("این تصویر از گالری محصول حذف شود؟")) return;
+    if (!(await confirmAction("این تصویر از گالری محصول حذف شود؟"))) return;
     setBusyId(imageId);
     setStatus(null);
     try {

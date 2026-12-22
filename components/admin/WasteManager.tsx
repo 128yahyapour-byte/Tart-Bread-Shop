@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -176,7 +178,7 @@ export default function WasteManager({
 
   async function remove(entry: WasteEntry) {
     if (removingId) return;
-    if (!window.confirm(`ردیف ضایعات «${entry.product_name}» حذف شود؟`)) return;
+    if (!(await confirmAction(`ردیف ضایعات «${entry.product_name}» حذف شود؟`))) return;
     setNotice(null);
     setRemovingId(entry.id);
     try {

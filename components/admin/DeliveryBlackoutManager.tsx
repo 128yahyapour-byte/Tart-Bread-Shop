@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -115,7 +117,7 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
 
   async function remove(entry: Blackout) {
     const detail = entry.closed_slots?.length ? entry.closed_slots.join("، ") : "تمام روز";
-    if (!window.confirm(`بسته‌شدن ${methodLabels[entry.delivery_method]}، ${detail} در ${formatPersianDate(entry.delivery_date)} لغو شود؟`)) return;
+    if (!(await confirmAction(`بسته‌شدن ${methodLabels[entry.delivery_method]}، ${detail} در ${formatPersianDate(entry.delivery_date)} لغو شود؟`))) return;
     setRemovingId(entry.id);
     setNotice(null);
     try {

@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useState } from "react";
@@ -15,7 +17,7 @@ export default function RestoreProductButton({
   const [error, setError] = useState("");
 
   async function restore() {
-    if (!window.confirm(`محصول «${productName}» دوباره فعال و به فروشگاه برگردد؟`)) return;
+    if (!(await confirmAction(`محصول «${productName}» دوباره فعال و به فروشگاه برگردد؟`))) return;
     setBusy(true);
     setError("");
     try {

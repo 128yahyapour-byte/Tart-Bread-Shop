@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/admin/AdminConfirm";
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -180,7 +182,7 @@ export default function PermissionsManager({
     const confirmText = nextPermissions === null
       ? `مجوزهای «${selectedUser.full_name}» به پیش‌فرض نقش «${ROLE_LABELS[selectedUser.role]}» برگردد؟`
       : `مجوزهای دقیق «${selectedUser.full_name}» با ${faNumber(selectedKeys.length)} مورد ذخیره شود؟ دسترسی جدید بلافاصله اعمال می‌شود.`;
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirmAction(confirmText))) return;
 
     setSaving(true);
     setNotice(null);

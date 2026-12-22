@@ -1,36 +1,64 @@
 import { getAdminSession } from "@/lib/auth/session";
 import { hasAdminPermission, navPermissionForHref } from "@/lib/auth/permissions";
 import LogoutButton from "@/components/auth/LogoutButton";
+import AdminNav, { AdminMobileNav, type AdminNavGroup } from "@/components/admin/AdminNav";
+import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
+import AdminConfirmHost from "@/components/admin/AdminConfirm";
 
-const adminNav = [
-  { href: "/admin", label: "داشبورد", icon: "▣" },
-  { href: "/admin/alerts", label: "هشدارهای امروز", icon: "⚠" },
-  { href: "/admin/products", label: "محصولات", icon: "◍" },
-  { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
-  { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },
-  { href: "/admin/flour", label: "دفتر تحویل آرد", icon: "◰" },
-  { href: "/admin/quality", label: "کنترل کیفیت نان", icon: "✓" },
-  { href: "/admin/bakeries", label: "نانوایی‌های کاشمر", icon: "⌂" },
-  { href: "/admin/b2b", label: "مرکز عمده‌فروشی", icon: "▩" },
-  { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", icon: "▦" },
-  { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", icon: "▧" },
-  { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
-  { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "✉" },
-  { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی", icon: "✉" },
-  { href: "/admin/cash-drawer", label: "صندوق روز", icon: "◫" },
-  { href: "/admin/bake-board", label: "تختهٔ پخت امروز", icon: "◐" },
-  { href: "/admin/subscriptions", label: "اشتراک هفتگی", icon: "▦" },
-  { href: "/admin/customers", label: "مشتریان", icon: "◉" },
-  { href: "/admin/discounts", label: "تخفیف‌ها", icon: "◈" },
-  { href: "/admin/blog", label: "مجله", icon: "✎" },
-  { href: "/admin/pages", label: "صفحه‌های ثابت", icon: "▧" },
-  { href: "/admin/faqs", label: "پرسش‌های متداول", icon: "؟" },
-  { href: "/admin/testimonials", label: "بازخورد مشتریان", icon: "☆" },
-  { href: "/admin/reviews", label: "نظرهای محصولات", icon: "★" },
-  { href: "/admin/reports", label: "گزارش‌ها", icon: "▥" },
-  { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
-  { href: "/admin/users", label: "کاربران", icon: "◎" },
-  { href: "/admin/permissions", label: "مجوزهای دسترسی", icon: "⚿" }
+/* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
+const fullNav: { group: string; items: { href: string; label: string; icon: string }[] }[] = [
+  {
+    group: "امروز",
+    items: [
+      { href: "/admin", label: "داشبورد", icon: "▣" },
+      { href: "/admin/alerts", label: "هشدارهای امروز", icon: "⚠" },
+      { href: "/admin/bake-board", label: "تختهٔ پخت امروز", icon: "◐" },
+      { href: "/admin/cash-drawer", label: "صندوق روز", icon: "◫" }
+    ]
+  },
+  {
+    group: "فروش و سفارش",
+    items: [
+      { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
+      { href: "/admin/subscriptions", label: "اشتراک هفتگی", icon: "↻" },
+      { href: "/admin/customers", label: "مشتریان", icon: "◉" },
+      { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "➤" },
+      { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی", icon: "✉" }
+    ]
+  },
+  {
+    group: "تولید و انبار",
+    items: [
+      { href: "/admin/products", label: "محصولات", icon: "◍" },
+      { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
+      { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },
+      { href: "/admin/flour", label: "دفتر تحویل آرد", icon: "◭" },
+      { href: "/admin/quality", label: "کنترل کیفیت نان", icon: "✓" }
+    ]
+  },
+  {
+    group: "بازار و محتوا",
+    items: [
+      { href: "/admin/bakeries", label: "نانوایی‌های کاشمر", icon: "⌂" },
+      { href: "/admin/b2b", label: "مرکز عمده‌فروشی", icon: "▩" },
+      { href: "/admin/discounts", label: "تخفیف‌ها", icon: "◈" },
+      { href: "/admin/blog", label: "مجله", icon: "✎" },
+      { href: "/admin/pages", label: "صفحه‌های ثابت", icon: "❑" },
+      { href: "/admin/faqs", label: "پرسش‌های متداول", icon: "؟" },
+      { href: "/admin/testimonials", label: "بازخورد مشتریان", icon: "☆" },
+      { href: "/admin/reviews", label: "نظرهای محصولات", icon: "★" }
+    ]
+  },
+  {
+    group: "مدیریت",
+    items: [
+      { href: "/admin/reports", label: "گزارش‌ها", icon: "⇗" },
+      { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
+      { href: "/admin/users", label: "کاربران", icon: "◎" },
+      { href: "/admin/permissions", label: "مجوزهای دسترسی", icon: "⚿" },
+      { href: "/admin/audit", label: "گزارش رویدادها", icon: "⧉" }
+    ]
+  }
 ];
 
 const roleLabels: Record<string, string> = {
@@ -48,15 +76,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return <main className="min-h-screen">{children}</main>;
   }
 
-  const visibleAdminNav = adminNav.filter((item) => {
-    const permission = navPermissionForHref(item.href);
-    return !permission || hasAdminPermission(session.admin, permission);
-  });
+  /* گروه‌های منو پس از حذف آیتم‌های بدون مجوز برای کامپوننت‌های سمت مرورگر */
+  const visibleGroups: AdminNavGroup[] = fullNav
+    .map((group) => ({
+      label: group.group,
+      items: group.items.filter((item) => {
+        const permission = navPermissionForHref(item.href);
+        return !permission || hasAdminPermission(session.admin, permission);
+      })
+    }))
+    .filter((group) => group.items.length > 0);
+  const flatItems = visibleGroups.flatMap((group) => group.items);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-tart-charcoal">رفتن به محتوای اصلی</a>
-      <aside className="sticky top-0 hidden h-screen flex-col gap-1.5 overflow-y-auto bg-tart-charcoal p-4 text-[#efe6d8] lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto bg-tart-charcoal p-4 text-[#efe6d8] lg:flex">
         <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-tart-red font-latin text-[11px] font-bold text-white">TART</span>
           <div>
@@ -64,42 +99,31 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <small className="font-latin text-[9px] tracking-[0.2em] text-[#b7ab9b]">TART BREAD · ADMIN</small>
           </div>
         </div>
-        <nav aria-label="منوی مدیریت" className="space-y-1.5">
-          {visibleAdminNav.map((item) => (
-            <a key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[#cabfb0] transition-colors hover:bg-white/6 hover:text-white">
-              <span aria-hidden="true" className="w-5 text-center">{item.icon}</span>
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        <AdminNav groups={visibleGroups} />
         <div className="mt-auto border-t border-white/10 pt-3 text-[11px] text-[#a99e90]">
           <a href="/" className="text-[#f2b0b0]">نمایش سایت ↗</a>
         </div>
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-tart-charcoal/6 bg-tart-cream/90 px-5 backdrop-blur lg:px-7">
-          <p className="text-sm font-bold text-tart-muted">
-            پنل مدیریت مجتمع نان تارت
-            <span className="mr-3 rounded-full bg-tart-red/8 px-3 py-1 text-[11px] font-bold text-tart-red-dark">
+          <p className="flex items-center gap-2 text-sm font-bold text-tart-muted">
+            <AdminMobileNav groups={visibleGroups} />
+            <span className="hidden sm:inline">پنل مدیریت مجتمع نان تارت</span>
+            <span className="rounded-full bg-tart-red/8 px-3 py-1 text-[11px] font-bold text-tart-red-dark">
               {roleLabels[session.admin.role] ?? session.admin.role} · {session.admin.full_name}
             </span>
           </p>
           <div className="flex items-center gap-2">
-            <a href="/" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red">
+            <AdminQuickSearch items={flatItems} />
+            <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
               سایت ↗
             </a>
             <LogoutButton sessionType="admin" />
           </div>
         </header>
-        <nav aria-label="منوی مدیریت" className="flex gap-1.5 overflow-x-auto border-b border-tart-charcoal/8 bg-white px-3 py-2 lg:hidden">
-          {visibleAdminNav.map((item) => (
-            <a key={item.href} href={item.href} className="shrink-0 rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark">
-              {item.label}
-            </a>
-          ))}
-        </nav>
         <main id="admin-main" tabIndex={-1} className="min-w-0 p-4 sm:p-5 lg:p-7">{children}</main>
       </div>
+      <AdminConfirmHost />
     </div>
   );
 }
