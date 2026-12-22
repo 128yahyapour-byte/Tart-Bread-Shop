@@ -3,6 +3,7 @@ import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
+import { tehranToday } from "@/lib/admin/tehran";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export async function GET(request: Request) {
   const q = (params.get("q") ?? "").trim();
   const status = params.get("status") ?? "";
   const payment = params.get("payment") ?? "";
+  const day = params.get("day") === "today" ? "today" : "";
 
   let query = supabase
     .from("orders")
@@ -64,6 +66,7 @@ export async function GET(request: Request) {
   if (q) query = query.or(`order_number.ilike.%${q}%,customer_phone.ilike.%${q}%,customer_name.ilike.%${q}%`);
   if (status) query = query.eq("status", status);
   if (payment) query = query.eq("payment_status", payment);
+  if (day === "today") query = query.eq("delivery_date", tehranToday());
   const { data, error } = await query
     .order("created_at", { ascending: false })
     .range(0, EXPORT_LIMIT - 1);

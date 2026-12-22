@@ -5,10 +5,12 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { hasAdminPermission } from "@/lib/auth/permissions";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
-import { tehranDateNDaysAgo } from "@/lib/admin/tehran";
+import { tehranDateNDaysAgo, tehranToday } from "@/lib/admin/tehran";
 import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 import AdminPagination from "@/components/admin/AdminPagination";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
+import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
+import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
@@ -26,7 +28,7 @@ const paymentLabels: Record<string, string> = {
 export default async function AdminOrdersPage({
   searchParams
 }: {
-  searchParams: { q?: string; status?: string; payment?: string; page?: string };
+  searchParams: { q?: string; status?: string; payment?: string; day?: string; page?: string };
 }) {
   const admin = await requireAdmin("accountant");
   const canSendReminders = hasAdminPermission(admin, "orders.sms");
@@ -35,6 +37,7 @@ export default async function AdminOrdersPage({
   const q = (searchParams.q ?? "").trim();
   const status = searchParams.status ?? "";
   const payment = searchParams.payment ?? "";
+  const day = searchParams.day === "today" ? "today" : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
 
   let count = 0;
@@ -46,6 +49,7 @@ export default async function AdminOrdersPage({
     if (q) query = query.or(`order_number.ilike.%${q}%,customer_phone.ilike.%${q}%,customer_name.ilike.%${q}%`);
     if (status) query = query.eq("status", status);
     if (payment) query = query.eq("payment_status", payment);
+    if (day === "today") query = query.eq("delivery_date", tehranToday());
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
       .order("created_at", { ascending: false })
@@ -76,13 +80,33 @@ export default async function AdminOrdersPage({
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, page: String(page), ...over });
+    const params = new URLSearchParams({ q, status, payment, day, page: String(page), ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/orders?${params.toString()}`;
   };
-  const exportParams = new URLSearchParams({ q, status, payment });
+  /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
+  const viewUrl = (over: Record<string, string>) => {
+    const params = new URLSearchParams({ q, status, payment, day, page: "1", ...over });
+    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
+    return `/admin/orders?${params.toString()}`;
+  };
+  const exportParams = new URLSearchParams({ q, status, payment, day });
   for (const [key, value] of [...exportParams.entries()]) if (!value) exportParams.delete(key);
   const exportUrl = `/api/admin/orders/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
+
+  /* میان‌برهای دیدِ آماده زیر فیلترها: همان فیلترهای پرکاربرد با یک لمس، همه در نشانی صفحه */
+  const shortcuts = [
+    { label: "امروز", href: viewUrl({ day: "today" }), active: day === "today" },
+    { label: "در انتظار تأیید", href: viewUrl({ status: "new", day: "today" }), active: status === "new" && day === "today" },
+    { label: "تحویل‌شدهٔ امروز", href: viewUrl({ status: "delivered", day: "today" }), active: status === "delivered" && day === "today" }
+  ];
+  /* چیپ فیلترهای فعال بالای جدول */
+  const activeFilters: ActiveFilterChip[] = [
+    ...(q ? [{ key: "q", label: "جست‌وجو", value: q, removeHref: viewUrl({ q: "" }) }] : []),
+    ...(status ? [{ key: "status", label: "وضعیت", value: statusLabels[status] ?? status, removeHref: viewUrl({ status: "" }) }] : []),
+    ...(payment ? [{ key: "payment", label: "پرداخت", value: paymentLabels[payment] ?? payment, removeHref: viewUrl({ payment: "" }) }] : []),
+    ...(day ? [{ key: "day", label: "تحویل", value: "امروز", removeHref: viewUrl({ day: "" }) }] : [])
+  ];
 
   return (
     <div className="space-y-5">
@@ -143,70 +167,74 @@ export default async function AdminOrdersPage({
         <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead>
-            <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
-              <th className="p-3 text-right font-bold">شماره</th>
-              <th className="p-3 text-right font-bold">مشتری</th>
-              <th className="p-3 text-right font-bold">اقلام</th>
-              <th className="p-3 text-right font-bold">تحویل</th>
-              <th className="p-3 text-right font-bold">وضعیت</th>
-              <th className="p-3 text-right font-bold">پرداخت</th>
-              <th className="p-3 text-right font-bold">مبلغ</th>
-              <th className="p-3 text-right font-bold">تاریخ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
-                <td className="p-3">
-                  <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
-                  {order.source === "phone" && <span className="mt-1 block w-fit rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">تلفنی</span>}
-                  {order.source === "subscription" && <span className="mt-1 block w-fit rounded-full bg-tart-green/10 px-2 py-0.5 text-[9px] font-bold text-tart-green">اشتراک هفتگی</span>}
-                </td>
-                <td className="p-3 text-xs">
-                  {order.customer_name}
-                  <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{order.customer_phone}</span>
-                </td>
-                <td className="p-3 text-xs">
-                  {order.itemsLabel ? (
-                    <span className="block max-w-52 leading-5 text-tart-charcoal">{order.itemsLabel}</span>
-                  ) : (
-                    <span className="text-tart-muted">—</span>
-                  )}
-                </td>
-                <td className="p-3 text-xs">{order.delivery_method === "pickup" ? "حضوری" : "پیک"}</td>
-                <td className="p-3">
-                  {canChangeStatus ? (
-                    <OrderStatusSelect orderId={order.id} orderNumber={order.order_number} status={order.status} />
-                  ) : (
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                      order.status === "cancelled" ? "bg-tart-red/10 text-tart-red-dark"
-                      : order.status === "delivered" ? "bg-tart-green/10 text-tart-green"
-                      : "bg-tart-gold/15 text-tart-brown"
-                    }`}>
-                      {statusLabels[order.status] ?? order.status}
-                    </span>
-                  )}
-                </td>
-                <td className="p-3">
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${order.payment_status === "paid" ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted"}`}>
-                    {paymentLabels[order.payment_status] ?? order.payment_status}
-                  </span>
-                </td>
-                <td className="p-3 font-nums text-xs">{formatToman(order.total, false)}</td>
-                <td className="p-3 font-nums text-[11px] text-tart-muted">{formatJalali(order.created_at)}</td>
-              </tr>
-            ))}
-            {orders.length === 0 && (
-              <tr><td colSpan={8} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
 
-      {pages > 1 && <AdminPagination page={page} pages={pages} buildUrl={buildUrl} label="صفحه" />}
+      <AdminResponsiveTable
+        anchorId="orders-list-top"
+        wrapperClassName="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]"
+        tableClassName="w-full min-w-[900px] text-sm"
+      >
+        <thead>
+          <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
+            <th className="p-3 text-right font-bold">شماره</th>
+            <th className="p-3 text-right font-bold">مشتری</th>
+            <th className="p-3 text-right font-bold">اقلام</th>
+            <th className="p-3 text-right font-bold">تحویل</th>
+            <th className="p-3 text-right font-bold">وضعیت</th>
+            <th className="p-3 text-right font-bold">پرداخت</th>
+            <th className="p-3 text-right font-bold">مبلغ</th>
+            <th className="p-3 text-right font-bold">تاریخ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((order) => (
+            <tr key={order.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
+              <td data-label="شماره" data-card="primary" className="p-3">
+                <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">{order.order_number}</Link>
+                {order.source === "phone" && <span className="mt-1 block w-fit rounded-full bg-tart-gold/15 px-2 py-0.5 text-[9px] font-bold text-tart-brown">تلفنی</span>}
+                {order.source === "subscription" && <span className="mt-1 block w-fit rounded-full bg-tart-green/10 px-2 py-0.5 text-[9px] font-bold text-tart-green">اشتراک هفتگی</span>}
+              </td>
+              <td data-label="مشتری" className="p-3 text-xs">
+                {order.customer_name}
+                <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{order.customer_phone}</span>
+              </td>
+              <td data-label="اقلام" className="p-3 text-xs">
+                {order.itemsLabel ? (
+                  <span className="block max-w-52 leading-5 text-tart-charcoal">{order.itemsLabel}</span>
+                ) : (
+                  <span className="text-tart-muted">—</span>
+                )}
+              </td>
+              <td data-label="تحویل" className="p-3 text-xs">{order.delivery_method === "pickup" ? "حضوری" : "پیک"}</td>
+              <td data-label="وضعیت" data-card="status" className="p-3">
+                {canChangeStatus ? (
+                  <OrderStatusSelect orderId={order.id} orderNumber={order.order_number} status={order.status} />
+                ) : (
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                    order.status === "cancelled" ? "bg-tart-red/10 text-tart-red-dark"
+                    : order.status === "delivered" ? "bg-tart-green/10 text-tart-green"
+                    : "bg-tart-gold/15 text-tart-brown"
+                  }`}>
+                    {statusLabels[order.status] ?? order.status}
+                  </span>
+                )}
+              </td>
+              <td data-label="پرداخت" className="p-3">
+                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${order.payment_status === "paid" ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted"}`}>
+                  {paymentLabels[order.payment_status] ?? order.payment_status}
+                </span>
+              </td>
+              <td data-label="مبلغ" data-card="amount" className="p-3 font-nums text-xs">{formatToman(order.total, false)}</td>
+              <td data-label="تاریخ" className="p-3 font-nums text-[11px] text-tart-muted">{formatJalali(order.created_at)}</td>
+            </tr>
+          ))}
+          {orders.length === 0 && (
+            <tr><td colSpan={8} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
+          )}
+        </tbody>
+      </AdminResponsiveTable>
+
+      {pages > 1 && <AdminPagination page={page} pages={pages} total={count} unit="سفارش" anchorId="orders-list-top" buildUrl={buildUrl} label="صفحه" />}
     </div>
   );
 }

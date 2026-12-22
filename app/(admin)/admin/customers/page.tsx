@@ -4,21 +4,31 @@ import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
+import { dayEndISO, dayStartISO, tehranToday } from "@/lib/admin/tehran";
+import AdminPagination from "@/components/admin/AdminPagination";
+import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "مشتریان | پنل مدیریت نان تارت" };
 
 const PAGE_SIZE = 15;
 
+const filterLabels: Record<string, string> = {
+  vip: "مشتریان ویژه",
+  blocked: "مسدودشده‌ها"
+};
+
 export default async function AdminCustomersPage({
   searchParams
 }: {
-  searchParams: { q?: string; filter?: string; page?: string };
+  searchParams: { q?: string; filter?: string; day?: string; page?: string };
 }) {
   await requireAdmin("staff");
   const supabase = getSupabaseAdmin();
   const q = (searchParams.q ?? "").trim();
   const filter = searchParams.filter ?? "";
+  const day = searchParams.day === "today" ? "today" : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
 
   let count = 0;
@@ -30,6 +40,10 @@ export default async function AdminCustomersPage({
     if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`);
     if (filter === "vip") query = query.eq("is_vip", true);
     if (filter === "blocked") query = query.eq("is_blocked", true);
+    if (day === "today") {
+      const today = tehranToday();
+      query = query.gte("registered_at", dayStartISO(today)).lte("registered_at", dayEndISO(today));
+    }
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
       .order("registered_at", { ascending: false })
@@ -42,10 +56,28 @@ export default async function AdminCustomersPage({
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, filter, page: String(page), ...over });
+    const params = new URLSearchParams({ q, filter, day, page: String(page), ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/customers?${params.toString()}`;
   };
+  /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
+  const viewUrl = (over: Record<string, string>) => {
+    const params = new URLSearchParams({ q, filter, day, page: "1", ...over });
+    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
+    return `/admin/customers?${params.toString()}`;
+  };
+  /* میان‌برهای دیدِ آماده زیر فیلترها: همان فیلترهای پرکاربرد با یک لمس، همه در نشانی صفحه */
+  const shortcuts = [
+    { label: "امروز", href: viewUrl({ day: "today" }), active: day === "today" },
+    { label: "مشتریان ویژه", href: viewUrl({ filter: "vip" }), active: filter === "vip" },
+    { label: "مسدودشده‌ها", href: viewUrl({ filter: "blocked" }), active: filter === "blocked" }
+  ];
+  /* چیپ فیلترهای فعال بالای جدول */
+  const activeFilters: ActiveFilterChip[] = [
+    ...(q ? [{ key: "q", label: "جست‌وجو", value: q, removeHref: viewUrl({ q: "" }) }] : []),
+    ...(filter ? [{ key: "filter", label: "فیلتر", value: filterLabels[filter] ?? filter, removeHref: viewUrl({ filter: "" }) }] : []),
+    ...(day ? [{ key: "day", label: "ثبت‌نام", value: "امروز", removeHref: viewUrl({ day: "" }) }] : [])
+  ];
 
   return (
     <div className="space-y-5">
@@ -73,51 +105,51 @@ export default async function AdminCustomersPage({
         <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
-              <th className="p-3 text-right font-bold">مشتری</th>
-              <th className="p-3 text-right font-bold">سفارش‌ها</th>
-              <th className="p-3 text-right font-bold">مجموع خرید</th>
-              <th className="p-3 text-right font-bold">آخرین سفارش</th>
-              <th className="p-3 text-right font-bold">وضعیت</th>
+      <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
+
+      <AdminResponsiveTable
+        anchorId="customers-list-top"
+        wrapperClassName="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]"
+        tableClassName="w-full min-w-[720px] text-sm"
+      >
+        <thead>
+          <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
+            <th className="p-3 text-right font-bold">مشتری</th>
+            <th className="p-3 text-right font-bold">سفارش‌ها</th>
+            <th className="p-3 text-right font-bold">مجموع خرید</th>
+            <th className="p-3 text-right font-bold">آخرین سفارش</th>
+            <th className="p-3 text-right font-bold">وضعیت</th>
+          </tr>
+        </thead>
+        <tbody>
+          {customers.map((customer) => (
+            <tr key={customer.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
+              <td data-label="مشتری" data-card="primary" className="p-3">
+                <Link href={`/admin/customers/${customer.id}`} className="font-bold hover:text-tart-red">{customer.full_name}</Link>
+                <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{customer.phone}</span>
+              </td>
+              <td data-label="سفارش‌ها" className="p-3 font-nums text-xs">{faNumber(customer.total_orders ?? 0)}</td>
+              <td data-label="مجموع خرید" data-card="amount" className="p-3 font-nums text-xs">{formatToman(customer.total_spent ?? 0, false)}</td>
+              <td data-label="آخرین سفارش" className="p-3 font-nums text-[11px] text-tart-muted">
+                {customer.last_order_at ? formatJalali(customer.last_order_at) : "—"}
+              </td>
+              <td data-label="وضعیت" data-card="status" className="p-3">
+                <div className="flex flex-wrap gap-1">
+                  {customer.is_vip && <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">ویژه</span>}
+                  {customer.is_blocked && <span className="rounded-full bg-tart-red/10 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">مسدود</span>}
+                  {!customer.is_vip && !customer.is_blocked && <span className="rounded-full bg-tart-green/10 px-2 py-0.5 text-[10px] font-bold text-tart-green">فعال</span>}
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {customers.map((customer) => (
-              <tr key={customer.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
-                <td className="p-3">
-                  <Link href={`/admin/customers/${customer.id}`} className="font-bold hover:text-tart-red">{customer.full_name}</Link>
-                  <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{customer.phone}</span>
-                </td>
-                <td className="p-3 font-nums text-xs">{faNumber(customer.total_orders ?? 0)}</td>
-                <td className="p-3 font-nums text-xs">{formatToman(customer.total_spent ?? 0, false)}</td>
-                <td className="p-3 font-nums text-[11px] text-tart-muted">
-                  {customer.last_order_at ? formatJalali(customer.last_order_at) : "—"}
-                </td>
-                <td className="p-3">
-                  <div className="flex flex-wrap gap-1">
-                    {customer.is_vip && <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">ویژه</span>}
-                    {customer.is_blocked && <span className="rounded-full bg-tart-red/10 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">مسدود</span>}
-                    {!customer.is_vip && !customer.is_blocked && <span className="rounded-full bg-tart-green/10 px-2 py-0.5 text-[10px] font-bold text-tart-green">فعال</span>}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {customers.length === 0 && (
-              <tr><td colSpan={5} className="p-8 text-center text-sm text-tart-muted">مشتری‌ای با این فیلترها پیدا نشد.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))}
+          {customers.length === 0 && (
+            <tr><td colSpan={5} className="p-8 text-center text-sm text-tart-muted">مشتری‌ای با این فیلترها پیدا نشد.</td></tr>
+          )}
+        </tbody>
+      </AdminResponsiveTable>
 
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-2 text-xs font-bold">
-          {page > 1 && <Link href={buildUrl({ page: String(page - 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">قبلی</Link>}
-          <span className="text-tart-muted">صفحهٔ {faNumber(page)} از {faNumber(pages)}</span>
-          {page < pages && <Link href={buildUrl({ page: String(page + 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">بعدی</Link>}
-        </div>
+        <AdminPagination page={page} pages={pages} total={count} unit="مشتری" anchorId="customers-list-top" buildUrl={buildUrl} label="صفحه" />
       )}
     </div>
   );
