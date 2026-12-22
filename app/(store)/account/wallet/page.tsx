@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
@@ -17,6 +18,7 @@ const entryLabels: Record<string, string> = {
 
 export default async function WalletPage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account/wallet");
   const supabase = getSupabaseAdmin();
   const [{ data: customer }, { data: transactions }] = supabase
     ? await Promise.all([

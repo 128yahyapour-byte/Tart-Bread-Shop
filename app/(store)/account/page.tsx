@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
@@ -28,6 +29,7 @@ const statusLabels: Record<string, string> = {
 
 export default async function AccountPage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account");
   const supabase = getSupabaseAdmin();
   const [{ data: customer }, { data: orders }, { data: loyalty }, { data: ledger }] = supabase
     ? await Promise.all([

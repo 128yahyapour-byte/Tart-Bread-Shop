@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import ProfileForm from "@/components/auth/ProfileForm";
@@ -8,6 +9,7 @@ export const metadata = { title: "پروفایل" };
 
 export default async function ProfilePage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account/profile");
   const supabase = getSupabaseAdmin();
   const [{ data }, { data: codeData }] = supabase
     ? await Promise.all([

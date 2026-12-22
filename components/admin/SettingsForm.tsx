@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLiveData } from "@/components/admin/AdminLive";
 
 interface SettingRow {
   key: string;
@@ -21,13 +22,13 @@ const groupTitles: Record<string, string> = {
 
 export default function SettingsForm({ settings, deliveryZones }: { settings: SettingRow[]; deliveryZones: DeliveryZoneSetting[] }) {
   const router = useRouter();
-  const [values, setValues] = useState<Record<string, string>>(
+  const [values, setValues] = useLiveData<Record<string, string>>(
     Object.fromEntries(settings.map((row) => [row.key, JSON.stringify(row.value, null, 0)]))
   );
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [zoneBusy, setZoneBusy] = useState<string | null>(null);
-  const [zoneFlags, setZoneFlags] = useState<Record<string, boolean>>(
+  const [zoneFlags, setZoneFlags] = useLiveData<Record<string, boolean>>(
     Object.fromEntries(deliveryZones.map((zone) => [zone.id, zone.cash_on_delivery_enabled]))
   );
 

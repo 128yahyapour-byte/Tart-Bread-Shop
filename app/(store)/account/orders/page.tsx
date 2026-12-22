@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
@@ -20,6 +21,7 @@ const statusLabels: Record<string, string> = {
 
 export default async function OrdersPage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account/orders");
   const supabase = getSupabaseAdmin();
   const { data: orders } = supabase
     ? await supabase

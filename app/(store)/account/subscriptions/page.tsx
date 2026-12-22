@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
@@ -41,6 +42,7 @@ function parseDraftItems(value: unknown): DraftItem[] {
 
 export default async function SubscriptionsPage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account/subscriptions");
   const supabase = getSupabaseAdmin();
   const today = tehranToday();
 

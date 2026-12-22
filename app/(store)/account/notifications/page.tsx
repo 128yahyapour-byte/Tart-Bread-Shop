@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import NotificationsCenter from "@/components/account/NotificationsCenter";
@@ -22,6 +23,7 @@ export const metadata = {
 
 export default async function NotificationsPage() {
   const session = await getCustomerSession();
+  if (!session) redirect("/login?next=/account/notifications");
   const supabase = getSupabaseAdmin();
   let notifications: CustomerNotification[] = [];
   let hasMore = false;
