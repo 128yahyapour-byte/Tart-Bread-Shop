@@ -173,11 +173,9 @@ export async function POST(request: Request) {
   }
 
   if (error || !data?.ok || !data.orderNumber) {
-    /* عیب‌یابی موقت: خطای واقعی پایگاه‌داده در پاسخ ۵۰۰ برگردانده می‌شود تا ریشه پیدا شود */
-    console.error("[orders] RPC error:", JSON.stringify(error));
     const message = checkoutMessage(error?.message ?? "");
     const status = error?.message?.includes("checkout:discount") ? 409 : error?.message?.includes("checkout:") ? 409 : 500;
-    return NextResponse.json({ ok: false, message, debugError: error?.message ?? null }, { status });
+    return NextResponse.json({ ok: false, message }, { status });
   }
 
   if (data.orderId && !data.reused) {
