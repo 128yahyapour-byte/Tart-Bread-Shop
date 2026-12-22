@@ -8,6 +8,7 @@ import { formatToman, faNumber } from "@/lib/money";
 import { tehranDateNDaysAgo } from "@/lib/admin/tehran";
 import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 import AdminPagination from "@/components/admin/AdminPagination";
+import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
@@ -52,6 +53,24 @@ export default async function AdminOrdersPage({
     if (!error) {
       orders = data ?? [];
       count = exact ?? 0;
+      /* اقلام سفارش‌های همین صفحه: نام و تعداد هر نان برای نمایش در فهرست */
+      const orderIds = (orders as any[]).map((order) => order.id);
+      if (orderIds.length > 0) {
+        const { data: items } = await supabase
+          .from("order_items")
+          .select("order_id, product_name, quantity")
+          .in("order_id", orderIds);
+        const map: Record<string, string[]> = {};
+        for (const item of items ?? []) {
+          const key = String(item.order_id);
+          (map[key] ??= []).push(`${item.product_name} ×${faNumber(Number(item.quantity) || 0)}`);
+        }
+        for (const order of orders as any[]) {
+          const lines = map[order.id] ?? [];
+          const shown = lines.slice(0, 3).join("، ");
+          order.itemsLabel = shown && lines.length > 3 ? `${shown} و ${faNumber(lines.length - 3)} مورد دیگر` : shown;
+        }
+      }
     }
   }
 
@@ -125,11 +144,12 @@ export default async function AdminOrdersPage({
       </form>
 
       <div className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
               <th className="p-3 text-right font-bold">شماره</th>
               <th className="p-3 text-right font-bold">مشتری</th>
+              <th className="p-3 text-right font-bold">اقلام</th>
               <th className="p-3 text-right font-bold">تحویل</th>
               <th className="p-3 text-right font-bold">وضعیت</th>
               <th className="p-3 text-right font-bold">پرداخت</th>
@@ -149,15 +169,26 @@ export default async function AdminOrdersPage({
                   {order.customer_name}
                   <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{order.customer_phone}</span>
                 </td>
+                <td className="p-3 text-xs">
+                  {order.itemsLabel ? (
+                    <span className="block max-w-52 leading-5 text-tart-charcoal">{order.itemsLabel}</span>
+                  ) : (
+                    <span className="text-tart-muted">—</span>
+                  )}
+                </td>
                 <td className="p-3 text-xs">{order.delivery_method === "pickup" ? "حضوری" : "پیک"}</td>
                 <td className="p-3">
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                    order.status === "cancelled" ? "bg-tart-red/10 text-tart-red-dark"
-                    : order.status === "delivered" ? "bg-tart-green/10 text-tart-green"
-                    : "bg-tart-gold/15 text-tart-brown"
-                  }`}>
-                    {statusLabels[order.status] ?? order.status}
-                  </span>
+                  {canChangeStatus ? (
+                    <OrderStatusSelect orderId={order.id} orderNumber={order.order_number} status={order.status} />
+                  ) : (
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                      order.status === "cancelled" ? "bg-tart-red/10 text-tart-red-dark"
+                      : order.status === "delivered" ? "bg-tart-green/10 text-tart-green"
+                      : "bg-tart-gold/15 text-tart-brown"
+                    }`}>
+                      {statusLabels[order.status] ?? order.status}
+                    </span>
+                  )}
                 </td>
                 <td className="p-3">
                   <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${order.payment_status === "paid" ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted"}`}>
@@ -169,7 +200,7 @@ export default async function AdminOrdersPage({
               </tr>
             ))}
             {orders.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
+              <tr><td colSpan={8} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
             )}
           </tbody>
         </table>
