@@ -424,6 +424,38 @@ const EMPTY_WASTE_FLOUR: WasteFlourSummary = {
   wasteReasons: []
 };
 
+type PrepTimeStageSummary = { orders: number; averageMinutes: number | null };
+type PrepTimeBreakdownRow = {
+  key: string;
+  label: string;
+  orders: number;
+  confirm: PrepTimeStageSummary;
+  ready: PrepTimeStageSummary;
+  deliver: PrepTimeStageSummary;
+  total: PrepTimeStageSummary;
+};
+type PrepTimeSummary = {
+  measuredOrders: number;
+  confirm: PrepTimeStageSummary;
+  ready: PrepTimeStageSummary;
+  deliver: PrepTimeStageSummary;
+  total: PrepTimeStageSummary;
+  methods: PrepTimeBreakdownRow[];
+  worstDay: PrepTimeBreakdownRow | null;
+  days: PrepTimeBreakdownRow[];
+};
+
+const EMPTY_PREP_TIME: PrepTimeSummary = {
+  measuredOrders: 0,
+  confirm: { orders: 0, averageMinutes: null },
+  ready: { orders: 0, averageMinutes: null },
+  deliver: { orders: 0, averageMinutes: null },
+  total: { orders: 0, averageMinutes: null },
+  methods: [],
+  worstDay: null,
+  days: []
+};
+
 function roundScore(value: number): number {
   return Math.round(value * 10) / 10;
 }
@@ -722,6 +754,188 @@ async function fetchQualitySummary(
     products,
     bestProduct: products[0] ?? null,
     weakestProduct: products[products.length - 1] ?? null,
+    days
+  };
+}
+
+/**
+ * زمان آماده‌سازی سفارش: از تاریخچهٔ وضعیت سفارش‌ها، میانگین زمان ثبت → تأیید،
+ * تأیید → آماده و آماده → تحویل فقط برای سفارش‌هایی حساب می‌شود که هر دو زمان
+ * را دارند؛ تعداد، میانگین کل (ثبت تا تحویل)، تفکیک حضوری و پیک، بدترین روز و
+ * روند روزانه. سفارش‌هایی که هر سه مرحله را دارند در میانگین کل می‌آیند.
+ */
+async function fetchPrepTimeSummary(supabase: DbClient, orders: ReportOrder[]): Promise<PrepTimeSummary> {
+  const orderIds = orders.map((order) => order.id);
+  if (!orderIds.length) return EMPTY_PREP_TIME;
+
+  type HistoryRow = { order_id: string; to_status: string; created_at: string };
+  type StatusKey = "new" | "confirmed" | "ready" | "delivered";
+  const stageStatuses: StatusKey[] = ["new", "confirmed", "ready", "delivered"];
+  const historyRows: HistoryRow[] = [];
+  const groups = chunks(orderIds, 100);
+  for (let offset = 0; offset < groups.length; offset += 5) {
+    const pageGroups = groups.slice(offset, offset + 5);
+    const pages = await Promise.all(pageGroups.map(async (group) => {
+      let from = 0;
+      const rows: HistoryRow[] = [];
+      while (true) {
+        const { data, error } = await supabase
+          .from("order_status_history")
+          .select("order_id, to_status, created_at")
+          .in("order_id", group)
+          .in("to_status", stageStatuses)
+          .order("id", { ascending: true })
+          .range(from, from + 999);
+        if (error) throw new Error("تاریخچهٔ وضعیت سفارش‌ها برای گزارش زمان آماده‌سازی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+        const page = (data ?? []) as HistoryRow[];
+        rows.push(...page);
+        if (page.length < 1000) break;
+        from += 1000;
+      }
+      return rows;
+    }));
+    for (const page of pages) historyRows.push(...page);
+  }
+
+  /* اولین زمان رسیدن هر سفارش به هر وضعیت؛ ردیف‌های تکراری تغییر زمان تحویل نادیده گرفته می‌شوند */
+  const timesByOrder = new Map<string, Partial<Record<StatusKey, number>>>();
+  for (const row of historyRows) {
+    const status = String(row.to_status ?? "") as StatusKey;
+    if (!stageStatuses.includes(status)) continue;
+    const at = new Date(row.created_at).getTime();
+    if (!Number.isFinite(at)) continue;
+    const entry = timesByOrder.get(row.order_id) ?? {};
+    const current = entry[status];
+    if (current === undefined || at < current) entry[status] = at;
+    timesByOrder.set(row.order_id, entry);
+  }
+
+  type PrepTimeBucket = {
+    orders: number;
+    confirm: { total: number; count: number };
+    ready: { total: number; count: number };
+    deliver: { total: number; count: number };
+    cycle: { total: number; count: number };
+  };
+  const emptyBucket = (): PrepTimeBucket => ({
+    orders: 0,
+    confirm: { total: 0, count: 0 },
+    ready: { total: 0, count: 0 },
+    deliver: { total: 0, count: 0 },
+    cycle: { total: 0, count: 0 }
+  });
+  const addToBucket = (
+    bucket: PrepTimeBucket,
+    sample: { confirm: number | null; ready: number | null; deliver: number | null; cycle: number | null }
+  ) => {
+    bucket.orders += 1;
+    if (sample.confirm !== null) {
+      bucket.confirm.total += sample.confirm;
+      bucket.confirm.count += 1;
+    }
+    if (sample.ready !== null) {
+      bucket.ready.total += sample.ready;
+      bucket.ready.count += 1;
+    }
+    if (sample.deliver !== null) {
+      bucket.deliver.total += sample.deliver;
+      bucket.deliver.count += 1;
+    }
+    if (sample.cycle !== null) {
+      bucket.cycle.total += sample.cycle;
+      bucket.cycle.count += 1;
+    }
+  };
+
+  const overall = emptyBucket();
+  const methodBuckets = new Map<string, PrepTimeBucket>([
+    ["pickup", emptyBucket()],
+    ["courier", emptyBucket()]
+  ]);
+  const dayBuckets = new Map<string, { label: string; bucket: PrepTimeBucket }>();
+
+  for (const order of orders) {
+    const times = timesByOrder.get(order.id);
+    if (!times) continue;
+    const created = new Date(order.created_at).getTime();
+    const registered = times.new ?? created;
+    const confirmed = times.confirmed;
+    const ready = times.ready;
+    const delivered = times.delivered;
+    /* هر مرحله فقط وقتی حساب می‌شود که سفارش هر دو زمان آن را داشته باشد */
+    const confirmMinutes = confirmed !== undefined && Number.isFinite(registered) && confirmed >= registered
+      ? (confirmed - registered) / 60000
+      : null;
+    const readyMinutes = confirmed !== undefined && ready !== undefined && ready >= confirmed
+      ? (ready - confirmed) / 60000
+      : null;
+    const deliverMinutes = ready !== undefined && delivered !== undefined && delivered >= ready
+      ? (delivered - ready) / 60000
+      : null;
+    const cycleMinutes = delivered !== undefined && Number.isFinite(registered) && delivered >= registered
+      ? (delivered - registered) / 60000
+      : null;
+    if (confirmMinutes === null && readyMinutes === null && deliverMinutes === null) continue;
+
+    const sample = { confirm: confirmMinutes, ready: readyMinutes, deliver: deliverMinutes, cycle: cycleMinutes };
+    addToBucket(overall, sample);
+
+    const method = order.delivery_method === "pickup" ? "pickup" : "courier";
+    const methodBucket = methodBuckets.get(method) ?? emptyBucket();
+    addToBucket(methodBucket, sample);
+    methodBuckets.set(method, methodBucket);
+
+    const dayKey = dateKey(new Date(order.created_at));
+    const dayEntry = dayBuckets.get(dayKey) ?? {
+      label: formatJalali(new Date(`${dayKey}T12:00:00Z`)),
+      bucket: emptyBucket()
+    };
+    addToBucket(dayEntry.bucket, sample);
+    dayBuckets.set(dayKey, dayEntry);
+  }
+
+  if (overall.orders === 0) return EMPTY_PREP_TIME;
+
+  const stageOf = (pair: { total: number; count: number }): PrepTimeStageSummary => ({
+    orders: pair.count,
+    averageMinutes: pair.count ? Math.round((pair.total / pair.count) * 10) / 10 : null
+  });
+  const rowOf = (key: string, label: string, bucket: PrepTimeBucket): PrepTimeBreakdownRow => ({
+    key,
+    label,
+    orders: bucket.orders,
+    confirm: stageOf(bucket.confirm),
+    ready: stageOf(bucket.ready),
+    deliver: stageOf(bucket.deliver),
+    total: stageOf(bucket.cycle)
+  });
+
+  const methodLabels: Record<string, string> = { pickup: "تحویل حضوری", courier: "ارسال با پیک" };
+  const methods = [...methodBuckets.entries()]
+    .map(([key, bucket]) => rowOf(key, methodLabels[key] ?? key, bucket))
+    .sort((a, b) => b.orders - a.orders || a.key.localeCompare(b.key));
+
+  const days = [...dayBuckets.entries()]
+    .map(([date, entry]) => rowOf(date, entry.label, entry.bucket))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+  /* بدترین روز: بیشترین میانگین ثبت تا تحویل میان روزهایی که سفارش کامل دارند */
+  const worstDay = days
+    .filter((day) => day.total.averageMinutes !== null)
+    .sort((a, b) =>
+      (b.total.averageMinutes ?? 0) - (a.total.averageMinutes ?? 0) ||
+      b.total.orders - a.total.orders ||
+      (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+    )[0] ?? null;
+
+  return {
+    measuredOrders: overall.orders,
+    confirm: stageOf(overall.confirm),
+    ready: stageOf(overall.ready),
+    deliver: stageOf(overall.deliver),
+    total: stageOf(overall.cycle),
+    methods,
+    worstDay,
     days
   };
 }
@@ -1081,7 +1295,10 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     fetchWasteFlourSummary(supabase, fromDate, toDate),
     fetchWholesaleReport(supabase, gregorianDateString(fromDate), gregorianDateString(toDate))
   ]);
-  const newReturning = await fetchNewReturningSummary(supabase, orders, from, toDate);
+  const [newReturning, prepTime] = await Promise.all([
+    fetchNewReturningSummary(supabase, orders, from, toDate),
+    fetchPrepTimeSummary(supabase, orders)
+  ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
   const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
@@ -1260,6 +1477,7 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     wholesale,
     discounts: discountSummary,
     cancelled: cancelledSummary,
-    newReturning
+    newReturning,
+    prepTime
   };
 }

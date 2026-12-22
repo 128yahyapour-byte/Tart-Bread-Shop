@@ -4,6 +4,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { faNumber, formatToman } from "@/lib/money";
 
 type DailyPoint = { date: string; label: string; orders: number; revenue: number };
+type PrepTimeStage = { orders: number; averageMinutes: number | null };
+type PrepTimeRow = {
+  key: string;
+  label: string;
+  orders: number;
+  confirm: PrepTimeStage;
+  ready: PrepTimeStage;
+  deliver: PrepTimeStage;
+  total: PrepTimeStage;
+};
 type Report = {
   from: string;
   to: string;
@@ -103,6 +113,16 @@ type Report = {
     topBuyers: { businessName: string; phone: string; orders: number; revenue: number }[];
     daily: { date: string; label: string; sales: number; orders: number }[];
   };
+  prepTime: {
+    measuredOrders: number;
+    confirm: PrepTimeStage;
+    ready: PrepTimeStage;
+    deliver: PrepTimeStage;
+    total: PrepTimeStage;
+    methods: PrepTimeRow[];
+    worstDay: PrepTimeRow | null;
+    days: PrepTimeRow[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -185,6 +205,16 @@ function faScore(value: number | null | undefined): string {
   return value.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+/** نمایش مدت زمان به دقیقه و ساعت؛ برای عدد خالی خط تیره */
+function faDuration(minutes: number | null | undefined): string {
+  if (minutes === null || minutes === undefined || !Number.isFinite(minutes)) return "—";
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${faNumber(total)} دقیقه`;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0 ? `${faNumber(hours)} ساعت` : `${faNumber(hours)} ساعت و ${faNumber(rest)} دقیقه`;
+}
+
 function QualityTrendChart({ points }: { points: { date: string; label: string; average: number }[] }) {
   const coords = points.map((point, index) => {
     const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
@@ -240,6 +270,39 @@ function DiscountTrendChart({ points }: { points: { date: string; label: string;
         const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
         const y = 208 - (point.discount / max) * 184;
         return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: {formatToman(point.discount, false)} تومان</title></circle>;
+      })}
+      {labels.map((point, index) => (
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+          {point.label}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function PrepTimeTrendChart({ points }: { points: { date: string; label: string; average: number }[] }) {
+  const max = Math.max(1, ...points.map((point) => point.average));
+  const coords = points.map((point, index) => {
+    const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+    const y = 208 - (point.average / max) * 184;
+    return `${x},${y}`;
+  });
+  const labels = points.length > 1 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
+  const labelIndexes = points.length > 1 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
+
+  return (
+    <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full overflow-visible" role="img" aria-labelledby="prep-time-chart-title prep-time-chart-desc">
+      <title id="prep-time-chart-title">روند میانگین روزانهٔ زمان آماده‌سازی سفارش</title>
+      <desc id="prep-time-chart-desc">میانگین زمان ثبت تا تحویل سفارش‌های هر روز؛ مقیاس عمودی تا {faDuration(max)}.</desc>
+      {[0, 1, 2, 3].map((line) => {
+        const y = 24 + line * 61;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+      })}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {points.map((point, index) => {
+        const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
+        const y = 208 - (point.average / max) * 184;
+        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: {faDuration(point.average)}</title></circle>;
       })}
       {labels.map((point, index) => (
         <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
@@ -332,6 +395,35 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                   `برآورد ${reason.value} تومان`
                 ] as (string | number)[])
               ])
+        ];
+    const prepTime = report.prepTime;
+    const prepStageNote = (stage: PrepTimeStage): string =>
+      stage.orders > 0 ? `از ${stage.orders} سفارش — دقیقه` : "سفارش کافی با هر دو زمان ثبت نشده است.";
+    const prepTimeRows: (string | number)[][] = prepTime.measuredOrders === 0
+      ? [["زمان آماده‌سازی سفارش", "در این بازه سفارشی با تاریخچهٔ وضعیت کافی برای اندازه‌گیری زمان آماده‌سازی ثبت نشده است.", "", ""] as (string | number)[]]
+      : [
+          ["زمان آماده‌سازی سفارش", "سفارش‌های اندازه‌گیری‌شده", prepTime.measuredOrders, "سفارش"] as (string | number)[],
+          ["زمان آماده‌سازی سفارش", "میانگین ثبت تا تأیید", prepTime.confirm.averageMinutes ?? "", prepStageNote(prepTime.confirm)] as (string | number)[],
+          ["زمان آماده‌سازی سفارش", "میانگین تأیید تا آماده", prepTime.ready.averageMinutes ?? "", prepStageNote(prepTime.ready)] as (string | number)[],
+          ["زمان آماده‌سازی سفارش", "میانگین آماده تا تحویل", prepTime.deliver.averageMinutes ?? "", prepStageNote(prepTime.deliver)] as (string | number)[],
+          prepTime.total.orders > 0
+            ? ["زمان آماده‌سازی سفارش", "میانگین کل (ثبت تا تحویل)", prepTime.total.averageMinutes ?? "", `از ${prepTime.total.orders} سفارش — دقیقه`] as (string | number)[]
+            : ["زمان آماده‌سازی سفارش", "میانگین کل (ثبت تا تحویل)", "", "سفارش با هر سه مرحله (تأیید، آماده و تحویل) ثبت نشده است."] as (string | number)[],
+          ...prepTime.methods.map((method) => [
+            "زمان آماده‌سازی سفارش",
+            `روش تحویل: ${method.label}`,
+            method.orders,
+            `ثبت تا تأیید ${method.confirm.averageMinutes ?? "—"} · تأیید تا آماده ${method.ready.averageMinutes ?? "—"} · آماده تا تحویل ${method.deliver.averageMinutes ?? "—"} دقیقه · میانگین کل ${method.total.averageMinutes ?? "—"} دقیقه`
+          ] as (string | number)[]),
+          prepTime.worstDay
+            ? ["زمان آماده‌سازی سفارش", `بدترین روز: ${prepTime.worstDay.label}`, prepTime.worstDay.total.averageMinutes ?? "", `از ${prepTime.worstDay.total.orders} سفارش — دقیقه`] as (string | number)[]
+            : ["زمان آماده‌سازی سفارش", "بدترین روز", "", "روزی با سفارش دارای هر سه مرحله ثبت نشده است."] as (string | number)[],
+          ...prepTime.days.map((day) => [
+            "زمان آماده‌سازی سفارش",
+            `روز: ${day.label}`,
+            day.total.averageMinutes ?? "",
+            `ثبت تا تأیید ${day.confirm.averageMinutes ?? "—"} · تأیید تا آماده ${day.ready.averageMinutes ?? "—"} · آماده تا تحویل ${day.deliver.averageMinutes ?? "—"} دقیقه · ${day.orders} سفارش`
+          ] as (string | number)[])
         ];
     const rows: (string | number)[][] = [
       ["بخش", "عنوان", "مقدار", "مقدار دوم"],
@@ -496,6 +588,7 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               `${day.orders} سفارش`
             ] as (string | number)[])
           ]),
+      ...prepTimeRows,
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
@@ -520,6 +613,10 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
   const wasteFlour = report?.wasteFlour;
   const flourEmpty = !wasteFlour || (wasteFlour.flourSacks === 0 && wasteFlour.flourWeightKg === 0);
   const wasteEmpty = !wasteFlour || wasteFlour.wastePieces === 0;
+  /* روند روزانهٔ زمان آماده‌سازی: فقط روزهایی که سفارش با هر سه مرحله دارند */
+  const prepTimeTrend = (report?.prepTime.days ?? []).flatMap((day) =>
+    day.total.averageMinutes === null ? [] : [{ date: day.key, label: day.label, average: day.total.averageMinutes }]
+  );
 
   return (
     <div className="space-y-5">
@@ -1310,6 +1407,138 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                           <th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-right font-bold">{day.label}</th>
                           <td className="py-2.5 font-nums">{faNumber(day.orders)}</td>
                           <td className="py-2.5 pl-3 font-nums font-bold">{formatToman(day.sales)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </article>
+        </section>
+        <section>
+          <article className={cardClass}>
+            <div>
+              <h2 className="font-extrabold">زمان آماده‌سازی سفارش</h2>
+              <p className="text-xs text-tart-muted">میانگین زمان از ثبت تا تأیید، از تأیید تا آماده و از آماده تا تحویل از تاریخچهٔ وضعیت سفارش‌ها، میانگین کل ثبت تا تحویل، تفکیک حضوری و پیک، بدترین روز و روند روزانه در این بازه</p>
+            </div>
+            {report.prepTime.measuredOrders === 0 ? (
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارشی با تاریخچهٔ وضعیت کافی برای اندازه‌گیری زمان آماده‌سازی ثبت نشده است.</p>
+            ) : (
+              <div className="mt-3">
+                <div className="grid gap-2 text-center sm:grid-cols-2">
+                  <div className="rounded-xl bg-tart-cream p-3">
+                    <p className="text-xs text-tart-muted">سفارش‌های اندازه‌گیری‌شده</p>
+                    <strong className="mt-1 block font-nums text-xl">{faNumber(report.prepTime.measuredOrders)}</strong>
+                    <span className="mt-1 block text-[11px] text-tart-muted">از {faNumber(report.totals.orders)} سفارش بازه</span>
+                  </div>
+                  <div className="rounded-xl bg-tart-red/8 p-3">
+                    <p className="text-xs text-tart-red-dark">میانگین کل (ثبت تا تحویل)</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faDuration(report.prepTime.total.averageMinutes)}</strong>
+                    <span className="mt-1 block text-[11px] text-tart-red-dark">
+                      {report.prepTime.total.orders > 0
+                        ? `از ${faNumber(report.prepTime.total.orders)} سفارش با هر سه مرحله`
+                        : "برای میانگین کل، سفارش با هر سه مرحله ثبت نشده است."}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-2 grid gap-2 text-center sm:grid-cols-3">
+                  <div className="rounded-xl bg-tart-gold/15 p-3">
+                    <p className="text-xs text-tart-brown">ثبت تا تأیید</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-brown">{faDuration(report.prepTime.confirm.averageMinutes)}</strong>
+                    <span className="mt-1 block text-[11px] text-tart-brown">
+                      {report.prepTime.confirm.orders > 0 ? `از ${faNumber(report.prepTime.confirm.orders)} سفارش` : "سفارش با هر دو زمان ثبت نشده است."}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-tart-green/10 p-3">
+                    <p className="text-xs text-tart-green">تأیید تا آماده</p>
+                    <strong className="mt-1 block font-nums text-xl text-tart-green">{faDuration(report.prepTime.ready.averageMinutes)}</strong>
+                    <span className="mt-1 block text-[11px] text-tart-green">
+                      {report.prepTime.ready.orders > 0 ? `از ${faNumber(report.prepTime.ready.orders)} سفارش` : "سفارش با هر دو زمان ثبت نشده است."}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-tart-charcoal/6 p-3">
+                    <p className="text-xs text-tart-muted">آماده تا تحویل</p>
+                    <strong className="mt-1 block font-nums text-xl">{faDuration(report.prepTime.deliver.averageMinutes)}</strong>
+                    <span className="mt-1 block text-[11px] text-tart-muted">
+                      {report.prepTime.deliver.orders > 0 ? `از ${faNumber(report.prepTime.deliver.orders)} سفارش` : "سفارش با هر دو زمان ثبت نشده است."}
+                    </span>
+                  </div>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">تفکیک حضوری و پیک</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">روش تحویل</th>
+                        <th scope="col" className="py-2">سفارش اندازه‌گیری‌شده</th>
+                        <th scope="col" className="py-2">ثبت تا تأیید</th>
+                        <th scope="col" className="py-2">تأیید تا آماده</th>
+                        <th scope="col" className="py-2">آماده تا تحویل</th>
+                        <th scope="col" className="py-2">میانگین کل</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.prepTime.methods.map((method) => (
+                        <tr key={method.key} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="py-3 text-right font-bold">{method.label}</th>
+                          <td className="py-3 font-nums">{faNumber(method.orders)}</td>
+                          <td className="py-3 font-nums">{faDuration(method.confirm.averageMinutes)}</td>
+                          <td className="py-3 font-nums">{faDuration(method.ready.averageMinutes)}</td>
+                          <td className="py-3 font-nums">{faDuration(method.deliver.averageMinutes)}</td>
+                          <td className="py-3 font-nums font-bold">{faDuration(method.total.averageMinutes)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 className="mt-4 text-sm font-extrabold">بدترین روز</h3>
+                {report.prepTime.worstDay ? (
+                  <div className="mt-2 rounded-xl bg-tart-gold/15 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-extrabold text-tart-brown">{report.prepTime.worstDay.label}</p>
+                        <p className="mt-1 text-[11px] leading-6 text-tart-brown">
+                          {faNumber(report.prepTime.worstDay.total.orders)} سفارش کامل · ثبت تا تأیید {faDuration(report.prepTime.worstDay.confirm.averageMinutes)} · تأیید تا آماده {faDuration(report.prepTime.worstDay.ready.averageMinutes)} · آماده تا تحویل {faDuration(report.prepTime.worstDay.deliver.averageMinutes)}
+                        </p>
+                      </div>
+                      <strong className="font-nums text-xl text-tart-brown">{faDuration(report.prepTime.worstDay.total.averageMinutes)}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 rounded-xl bg-tart-cream p-3 text-xs leading-6 text-tart-muted">در این بازه روزی با سفارش دارای هر سه مرحله ثبت نشده است؛ بدترین روز قابل محاسبه نیست.</p>
+                )}
+
+                <h3 className="mt-4 text-sm font-extrabold">روند روزانه</h3>
+                {prepTimeTrend.length ? (
+                  <PrepTimeTrendChart points={prepTimeTrend} />
+                ) : (
+                  <p className="mt-2 rounded-xl bg-tart-cream p-3 text-xs leading-6 text-tart-muted">برای رسم روند روزانه، سفارش دارای هر سه مرحله در روزهای این بازه ثبت نشده است.</p>
+                )}
+                <div className="mt-2 max-h-72 overflow-y-auto rounded-xl border border-tart-charcoal/8">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2 pr-3">روز</th>
+                        <th scope="col" className="py-2">سفارش اندازه‌گیری‌شده</th>
+                        <th scope="col" className="py-2">ثبت تا تأیید</th>
+                        <th scope="col" className="py-2">تأیید تا آماده</th>
+                        <th scope="col" className="py-2">آماده تا تحویل</th>
+                        <th scope="col" className="py-2 pl-3">میانگین کل</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.prepTime.days.map((day) => (
+                        <tr key={day.key} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-right font-bold">{day.label}</th>
+                          <td className="py-2.5 font-nums">{faNumber(day.orders)}</td>
+                          <td className="py-2.5 font-nums">{faDuration(day.confirm.averageMinutes)}</td>
+                          <td className="py-2.5 font-nums">{faDuration(day.ready.averageMinutes)}</td>
+                          <td className="py-2.5 font-nums">{faDuration(day.deliver.averageMinutes)}</td>
+                          <td className="py-2.5 pl-3 font-nums font-bold">{faDuration(day.total.averageMinutes)}</td>
                         </tr>
                       ))}
                     </tbody>
