@@ -56,6 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const retry = await supabase.from("products").select("slug").eq("is_active", true);
     if (!retry.error) products = retry.data ?? [];
   }
+  console.log(`[sitemap] products rows: ${products.length}`);
 
   const dbPostSlugs = new Set((postsResult.data ?? []).map((post) => post.slug));
   for (const product of products) {
