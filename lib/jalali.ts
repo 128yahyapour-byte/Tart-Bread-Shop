@@ -29,11 +29,12 @@ function jalCal(jy: number): JalCalResult {
     const jm = breaks[i];
     jumpYear = jm - jp;
     if (jy < jm) break;
-    leapJ += div(jumpYear, 33) * 8 + div(mod(jumpYear, 33) + 3, 4);
+    leapJ += div(jumpYear, 33) * 8 + div(mod(jumpYear, 33), 4);
     jp = jm;
   }
   let n = jy - jp;
   leapJ += div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
+  if (mod(jumpYear, 33) === 4 && jumpYear - n === 4) leapJ += 1;
   const leapG = div(jy + 621, 4) - div(jy + 621, 100) + div(jy + 621, 400) - 150;
   const march = 20 + leapJ - leapG;
   if (jumpYear - n < 6) n = n - jumpYear + div(jumpYear + 4, 33) * 33;
