@@ -6,6 +6,9 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 const publicPagePaths = ["/", "/products", "/schedule", "/blog", "/faq", "/testimonials"];
 
+/* sitemap را در هر درخواست از دیتابیس بساز؛ نسخهٔ build بدون DATABASE_URL است */
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = publicPagePaths.map((path) => ({
@@ -56,7 +59,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const retry = await supabase.from("products").select("slug").eq("is_active", true);
     if (!retry.error) products = retry.data ?? [];
   }
-  console.log(`[sitemap] products rows: ${products.length}`);
 
   const dbPostSlugs = new Set((postsResult.data ?? []).map((post) => post.slug));
   for (const product of products) {
