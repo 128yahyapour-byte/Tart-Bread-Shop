@@ -8,7 +8,6 @@ interface CatalogProduct {
   slug: string;
   name: string;
   category: string | null;
-  categorySlug: string | null;
   price: number;
   availableToday: boolean;
   image: string | null;
@@ -18,11 +17,7 @@ interface CatalogProduct {
 /** نان‌های تازه‌تر: نام شامل عبارت یا دسته‌بندی آن را دارد */
 function matches(product: CatalogProduct, query: string): boolean {
   if (!query) return true;
-  return (
-    product.name.includes(query) ||
-    (product.category ?? "").includes(query) ||
-    (product.categorySlug ?? "").includes(query)
-  );
+  return product.name.includes(query) || (product.category ?? "").includes(query);
 }
 
 function BreadMark({ product }: { product: CatalogProduct }) {

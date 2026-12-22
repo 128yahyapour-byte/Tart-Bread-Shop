@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const CATALOG_SELECT =
-  "id, name, slug, price, is_available_today, categories(name, slug), product_images(url, alt_text, is_cover, sort_order)";
+  "id, name, slug, price, is_available_today, categories(name), product_images(url, alt_text, is_cover, sort_order)";
 
 /** فهرست عمومی محصولات فعال برای جست‌وجوی سربرگ؛ خواندن ساده و بدون هیچ دادهٔ خصوصی */
 export async function GET() {
@@ -39,7 +39,6 @@ export async function GET() {
       slug: product.slug,
       name: product.name,
       category: product.categories?.name ?? null,
-      categorySlug: product.categories?.slug ?? null,
       price: Number(product.price) || 0,
       availableToday: Boolean(product.is_available_today),
       image: cover?.url ?? null,
