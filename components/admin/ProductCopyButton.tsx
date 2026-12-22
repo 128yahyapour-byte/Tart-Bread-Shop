@@ -1,6 +1,6 @@
-import { confirmAction } from "@/components/admin/AdminConfirm";
-
 "use client";
+
+import { confirmAction } from "@/components/admin/AdminConfirm";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";

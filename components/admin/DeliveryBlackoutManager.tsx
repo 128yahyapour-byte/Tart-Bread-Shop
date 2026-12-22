@@ -1,6 +1,6 @@
-import { confirmAction } from "@/components/admin/AdminConfirm";
-
 "use client";
+
+import { confirmAction } from "@/components/admin/AdminConfirm";
 
 import { useEffect, useMemo, useState } from "react";
 import { DELIVERY_METHODS, DELIVERY_SLOTS, type DeliveryMethod, type DeliverySlot } from "@/lib/delivery-slots";

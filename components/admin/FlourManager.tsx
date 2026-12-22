@@ -1,6 +1,6 @@
-import { confirmAction } from "@/components/admin/AdminConfirm";
-
 "use client";
+
+import { confirmAction } from "@/components/admin/AdminConfirm";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { formatJalali } from "@/lib/jalali";
