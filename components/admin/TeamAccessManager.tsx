@@ -104,14 +104,14 @@ export default function TeamAccessManager({
     }
   }
 
-  function saveRole(user: TeamMember) {
+  async function saveRole(user: TeamMember) {
     const nextRole = roleDrafts[user.id] ?? user.role;
     if (user.id === currentAdminId || nextRole === user.role) return;
     const confirmed = await confirmAction(`نقش «${user.full_name}» از «${roleLabels[user.role]}» به «${roleLabels[nextRole]}» تغییر کند؟ دسترسی جدید بلافاصله اعمال می‌شود.`);
     if (confirmed) void updateUser(user, { role: nextRole });
   }
 
-  function deactivateUser(user: TeamMember) {
+  async function deactivateUser(user: TeamMember) {
     if (user.id === currentAdminId || !user.is_active) return;
     const confirmed = await confirmAction(`دسترسی «${user.full_name}» غیرفعال شود؟ نشست‌های فعال این حساب نیز باطل می‌شوند.`);
     if (confirmed) void updateUser(user, { is_active: false });
