@@ -10,9 +10,42 @@ import {
   PERMISSION_GROUPS,
   ROLE_LABELS,
   defaultPermissionsForRole,
+  navPermissionForHref,
   type AdminRole,
   type PermissionGroup
 } from "@/lib/auth/permissions";
+
+/** بخش‌های منوی پنل برای پیش‌نمایش «پنل به چشم این نفر» */
+const PREVIEW_SECTIONS: { href: string; label: string }[] = [
+  { href: "/admin", label: "داشبورد" },
+  { href: "/admin/alerts", label: "هشدارهای امروز" },
+  { href: "/admin/products", label: "محصولات" },
+  { href: "/admin/inventory", label: "موجودی روزانه" },
+  { href: "/admin/waste", label: "ضایعات نان" },
+  { href: "/admin/flour", label: "دفتر تحویل آرد" },
+  { href: "/admin/quality", label: "کنترل کیفیت" },
+  { href: "/admin/bakeries", label: "نانوایی‌ها" },
+  { href: "/admin/b2b", label: "عمده‌فروشی" },
+  { href: "/admin/delivery-capacity", label: "ظرفیت تحویل" },
+  { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل" },
+  { href: "/admin/orders", label: "سفارش‌ها" },
+  { href: "/admin/sms", label: "پیامک‌های ارسالی" },
+  { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی" },
+  { href: "/admin/cash-drawer", label: "صندوق روز" },
+  { href: "/admin/bake-board", label: "تختهٔ پخت" },
+  { href: "/admin/subscriptions", label: "اشتراک هفتگی" },
+  { href: "/admin/customers", label: "مشتریان" },
+  { href: "/admin/discounts", label: "تخفیف‌ها" },
+  { href: "/admin/blog", label: "مجله" },
+  { href: "/admin/pages", label: "صفحه‌های ثابت" },
+  { href: "/admin/faqs", label: "پرسش‌ها" },
+  { href: "/admin/testimonials", label: "بازخورد مشتریان" },
+  { href: "/admin/reviews", label: "نظرهای محصولات" },
+  { href: "/admin/reports", label: "گزارش‌ها" },
+  { href: "/admin/settings", label: "تنظیمات" },
+  { href: "/admin/users", label: "حساب‌ها و دسترسی‌ها" },
+  { href: "/admin/audit", label: "گزارش رویدادها" }
+];
 
 export type PermissionUser = {
   id: string;
@@ -478,6 +511,24 @@ export default function PermissionsManager({
                 <p className="rounded-xl border border-tart-gold/30 bg-tart-gold/8 p-3 text-xs leading-6 text-tart-brown">
                   مجوز «دیدن داشبورد» انتخاب نشده است؛ این عضو پس از ورود مستقیم صفحهٔ «دسترسی ندارید» را می‌بیند.
                 </p>
+              )}
+
+              {!isSuperAdminTarget && selectedUser && (
+                <section aria-labelledby="panel-preview-title" className="rounded-xl bg-tart-cream p-4">
+                  <h3 id="panel-preview-title" className="text-xs font-extrabold">پیش‌نمایش: پنل به چشم «{selectedUser.full_name}»</h3>
+                  <p className="mt-1 text-[10px] leading-5 text-tart-muted">بخش‌هایی که با دسترسی فعلی باز می‌شوند؛ این پیش‌نمایش فقط نمایش است و چیزی تغییر نمی‌دهد.</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {PREVIEW_SECTIONS.map((section) => {
+                      const permission = navPermissionForHref(section.href);
+                      const visible = !permission || effectiveKeys.includes(permission);
+                      return (
+                        <span key={section.href} className={`rounded-full px-3 py-1.5 text-[10px] font-bold ${visible ? "bg-tart-green/12 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted line-through"}`}>
+                          {visible ? "✓ " : ""}{section.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
             </>
           )}

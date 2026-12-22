@@ -16,9 +16,12 @@ export type TeamMember = {
   is_active: boolean;
   must_change_password: boolean;
   permissions?: string[] | null;
+  preset_id?: string | null;
   created_at: string;
   last_login_at: string | null;
 };
+
+export type PresetOption = { id: string; name: string };
 
 type Notice = { type: "ok" | "err"; text: string };
 type Credential = { phone: string; password: string };
@@ -35,22 +38,28 @@ const inputClass = "w-full rounded-xl border border-tart-charcoal/12 bg-white px
 export default function TeamAccessManager({
   initialUsers,
   currentAdminId,
+  presets,
   loadError
 }: {
   initialUsers: TeamMember[];
   currentAdminId: string;
+  presets: PresetOption[];
   loadError: string | null;
 }) {
   const [users, setUsers] = useState(initialUsers);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, AdminRole>>(
     Object.fromEntries(initialUsers.map((user) => [user.id, user.role]))
   );
-  const [form, setForm] = useState({ full_name: "", phone: "", role: "admin" as AdminRole });
+  const [presetDrafts, setPresetDrafts] = useState<Record<string, string>>(
+    Object.fromEntries(initialUsers.map((user) => [user.id, user.preset_id ?? ""]))
+  );
+  const [form, setForm] = useState({ full_name: "", phone: "", role: "admin" as AdminRole, preset_id: "" });
   const [notice, setNotice] = useState<Notice | null>(null);
   const [credential, setCredential] = useState<Credential | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const activeCount = users.filter((user) => user.is_active).length;
+  const presetNames: Record<string, string> = Object.fromEntries(presets.map((preset) => [preset.id, preset.name]));
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,8 +80,9 @@ export default function TeamAccessManager({
       const createdUser = result.user as TeamMember;
       setUsers((current) => [createdUser, ...current]);
       setRoleDrafts((current) => ({ ...current, [createdUser.id]: createdUser.role }));
+      setPresetDrafts((current) => ({ ...current, [createdUser.id]: createdUser.preset_id ?? "" }));
       setCredential({ phone: createdUser.phone ?? "", password: result.temporaryPassword });
-      setForm({ full_name: "", phone: "", role: "admin" });
+      setForm({ full_name: "", phone: "", role: "admin", preset_id: "" });
       setNotice({ type: "ok", text: result.message });
     } catch (error) {
       setNotice({ type: "err", text: error instanceof Error ? error.message : "ساخت حساب کاربری ناموفق بود." });
@@ -81,7 +91,7 @@ export default function TeamAccessManager({
     }
   }
 
-  async function updateUser(user: TeamMember, change: { role: AdminRole } | { is_active: false }) {
+  async function updateUser(user: TeamMember, change: { role: AdminRole; preset_id?: string } | { is_active: false }) {
     setBusy(user.id);
     setNotice(null);
     try {
@@ -107,8 +117,84 @@ export default function TeamAccessManager({
   async function saveRole(user: TeamMember) {
     const nextRole = roleDrafts[user.id] ?? user.role;
     if (user.id === currentAdminId || nextRole === user.role) return;
-    const confirmed = await confirmAction(`نقش «${user.full_name}» از «${roleLabels[user.role]}» به «${roleLabels[nextRole]}» تغییر کند؟ دسترسی جدید بلافاصله اعمال می‌شود.`);
-    if (confirmed) void updateUser(user, { role: nextRole });
+    const nextPreset = presetDrafts[user.id] || null;
+    const presetLabel = nextPreset ? ` و پیش‌تنظیم دسترسی «${presetNames[nextPreset]}»` : "";
+    const confirmed = await confirmAction(`نقش «${user.full_name}» از «${roleLabels[user.role]}» به «${roleLabels[nextRole]}» تغییر کند${presetLabel}؟ دسترسی جدید بلافاصله اعمال می‌شود.`);
+    if (confirmed) void updateUser(user, { role: nextRole, preset_id: nextPreset || undefined });
+  }
+
+  /** اعمال یا حذف پیش‌تنظیم دسترسی روی یک حساب بدون تغییر نقش */
+  async function applyPreset(user: TeamMember) {
+    const nextPreset = presetDrafts[user.id] || null;
+    if (user.id === currentAdminId) return;
+    const changed = (user.preset_id ?? "") !== (nextPreset ?? "");
+    if (!changed) return;
+    const confirmed = await confirmAction(nextPreset
+      ? `پیش‌تنظیم دسترسی «${presetNames[nextPreset]}» روی حساب «${user.full_name}» اعمال شود؟`
+      : `پیش‌تنظیم دسترسی «${user.full_name}» برداشته شود؟ مجوزها به پیش‌فرض نقش برمی‌گردد.`);
+    if (!confirmed) return;
+    setBusy(user.id);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ preset_id: nextPreset || null })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message ?? "اعمال پیش‌تنظیم ناموفق بود.");
+      const updatedUser = result.user as TeamMember;
+      setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
+      setNotice({ type: "ok", text: result.message });
+    } catch (error) {
+      setNotice({ type: "err", text: error instanceof Error ? error.message : "اعمال پیش‌تنظیم ناموفق بود." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** تغییر رمز در ورود بعدی این حساب اجباری شود */
+  async function forcePasswordChange(user: TeamMember) {
+    if (user.id === currentAdminId) return;
+    const confirmed = await confirmAction(`تغییر رمز در ورود بعدی «${user.full_name}» اجباری شود؟`);
+    if (!confirmed) return;
+    setBusy(user.id);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ must_change_password: true })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message ?? "اعمال انجام نشد.");
+      const updatedUser = result.user as TeamMember;
+      setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
+      setNotice({ type: "ok", text: result.message });
+    } catch (error) {
+      setNotice({ type: "err", text: error instanceof Error ? error.message : "اعمال انجام نشد." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** خروج اجباری از همهٔ نشست‌های فعال این حساب */
+  async function revokeSessions(user: TeamMember) {
+    if (user.id === currentAdminId) return;
+    const confirmed = await confirmAction(`همهٔ نشست‌های فعال «${user.full_name}» باطل شود؟ باید دوباره وارد شوند.`);
+    if (!confirmed) return;
+    setBusy(user.id);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/sessions`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message ?? "باطل‌کردن نشست‌ها ناموفق بود.");
+      setNotice({ type: "ok", text: result.message });
+    } catch (error) {
+      setNotice({ type: "err", text: error instanceof Error ? error.message : "باطل‌کردن نشست‌ها ناموفق بود." });
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function deactivateUser(user: TeamMember) {
@@ -129,21 +215,6 @@ export default function TeamAccessManager({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold">دسترسی تیم</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-7 text-tart-muted">حساب‌های پنل، نقش‌ها و وضعیت دسترسی را مدیریت کنید.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold">
-            {faNumber(activeCount)} حساب فعال از {faNumber(users.length)} حساب
-          </p>
-          <Link href="/admin/permissions" className="rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white transition hover:bg-tart-red-dark">
-            مجوزهای دقیق
-          </Link>
-        </div>
-      </header>
-
       {notice && <p role="status" aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
 
       {credential && (
@@ -174,7 +245,7 @@ export default function TeamAccessManager({
           <h2 id="create-user-title" className="text-base font-extrabold">افزودن عضو تیم</h2>
           <p className="mt-1 text-xs leading-6 text-white/65">رمز تصادفی پس از ساخت فقط یک‌بار نشان داده می‌شود و در نخستین ورود باید عوض شود.</p>
         </div>
-        <form onSubmit={(event) => void createUser(event)} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.15fr_0.9fr_auto] xl:items-end">
+        <form onSubmit={(event) => void createUser(event)} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.15fr_0.8fr_0.8fr_auto] xl:items-end">
           <label className="block text-xs font-bold" htmlFor="team-full-name">نام و نام خانوادگی
             <input id="team-full-name" name="full_name" value={form.full_name} onChange={(event) => setForm({ ...form, full_name: event.target.value })} minLength={2} maxLength={255} autoComplete="name" required className={`mt-1.5 ${inputClass}`} />
           </label>
@@ -184,6 +255,12 @@ export default function TeamAccessManager({
           <label className="block text-xs font-bold" htmlFor="team-role">نقش
             <select id="team-role" name="role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as AdminRole })} className={`mt-1.5 ${inputClass}`}>
               {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+            </select>
+          </label>
+          <label className="block text-xs font-bold" htmlFor="team-preset">پیش‌تنظیم دسترسی (اختیاری)
+            <select id="team-preset" name="preset_id" value={form.preset_id} onChange={(event) => setForm({ ...form, preset_id: event.target.value })} className={`mt-1.5 ${inputClass}`}>
+              <option value="">پیش‌فرض نقش</option>
+              {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
             </select>
           </label>
           <button type="submit" disabled={busy === "create"} className="min-h-11 rounded-full bg-tart-red px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-tart-red-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60">
@@ -211,22 +288,41 @@ export default function TeamAccessManager({
             <ul aria-label="حساب‌های تیم" className="divide-y divide-tart-charcoal/8">
               {users.map((user) => {
                 const roleDraft = roleDrafts[user.id] ?? user.role;
+                const presetDraft = presetDrafts[user.id] ?? "";
                 const isCurrentAdmin = user.id === currentAdminId;
+                const presetName = user.preset_id ? presetNames[user.preset_id] ?? null : null;
                 return (
-                  <li key={user.id} className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[1.45fr_1.4fr_0.9fr_auto] lg:items-center">
+                  <li key={user.id} className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[1.35fr_1.35fr_0.95fr_auto] lg:items-center">
                     <div className="min-w-0">
                       <p className="break-words font-bold">{user.full_name}{isCurrentAdmin && <span className="mr-2 rounded-full bg-tart-wheat px-2 py-0.5 text-[10px] font-bold text-tart-brown">حساب جاری</span>}</p>
                       <p dir="ltr" className="mt-1 break-all text-left font-latin text-xs text-tart-muted">{user.phone ?? "بدون شمارهٔ موبایل"}</p>
                       <p className="mt-1 text-[10px] text-tart-muted">ساخته‌شده: {user.created_at ? formatJalali(user.created_at, true) : "—"}</p>
+                      <p className="mt-1 text-[10px] leading-5 text-tart-muted">
+                        <Link href={`/admin/audit?q=${encodeURIComponent(user.full_name)}`} className="font-bold text-tart-red-dark hover:underline">رویدادهای این حساب در دفتر حسابرسی ←</Link>
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-end gap-2">
-                      <label className="min-w-36 flex-1 text-[11px] font-bold text-tart-muted" htmlFor={`team-role-${user.id}`}>نقش فعلی
+                      <label className="min-w-32 flex-1 text-[11px] font-bold text-tart-muted" htmlFor={`team-role-${user.id}`}>نقش
                         <select id={`team-role-${user.id}`} value={roleDraft} disabled={isCurrentAdmin || busy === user.id} onChange={(event) => setRoleDrafts({ ...roleDrafts, [user.id]: event.target.value as AdminRole })} className={`mt-1 block ${inputClass}`}>
                           {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                         </select>
                       </label>
-                      {!isCurrentAdmin && <button type="button" disabled={roleDraft === user.role || busy === user.id} onClick={() => saveRole(user)} className="min-h-10 rounded-full border border-tart-charcoal/15 px-3 text-xs font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red disabled:cursor-not-allowed disabled:opacity-40">اعمال نقش</button>}
+                      <label className="min-w-32 flex-1 text-[11px] font-bold text-tart-muted" htmlFor={`team-preset-${user.id}`}>پیش‌تنظیم دسترسی
+                        <select id={`team-preset-${user.id}`} value={presetDraft} disabled={isCurrentAdmin || busy === user.id} onChange={(event) => setPresetDrafts({ ...presetDrafts, [user.id]: event.target.value })} className={`mt-1 block ${inputClass}`}>
+                          <option value="">پیش‌فرض نقش</option>
+                          {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+                        </select>
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {!isCurrentAdmin && roleDraft !== user.role && (
+                          <button type="button" disabled={busy === user.id} onClick={() => saveRole(user)} className="min-h-10 rounded-full border border-tart-charcoal/15 px-3 text-xs font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red disabled:cursor-not-allowed disabled:opacity-40">اعمال نقش</button>
+                        )}
+                        {!isCurrentAdmin && (presetDraft || "") !== (user.preset_id ?? "") && (
+                          <button type="button" disabled={busy === user.id} onClick={() => applyPreset(user)} className="min-h-10 rounded-full border border-tart-charcoal/15 px-3 text-xs font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-40">اعمال پیش‌تنظیم</button>
+                        )}
+                      </div>
+                      {!isCurrentAdmin && presetName && <p className="w-full text-[10px] font-bold text-tart-green">پیش‌تنظیم فعال: {presetName}</p>}
                     </div>
 
                     <div className="flex items-center justify-between gap-3 lg:block">
@@ -237,7 +333,17 @@ export default function TeamAccessManager({
                       {user.must_change_password && user.is_active && <p className="mt-1 text-[10px] font-bold text-tart-brown">تغییر رمز در ورود لازم است</p>}
                     </div>
 
-                    <div className="flex justify-start lg:justify-end">
+                    <div className="flex flex-wrap justify-start gap-1.5 lg:justify-end lg:flex-col lg:items-end">
+                      {user.is_active && !isCurrentAdmin && !user.must_change_password && (
+                        <button type="button" disabled={busy === user.id} onClick={() => forcePasswordChange(user)} className="min-h-10 rounded-full border border-tart-charcoal/15 px-3 text-[11px] font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark disabled:cursor-wait disabled:opacity-50">
+                          اجبار تغییر رمز
+                        </button>
+                      )}
+                      {user.is_active && !isCurrentAdmin && (
+                        <button type="button" disabled={busy === user.id} onClick={() => revokeSessions(user)} className="min-h-10 rounded-full border border-tart-charcoal/15 px-3 text-[11px] font-bold transition-colors hover:border-tart-red/50 hover:text-tart-red-dark disabled:cursor-wait disabled:opacity-50">
+                          باطل‌کردن نشست‌ها
+                        </button>
+                      )}
                       {user.is_active && !isCurrentAdmin ? (
                         <button type="button" disabled={busy === user.id} onClick={() => deactivateUser(user)} className="min-h-10 rounded-full border border-tart-red/25 px-4 text-xs font-bold text-tart-red-dark transition-colors hover:bg-tart-red/8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red disabled:cursor-wait disabled:opacity-50">
                           {busy === user.id ? "در حال ذخیره…" : "غیرفعال‌کردن"}

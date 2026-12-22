@@ -54,8 +54,7 @@ const fullNav: { group: string; items: { href: string; label: string; icon: stri
     items: [
       { href: "/admin/reports", label: "گزارش‌ها", icon: "⇗" },
       { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
-      { href: "/admin/users", label: "کاربران", icon: "◎" },
-      { href: "/admin/permissions", label: "مجوزهای دسترسی", icon: "⚿" },
+      { href: "/admin/users", label: "حساب‌ها و دسترسی‌ها", icon: "◎" },
       { href: "/admin/audit", label: "گزارش رویدادها", icon: "⧉" }
     ]
   }
