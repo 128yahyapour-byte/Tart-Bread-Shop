@@ -3,7 +3,8 @@ import { contentHubItems } from "@/lib/shop-content";
 
 export const metadata = {
   title: "اطلاعات و آشنایی",
-  description: "دربارهٔ مجتمع نان تارت، بنیان‌گذار، افتخارات، برنامهٔ پخت، وبلاگ، پرسش‌های متداول، تماس و شرایط خرید نان تازه در کاشمر."
+  description: "دربارهٔ مجتمع نان تارت، بنیان‌گذار، افتخارات، برنامهٔ پخت، وبلاگ، پرسش‌های متداول، تماس و شرایط خرید نان تازه در کاشمر.",
+  alternates: { canonical: "/info" }
 };
 
 export default function InfoHubPage() {

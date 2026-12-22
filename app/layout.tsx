@@ -49,7 +49,6 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fa_IR",
     siteName: "مجتمع نان تارت",
-    url: "https://nantart.ir",
     title: "نان تارت کاشمر — TART BREAD",
     description: "ما نام کاشمر را با نان کاشمر پرآوازه می‌کنیم.",
     images: [ogImage]

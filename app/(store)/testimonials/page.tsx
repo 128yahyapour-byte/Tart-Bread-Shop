@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "بازخورد مشتریان",
-  description: "تجربهٔ مشتریان مجتمع نان تارت از نان تازه، سفارش و خدمات؛ نظر خود را هم با ما در میان بگذارید."
+  description: "تجربهٔ مشتریان مجتمع نان تارت از نان تازه، سفارش و خدمات؛ نظر خود را هم با ما در میان بگذارید.",
+  alternates: { canonical: "/testimonials" }
 };
 
 type Testimonial = { id: string; customer_name: string; rating: number; content: string; created_at: string };

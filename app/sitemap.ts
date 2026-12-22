@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { fallbackArticles, staticPageDefaults } from "@/lib/content";
 import { SITE_ORIGIN } from "@/lib/seo";
+import { loadBakeries } from "@/lib/bakeries";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 const publicPagePaths = ["/", "/products", "/schedule", "/blog", "/faq", "/testimonials"];
@@ -14,6 +15,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "/" ? 1 : path === "/products" ? 0.9 : 0.7
   }));
   const supabase = getSupabaseAdmin();
+
+  /* صفحه‌های عمده‌فروشی: فهرست و هر نانوایی، از فایل تنظیمات (بدون وابستگی به دیتابیس) */
+  try {
+    const bakeries = await loadBakeries();
+    entries.push({ url: `${SITE_ORIGIN}/b2b`, lastModified: now, changeFrequency: "daily", priority: 0.8 });
+    for (const bakery of bakeries) {
+      entries.push({ url: `${SITE_ORIGIN}/b2b/${bakery.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+    }
+  } catch {
+    /* فایل تنظیمات در دسترس نیست؛ بقیهٔ sitemap بدون خطا ساخته می‌شود */
+  }
 
   if (!supabase) {
     entries.push(...fallbackArticles.map((article) => ({
@@ -37,11 +49,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     supabase.from("static_pages").select("slug, updated_at, is_published")
   ]);
 
-  for (const product of productsResult.data ?? []) {
+  let products = productsResult.data ?? [];
+  if (productsResult.error) {
+    /* اگر ستون updated_at در دسترس نبود، فهرست محصولات را بدون آن بخوان تا از sitemap نیفتد */
+    console.error("[sitemap] products query failed:", String(productsResult.error.message ?? productsResult.error));
+    const retry = await supabase.from("products").select("slug").eq("is_active", true);
+    if (!retry.error) products = retry.data ?? [];
+  }
+
+  const dbPostSlugs = new Set((postsResult.data ?? []).map((post) => post.slug));
+  for (const product of products) {
     entries.push({ url: `${SITE_ORIGIN}/products/${product.slug}`, lastModified: product.updated_at ? new Date(product.updated_at) : now, changeFrequency: "weekly", priority: 0.7 });
   }
   for (const post of postsResult.data ?? []) {
     entries.push({ url: `${SITE_ORIGIN}/blog/${post.slug}`, lastModified: post.updated_at ? new Date(post.updated_at) : post.published_at ? new Date(post.published_at) : now, changeFrequency: "monthly", priority: 0.6 });
+  }
+  /* نوشته‌های پیش‌فرض که در دیتابیس نیستند هم در صفحهٔ وبلاگ زنده‌اند؛ از sitemap نیفتند */
+  for (const article of fallbackArticles) {
+    if (!dbPostSlugs.has(article.slug)) {
+      entries.push({ url: `${SITE_ORIGIN}/blog/${article.slug}`, lastModified: new Date(article.published_at), changeFrequency: "monthly", priority: 0.6 });
+    }
   }
 
   const pageRows = pagesResult.data ?? [];

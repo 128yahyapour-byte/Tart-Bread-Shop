@@ -27,12 +27,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     if (!fallback) return { title: "محصول پیدا نشد" };
     return {
       title: cleanBrandTitle(fallback.name) || fallback.name,
-      description: fallback.meta_description ?? fallback.short_description ?? undefined
+      description: fallback.meta_description ?? fallback.short_description ?? undefined,
+      alternates: { canonical: `/products/${params.slug}` }
     };
   }
   return {
     title: cleanBrandTitle(product.meta_title) || product.name,
-    description: product.meta_description ?? product.short_description ?? undefined
+    description: product.meta_description ?? product.short_description ?? undefined,
+    alternates: { canonical: `/products/${params.slug}` },
+    openGraph: { url: `/products/${params.slug}` }
   };
 }
 

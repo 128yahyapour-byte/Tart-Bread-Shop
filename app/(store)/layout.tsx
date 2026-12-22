@@ -3,6 +3,7 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import CartBadge from "@/components/cart/CartBadge";
 import ViewTransitions from "@/components/system/ViewTransitions";
 import BrandMark from "@/components/system/BrandMark";
+import StoreSearch from "@/components/system/StoreSearch";
 import { shopNav, contentSubmenu } from "@/lib/shop-content";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <CartProvider>
       <ViewTransitions />
       <div className="flex min-h-dvh flex-col pb-[calc(108px+env(safe-area-inset-bottom))] md:pb-0">
-        <a href="#main" className="fixed -top-16 z-50 bg-tart-red px-5 py-2.5 font-bold text-white focus:top-0">
+        <a href="#main" className="fixed -top-16 left-1/2 z-50 -translate-x-1/2 rounded-b-2xl bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(217,38,38,.35)] focus:top-0 focus:outline-none focus:ring-2 focus:ring-tart-charcoal/40">
           رفتن به محتوای اصلی
         </a>
         <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
@@ -79,6 +80,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               </div>
             </nav>
             <div className="flex items-center gap-2">
+              <StoreSearch />
               <a
                 href="tel:+985155253510"
                 className="hidden min-h-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red xl:inline-flex"

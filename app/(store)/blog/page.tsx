@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "مجلهٔ نان تارت",
-  description: "راهنمای انتخاب و نگهداری نان، داستان فرهنگ نان و روایت‌های مجتمع نان تارت در کاشمر."
+  description: "راهنمای انتخاب و نگهداری نان، داستان فرهنگ نان و روایت‌های مجتمع نان تارت در کاشمر.",
+  alternates: { canonical: "/blog" }
 };
 
 export default async function BlogPage() {

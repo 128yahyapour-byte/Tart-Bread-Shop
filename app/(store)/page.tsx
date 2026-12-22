@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: shopHomeCopy.metadataTitle,
-  description: shopHomeCopy.metadataDescription
+  description: shopHomeCopy.metadataDescription,
+  alternates: { canonical: "/" }
 };
 
 const PRODUCT_SELECT =

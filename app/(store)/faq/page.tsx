@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "پرسش‌های متداول",
-  description: "پاسخ پرسش‌های رایج دربارهٔ محصولات، ثبت سفارش، ارسال و کیفیت نان مجتمع نان تارت."
+  description: "پاسخ پرسش‌های رایج دربارهٔ محصولات، ثبت سفارش، ارسال و کیفیت نان مجتمع نان تارت.",
+  alternates: { canonical: "/faq" }
 };
 
 export default async function FaqPage() {
