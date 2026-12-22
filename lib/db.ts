@@ -356,6 +356,8 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
     if (this.singleMode === "none") return { data: data as unknown as T, error: null, count };
     if (data.length === 1) return { data: data[0] as unknown as T, error: null, count };
     if (!data.length) {
+      /* مثل Supabase: maybeSingle در نبود ردیف خطا نمی‌دهد و فقط null برمی‌گرداند */
+      if (this.singleMode === "maybe") return { data: null as unknown as T, error: null, count };
       return { data: null as unknown as T, error: { message: "نتیجه‌ای یافت نشد", code: "PGRST116" }, count };
     }
     return { data: null as unknown as T, error: { message: "بیش از یک نتیجه یافت شد" }, count };
@@ -530,12 +532,12 @@ export async function dbRpc<T = any>(name: string, params: Record<string, unknow
   if (!IDENT.test(name)) return { data: null as unknown as T, error: { message: "نام تابع نامعتبر است" } };
   const keys = Object.keys(params);
   const placeholders = keys.map((__, index) => `$${index + 1}`).join(", ");
-  // آرگومان‌های jsonb (مثل p_order و p_items) به‌صورت متن JSON فرستاده می‌شوند
-  // تا Postgres آن‌ها را با امضای تابع cast کند.
+  /* مقادیر شیء و آرایه دست‌نخورده به postgres.js داده می‌شوند تا برای
+     پارامترهای jsonb فقط یک‌بار JSON شوند؛ JSON.stringify پیش از این باعث
+     دوباره‌کدشدن و دریافت رشتهٔ JSON به‌جای آرایه/شیء در تابع می‌شد. */
   const values = keys.map((key) => {
     const value = params[key];
     if (value === null || value === undefined) return null;
-    if (typeof value === "object" && !(value instanceof Date) && !Buffer.isBuffer(value)) return JSON.stringify(value);
     return value;
   });
   try {
