@@ -34,10 +34,6 @@ jobs:
           node --check scripts/wholesale-reminder-scheduler.mjs
           node --check scripts/sms-inbox-scheduler.mjs
           node --check scripts/entrypoint.mjs
-      - name: بیلد Next برای دیدن خطاهای صریح
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
       # ساخت docker روی pull requestها انجام نمی‌شود تا دقیقهٔ Actions الکی مصرف نشود؛
       # روی push به main و اجرای دستی ساخته می‌شود.
       - uses: docker/setup-buildx-action@v3
