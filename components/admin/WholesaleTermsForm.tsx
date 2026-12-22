@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { WHOLESALE_METHOD_LABELS, WHOLESALE_PAYMENT_METHODS, type WholesalePaymentMethod } from "@/lib/wholesale";
+import { showAdminToast } from "@/components/admin/AdminToast";
+import { useLiveData } from "@/components/admin/AdminLive";
 
 export default function WholesaleTermsForm({
   customerId,
@@ -15,12 +17,11 @@ export default function WholesaleTermsForm({
     payment_due_days: number;
   } | null;
 }) {
-  const [active, setActive] = useState(Boolean(initialTerms?.is_active));
-  const [methods, setMethods] = useState<WholesalePaymentMethod[]>(initialTerms?.payment_methods ?? ["card_to_card"]);
-  const [creditLimit, setCreditLimit] = useState(String(initialTerms?.credit_limit ?? 0));
-  const [dueDays, setDueDays] = useState(String(initialTerms?.payment_due_days ?? 14));
+  const [active, setActive] = useLiveData(Boolean(initialTerms?.is_active));
+  const [methods, setMethods] = useLiveData<WholesalePaymentMethod[]>(initialTerms?.payment_methods ?? ["card_to_card"]);
+  const [creditLimit, setCreditLimit] = useLiveData(String(initialTerms?.credit_limit ?? 0));
+  const [dueDays, setDueDays] = useLiveData(String(initialTerms?.payment_due_days ?? 14));
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   function toggleMethod(method: WholesalePaymentMethod) {
     setMethods((current) => current.includes(method) ? current.filter((item) => item !== method) : [...current, method]);
@@ -28,7 +29,6 @@ export default function WholesaleTermsForm({
 
   async function save() {
     setBusy(true);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/customers/${customerId}/wholesale-terms`, {
         method: "PUT",
@@ -41,9 +41,9 @@ export default function WholesaleTermsForm({
         })
       });
       const result = await response.json();
-      setMessage({ ok: Boolean(response.ok && result.ok), text: result.message ?? "ذخیره انجام نشد." });
+      showAdminToast(response.ok && result.ok ? "ok" : "err", result.message ?? "ذخیره انجام نشد.");
     } catch {
-      setMessage({ ok: false, text: "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -87,7 +87,6 @@ export default function WholesaleTermsForm({
         </label>
       </div>
 
-      {message && <p role={message.ok ? "status" : "alert"} className={`mt-3 rounded-xl px-3 py-2 text-xs leading-6 ${message.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{message.text}</p>}
       <button type="button" onClick={() => void save()} disabled={busy || methods.length === 0} className="mt-4 rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-50">
         {busy ? "در حال ذخیره…" : "ذخیرهٔ شرایط عمده"}
       </button>

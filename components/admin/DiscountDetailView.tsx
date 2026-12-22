@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -51,7 +52,6 @@ export default function DiscountDetailView({
   const router = useRouter();
   const [detail, setDetail] = useState(initialDetail);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     if (initialDetail) setDetail(initialDetail);
@@ -76,19 +76,18 @@ export default function DiscountDetailView({
     if (!discount || !discount.is_active || busy) return;
     if (!(await confirmAction(`کد تخفیف «${discount.code}» متوقف شود؟ بعد از توقف در تسویه پذیرفته نمی‌شود.`))) return;
     setBusy(true);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/discounts/${encodeURIComponent(discount.id)}/stop`, { method: "POST" });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "توقف کد تخفیف انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "توقف کد تخفیف انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
       setDetail((current) => current ? { ...current, discount: { ...current.discount, is_active: false } } : current);
-      setNotice({ type: "ok", text: result.message ?? "کد تخفیف متوقف شد." });
+      showAdminToast("ok", result.message ?? "کد تخفیف متوقف شد.");
       router.refresh();
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -152,15 +151,6 @@ export default function DiscountDetailView({
         </div>
       </header>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
       {loadError && (
         <p role="alert" className="rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">
           {loadError}

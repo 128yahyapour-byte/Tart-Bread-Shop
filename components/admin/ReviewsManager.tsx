@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 interface Review {
   id: string;
@@ -28,11 +29,9 @@ export default function ReviewsManager({ initial }: { initial: Review[] }) {
     Object.fromEntries(initial.map((review) => [review.id, review.admin_reply ?? ""]))
   );
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
 
   async function save(id: string, body: Record<string, unknown>) {
     setBusyId(id);
-    setMessage("");
     try {
       const response = await fetch(`/api/admin/reviews/${id}`, {
         method: "PATCH",
@@ -40,10 +39,10 @@ export default function ReviewsManager({ initial }: { initial: Review[] }) {
         body: JSON.stringify(body)
       });
       const result = await response.json();
-      setMessage(result.message ?? "ذخیره انجام نشد.");
+      showAdminToast(result.ok ? "ok" : "err", result.message ?? "ذخیره انجام نشد.");
       if (result.ok) router.refresh();
     } catch {
-      setMessage("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusyId(null);
     }
@@ -51,7 +50,6 @@ export default function ReviewsManager({ initial }: { initial: Review[] }) {
 
   return (
     <div className="space-y-3">
-      {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message}</p>}
       {initial.map((review) => (
         <article key={review.id} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
           <div className="flex flex-wrap items-center gap-2">

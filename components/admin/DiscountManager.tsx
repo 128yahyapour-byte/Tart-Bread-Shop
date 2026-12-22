@@ -1,8 +1,17 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import {
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminResultsCount
+} from "@/components/admin/AdminPageChrome";
+import { showAdminToast } from "@/components/admin/AdminToast";
+import { useLiveData } from "@/components/admin/AdminLive";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import AdminPagination from "@/components/admin/AdminPagination";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber, formatToman } from "@/lib/money";
@@ -23,8 +32,6 @@ import {
   type DiscountSummary,
   type DiscountType
 } from "@/lib/discount-codes";
-
-type Notice = { type: "ok" | "err"; text: string };
 
 type FormState = {
   code: string;
@@ -176,13 +183,12 @@ export default function DiscountManager({
   initialError: string | null;
   today: string;
 }) {
-  const [codes, setCodes] = useState<DiscountCode[]>(initialData?.codes ?? []);
-  const [summary, setSummary] = useState<DiscountSummary>(initialData?.summary ?? emptySummary(today));
-  const [products, setProducts] = useState<DiscountProduct[]>(initialData?.products ?? []);
-  const [categories, setCategories] = useState<DiscountCategory[]>(initialData?.categories ?? []);
+  const [codes, setCodes] = useLiveData<DiscountCode[]>(initialData?.codes ?? []);
+  const [summary, setSummary] = useLiveData<DiscountSummary>(initialData?.summary ?? emptySummary(today));
+  const [products, setProducts] = useLiveData<DiscountProduct[]>(initialData?.products ?? []);
+  const [categories, setCategories] = useLiveData<DiscountCategory[]>(initialData?.categories ?? []);
   const [loading, setLoading] = useState(!initialData && !initialError);
   const [loadError, setLoadError] = useState(initialError ?? "");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [q, setQ] = useState("");
@@ -229,6 +235,20 @@ export default function DiscountManager({
       return matchesQuery && matchesStatus && matchesType;
     });
   }, [codes, q, statusFilter, typeFilter]);
+  const hasActiveFilters = Boolean(q.trim() || statusFilter !== "all" || typeFilter !== "all");
+
+  /* صفحه‌بندی فهرست کدها در سمت مرورگر: ۱۵ کد در هر صفحه، بدون ریلود */
+  const CODES_PAGE_SIZE = 15;
+  const [codesPage, setCodesPage] = useState(1);
+  useEffect(() => {
+    setCodesPage(1);
+  }, [q, statusFilter, typeFilter, codes]);
+  const codesPages = Math.max(1, Math.ceil(filtered.length / CODES_PAGE_SIZE));
+  const safeCodesPage = Math.min(codesPage, codesPages);
+  const visibleCodes = useMemo(
+    () => filtered.slice((safeCodesPage - 1) * CODES_PAGE_SIZE, safeCodesPage * CODES_PAGE_SIZE),
+    [filtered, safeCodesPage]
+  );
 
   const targetOptions: { id: string; name: string; inactive?: boolean }[] = form.appliesTo === "product"
     ? products.map((product) => ({ id: product.id, name: product.name, inactive: !product.is_active }))
@@ -238,7 +258,6 @@ export default function DiscountManager({
 
   function updateForm(patch: Partial<FormState>) {
     setForm((current) => ({ ...current, ...patch }));
-    setNotice(null);
   }
 
   function resetForm() {
@@ -253,67 +272,65 @@ export default function DiscountManager({
         ? [...current.appliesToIds, id]
         : current.appliesToIds.filter((entry) => entry !== id)
     }));
-    setNotice(null);
   }
 
   function startEdit(code: DiscountCode) {
     setEditingId(code.id);
     setForm(formFromCode(code));
-    setNotice({ type: "ok", text: `ویرایش کد «${code.code}»؛ تغییرات را ذخیره کنید.` });
+    showAdminToast("ok", `ویرایش کد «${code.code}»؛ تغییرات را ذخیره کنید.`);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    setNotice(null);
 
     const code = form.code.trim().toUpperCase();
     if (code.length < 3) {
-      setNotice({ type: "err", text: "کد تخفیف باید دست‌کم ۳ نویسه باشد." });
+      showAdminToast("err", "کد تخفیف باید دست‌کم ۳ نویسه باشد.");
       return;
     }
     if (code.length > 50) {
-      setNotice({ type: "err", text: "کد تخفیف حداکثر ۵۰ نویسه است." });
+      showAdminToast("err", "کد تخفیف حداکثر ۵۰ نویسه است.");
       return;
     }
     if (!DISCOUNT_CODE_PATTERN.test(code)) {
-      setNotice({ type: "err", text: "کد تخفیف فقط حروف انگلیسی، عدد، خط تیره یا زیرخط می‌پذیرد." });
+      showAdminToast("err", "کد تخفیف فقط حروف انگلیسی، عدد، خط تیره یا زیرخط می‌پذیرد.");
       return;
     }
     if (form.title.trim().length > 255) {
-      setNotice({ type: "err", text: "عنوان طولانی است؛ حداکثر ۲۵۵ نویسه." });
+      showAdminToast("err", "عنوان طولانی است؛ حداکثر ۲۵۵ نویسه.");
       return;
     }
     if (form.description.trim().length > 1000) {
-      setNotice({ type: "err", text: "توضیح طولانی است؛ حداکثر ۱۰۰۰ نویسه." });
+      showAdminToast("err", "توضیح طولانی است؛ حداکثر ۱۰۰۰ نویسه.");
       return;
     }
     const value = Number(form.value.trim());
     if (form.value.trim() === "" || !Number.isFinite(value) || !Number.isInteger(value) || value < 1) {
-      setNotice({ type: "err", text: "مقدار تخفیف باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "مقدار تخفیف باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (value > 1_000_000_000) {
-      setNotice({ type: "err", text: "مقدار تخفیف بیش از حد مجاز است." });
+      showAdminToast("err", "مقدار تخفیف بیش از حد مجاز است.");
       return;
     }
     if (form.type === "percent" && value > 100) {
-      setNotice({ type: "err", text: "درصد تخفیف باید بین ۱ تا ۱۰۰ باشد." });
+      showAdminToast("err", "درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.");
       return;
     }
     const maxDiscountAmount = parseOptional(form.maxDiscountAmount);
     if (maxDiscountAmount === "invalid" || (maxDiscountAmount !== null && (!Number.isInteger(maxDiscountAmount) || maxDiscountAmount < 1))) {
-      setNotice({ type: "err", text: "سقف تخفیف باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف تخفیف باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     const minOrderAmount = parseOptional(form.minOrderAmount);
     if (minOrderAmount === "invalid" || (minOrderAmount !== null && (!Number.isInteger(minOrderAmount) || minOrderAmount < 0))) {
-      setNotice({ type: "err", text: "حداقل مبلغ سفارش باید عدد صحیح باشد." });
+      showAdminToast("err", "حداقل مبلغ سفارش باید عدد صحیح باشد.");
       return;
     }
     const maxUses = parseOptional(form.maxUses);
     if (maxUses === "invalid" || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1))) {
-      setNotice({ type: "err", text: "سقف کل استفاده باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف کل استفاده باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     const maxUsesPerCustomer = parseOptional(form.maxUsesPerCustomer);
@@ -321,25 +338,25 @@ export default function DiscountManager({
       maxUsesPerCustomer === "invalid" ||
       (maxUsesPerCustomer !== null && (!Number.isInteger(maxUsesPerCustomer) || maxUsesPerCustomer < 1))
     ) {
-      setNotice({ type: "err", text: "سقف استفادهٔ هر مشتری باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف استفادهٔ هر مشتری باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (maxUsesPerCustomer !== null && maxUsesPerCustomer > 1000) {
-      setNotice({ type: "err", text: "سقف استفادهٔ هر مشتری بیش از حد مجاز است." });
+      showAdminToast("err", "سقف استفادهٔ هر مشتری بیش از حد مجاز است.");
       return;
     }
     if (form.appliesTo !== "all" && form.appliesToIds.length === 0) {
-      setNotice({
-        type: "err",
-        text: form.appliesTo === "product" ? "دست‌کم یک محصول را انتخاب کنید." : "دست‌کم یک دسته را انتخاب کنید."
-      });
+      showAdminToast(
+        "err",
+        form.appliesTo === "product" ? "دست‌کم یک محصول را انتخاب کنید." : "دست‌کم یک دسته را انتخاب کنید."
+      );
       return;
     }
     if (form.startsDate && form.expiresDate) {
       const startClock = form.startsTime || "00:00";
       const endClock = form.expiresTime || "23:59";
       if (`${form.expiresDate}T${endClock}` <= `${form.startsDate}T${startClock}`) {
-        setNotice({ type: "err", text: "زمان پایان باید بعد از زمان شروع باشد." });
+        showAdminToast("err", "زمان پایان باید بعد از زمان شروع باشد.");
         return;
       }
     }
@@ -382,14 +399,14 @@ export default function DiscountManager({
       );
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "ذخیرهٔ کد تخفیف انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "ذخیرهٔ کد تخفیف انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "کد تخفیف ذخیره شد." });
+      showAdminToast("ok", result.message ?? "کد تخفیف ذخیره شد.");
       resetForm();
       setReloadKey((key) => key + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setSaving(false);
     }
@@ -398,7 +415,6 @@ export default function DiscountManager({
   async function toggleActive(code: DiscountCode) {
     if (busyId) return;
     setBusyId(code.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/discounts/${encodeURIComponent(code.id)}/toggle`, {
         method: "POST",
@@ -407,13 +423,13 @@ export default function DiscountManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "تغییر وضعیت کد تخفیف انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "تغییر وضعیت کد تخفیف انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "وضعیت کد تخفیف تغییر کرد." });
+      showAdminToast("ok", result.message ?? "وضعیت کد تخفیف تغییر کرد.");
       setReloadKey((key) => key + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusyId(null);
     }
@@ -423,19 +439,18 @@ export default function DiscountManager({
     if (busyId) return;
     if (!(await confirmAction(`کد تخفیف «${code.code}» حذف شود؟ این کار برگشت‌پذیر نیست.`))) return;
     setBusyId(code.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/discounts/${encodeURIComponent(code.id)}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "حذف کد تخفیف انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "حذف کد تخفیف انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "کد تخفیف حذف شد." });
+      showAdminToast("ok", result.message ?? "کد تخفیف حذف شد.");
       if (editingId === code.id) resetForm();
       setReloadKey((key) => key + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusyId(null);
     }
@@ -443,13 +458,78 @@ export default function DiscountManager({
 
   return (
     <div className="space-y-5">
-      <header>
-        <p className="text-xs font-bold text-tart-red-dark">فروش و بازاریابی</p>
-        <h1 className="mt-1 text-2xl font-extrabold">مدیریت تخفیف‌ها</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
-          کدهای تخفیف فروشگاه را بسازید، ویرایش کنید، سریع فعال یا غیرفعال کنید و قواعدی را که تسویه به آن‌ها توجه می‌کند مدیریت کنید.
-        </p>
-      </header>
+      <AdminPageHeader
+        eyebrow="فروش و بازاریابی"
+        title="مدیریت تخفیف‌ها"
+        description="کدهای تخفیف فروشگاه را بسازید، ویرایش کنید، سریع فعال یا غیرفعال کنید و قواعدی را که تسویه به آن‌ها توجه می‌کند مدیریت کنید."
+        actions={
+          <button
+            type="button"
+            onClick={() => resetForm()}
+            className="rounded-full bg-tart-red px-5 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark"
+          >
+            کد جدید
+          </button>
+        }
+      />
+
+      <AdminFilterBar
+        label="فیلتر کدهای تخفیف"
+        clear={
+          hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                setStatusFilter("all");
+                setTypeFilter("all");
+              }}
+              className="inline-flex min-h-10 items-center rounded-full border border-tart-charcoal/10 bg-tart-cream px-4 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+            >
+              پاک‌کردن فیلترها
+            </button>
+          ) : null
+        }
+      >
+        <div className="grid gap-2 sm:grid-cols-[1.5fr_1fr_1fr]">
+          <label className="block">
+            <span className="sr-only">جست‌وجوی کد تخفیف</span>
+            <input
+              value={q}
+              onChange={(event) => setQ(event.target.value)}
+              maxLength={100}
+              placeholder="جست‌وجوی کد یا عنوان…"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="sr-only">فیلتر وضعیت</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as "all" | DiscountStatus)}
+              className={inputClass}
+            >
+              <option value="all">همهٔ وضعیت‌ها</option>
+              {DISCOUNT_STATUSES.map((status) => (
+                <option key={status} value={status}>{DISCOUNT_STATUS_LABELS[status]}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="sr-only">فیلتر نوع تخفیف</span>
+            <select
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value as "all" | DiscountType)}
+              className={inputClass}
+            >
+              <option value="all">همهٔ نوع‌ها</option>
+              {DISCOUNT_TYPES.map((type) => (
+                <option key={type} value={type}>{DISCOUNT_TYPE_LABELS[type]}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </AdminFilterBar>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <article className="rounded-2xl border border-tart-red/15 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
@@ -473,77 +553,17 @@ export default function DiscountManager({
         </article>
       </div>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-2xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
-
       <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
         <section
           className="min-w-0 overflow-hidden rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]"
           aria-labelledby="discounts-list-title"
         >
           <div className="border-b border-tart-charcoal/8 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 id="discounts-list-title" className="text-base font-extrabold">کدهای تخفیف</h2>
-                <p className="mt-1 text-xs text-tart-muted">
-                  {faNumber(filtered.length)} از {faNumber(codes.length)} کد
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setNotice(null);
-                }}
-                className="rounded-full border border-tart-charcoal/10 px-4 py-1.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
-              >
-                کد جدید
-              </button>
-            </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-[1.5fr_1fr_1fr]">
-              <label className="block">
-                <span className="sr-only">جست‌وجوی کد تخفیف</span>
-                <input
-                  value={q}
-                  onChange={(event) => setQ(event.target.value)}
-                  maxLength={100}
-                  placeholder="جست‌وجوی کد یا عنوان…"
-                  className={inputClass}
-                />
-              </label>
-              <label className="block">
-                <span className="sr-only">فیلتر وضعیت</span>
-                <select
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as "all" | DiscountStatus)}
-                  className={inputClass}
-                >
-                  <option value="all">همهٔ وضعیت‌ها</option>
-                  {DISCOUNT_STATUSES.map((status) => (
-                    <option key={status} value={status}>{DISCOUNT_STATUS_LABELS[status]}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="sr-only">فیلتر نوع تخفیف</span>
-                <select
-                  value={typeFilter}
-                  onChange={(event) => setTypeFilter(event.target.value as "all" | DiscountType)}
-                  className={inputClass}
-                >
-                  <option value="all">همهٔ نوع‌ها</option>
-                  {DISCOUNT_TYPES.map((type) => (
-                    <option key={type} value={type}>{DISCOUNT_TYPE_LABELS[type]}</option>
-                  ))}
-                </select>
-              </label>
+            <div>
+              <h2 id="discounts-list-title" className="text-base font-extrabold">کدهای تخفیف</h2>
+              <p className="mt-1 text-xs text-tart-muted">
+                {faNumber(filtered.length)} از {faNumber(codes.length)} کد
+              </p>
             </div>
           </div>
 
@@ -566,133 +586,156 @@ export default function DiscountManager({
                 : "کد تخفیفی با این جست‌وجو و فیلترها پیدا نشد."}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-right text-xs">
-                <thead className="bg-tart-cream text-[11px] text-tart-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 font-bold">کد و عنوان</th>
-                    <th scope="col" className="px-4 py-3 font-bold">وضعیت</th>
-                    <th scope="col" className="px-4 py-3 font-bold">نوع و مقدار</th>
-                    <th scope="col" className="px-4 py-3 font-bold">بازهٔ اعتبار</th>
-                    <th scope="col" className="px-4 py-3 font-bold">استفاده</th>
-                    <th scope="col" className="px-4 py-3 font-bold">اقدام‌ها</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-tart-charcoal/8">
-                  {filtered.map((code) => {
-                    const percentUsed = code.max_uses !== null && code.max_uses > 0
-                      ? Math.min(100, Math.round((code.used_count / code.max_uses) * 100))
-                      : null;
-                    return (
-                      <tr key={code.id} className="align-top">
-                        <td className="px-4 py-3">
-                          <strong dir="ltr" className="block font-latin text-sm font-extrabold">{code.code}</strong>
-                          {code.title && <p className="mt-1 text-[11px] leading-5 text-tart-muted">{code.title}</p>}
-                          <p className="mt-1 text-[10px] leading-5 text-tart-muted">
-                            {code.applies_to_label}
-                            {code.applies_to_names.length > 0 ? `: ${code.applies_to_names.join("، ")}` : ""}
+            <AdminResponsiveTable
+              wrapperClassName="overflow-x-auto"
+              tableClassName="w-full min-w-[720px] text-right text-xs"
+            >
+              <thead className="bg-tart-cream text-[11px] text-tart-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-bold">کد و عنوان</th>
+                  <th scope="col" className="px-4 py-3 font-bold">وضعیت</th>
+                  <th scope="col" className="px-4 py-3 font-bold">نوع و مقدار</th>
+                  <th scope="col" className="px-4 py-3 font-bold">بازهٔ اعتبار</th>
+                  <th scope="col" className="px-4 py-3 font-bold">استفاده</th>
+                  <th scope="col" className="px-4 py-3 font-bold">اقدام‌ها</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-tart-charcoal/8">
+                {visibleCodes.map((code) => {
+                  const percentUsed = code.max_uses !== null && code.max_uses > 0
+                    ? Math.min(100, Math.round((code.used_count / code.max_uses) * 100))
+                    : null;
+                  return (
+                    <tr key={code.id} className="align-top">
+                      <td data-label="کد و عنوان" data-card="primary" className="px-4 py-3">
+                        <strong dir="ltr" className="block font-latin text-sm font-extrabold">{code.code}</strong>
+                        {code.title && <p className="mt-1 text-[11px] leading-5 text-tart-muted">{code.title}</p>}
+                        <p className="mt-1 text-[10px] leading-5 text-tart-muted">
+                          {code.applies_to_label}
+                          {code.applies_to_names.length > 0 ? `: ${code.applies_to_names.join("، ")}` : ""}
+                        </p>
+                        {(code.first_order_only || code.new_customers_only || code.vip_only || code.auto_apply || code.stackable || !code.combine_with_points || !code.combine_with_referral) && (
+                          <p className="mt-1 flex flex-wrap gap-1">
+                            {code.auto_apply && (
+                              <span className="rounded-full bg-tart-red/10 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">اعمال خودکار</span>
+                            )}
+                            {code.stackable && (
+                              <span className="rounded-full bg-tart-green/10 px-2 py-0.5 text-[10px] font-bold text-tart-green">قابل روی‌هم‌افتادن</span>
+                            )}
+                            {!code.combine_with_points && (
+                              <span className="rounded-full bg-tart-charcoal/8 px-2 py-0.5 text-[10px] font-bold text-tart-muted">بدون امتیاز</span>
+                            )}
+                            {!code.combine_with_referral && (
+                              <span className="rounded-full bg-tart-charcoal/8 px-2 py-0.5 text-[10px] font-bold text-tart-muted">بدون کد معرف</span>
+                            )}
+                            {code.first_order_only && (
+                              <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط اولین سفارش</span>
+                            )}
+                            {code.new_customers_only && (
+                              <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط مشتری جدید</span>
+                            )}
+                            {code.vip_only && (
+                              <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط مشتری ویژه</span>
+                            )}
                           </p>
-                          {(code.first_order_only || code.new_customers_only || code.vip_only || code.auto_apply || code.stackable || !code.combine_with_points || !code.combine_with_referral) && (
-                            <p className="mt-1 flex flex-wrap gap-1">
-                              {code.auto_apply && (
-                                <span className="rounded-full bg-tart-red/10 px-2 py-0.5 text-[10px] font-bold text-tart-red-dark">اعمال خودکار</span>
-                              )}
-                              {code.stackable && (
-                                <span className="rounded-full bg-tart-green/10 px-2 py-0.5 text-[10px] font-bold text-tart-green">قابل روی‌هم‌افتادن</span>
-                              )}
-                              {!code.combine_with_points && (
-                                <span className="rounded-full bg-tart-charcoal/8 px-2 py-0.5 text-[10px] font-bold text-tart-muted">بدون امتیاز</span>
-                              )}
-                              {!code.combine_with_referral && (
-                                <span className="rounded-full bg-tart-charcoal/8 px-2 py-0.5 text-[10px] font-bold text-tart-muted">بدون کد معرف</span>
-                              )}
-                              {code.first_order_only && (
-                                <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط اولین سفارش</span>
-                              )}
-                              {code.new_customers_only && (
-                                <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط مشتری جدید</span>
-                              )}
-                              {code.vip_only && (
-                                <span className="rounded-full bg-tart-gold/15 px-2 py-0.5 text-[10px] font-bold text-tart-brown">فقط مشتری ویژه</span>
-                              )}
-                            </p>
-                          )}
-                          <p className="mt-1 text-[10px] text-tart-muted">
-                            حداقل سفارش: {code.min_order_amount > 0 ? formatToman(code.min_order_amount) : "بدون حداقل"}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${statusChipClass[code.status]}`}>
-                            {code.status_label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="block text-[11px] font-bold">{code.type_label}</span>
-                          <span className="mt-1 block font-nums text-[11px] text-tart-muted">{valueLabel(code)}</span>
-                        </td>
-                        <td className="px-4 py-3 text-[11px] leading-5 text-tart-muted">{rangeLabel(code)}</td>
-                        <td className="px-4 py-3">
-                          <p className="font-nums text-[11px] font-bold">
-                            {faNumber(code.used_count)}
-                            {code.max_uses !== null ? ` از ${faNumber(code.max_uses)}` : " · بدون سقف"}
-                          </p>
-                          {percentUsed !== null && (
-                            <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-tart-charcoal/8" aria-hidden="true">
-                              <span
-                                className={`block h-full rounded-full ${percentUsed >= 100 ? "bg-tart-red" : "bg-tart-gold"}`}
-                                style={{ width: `${percentUsed}%` }}
-                              />
-                            </div>
-                          )}
-                          <p className="mt-1 text-[10px] text-tart-muted">
-                            هر مشتری حداکثر {faNumber(code.max_uses_per_customer)} بار
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-col gap-1.5">
-                            <a
-                              href={`/admin/discounts/${code.id}`}
-                              className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-center text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
-                            >
-                              تاریخچه
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => startEdit(code)}
-                              className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
-                            >
-                              ویرایش
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void toggleActive(code)}
-                              disabled={busyId !== null}
-                              className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark disabled:opacity-50"
-                            >
-                              {busyId === code.id ? "در حال ثبت…" : code.is_active ? "غیرفعال کن" : "فعال کن"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void remove(code)}
-                              disabled={busyId !== null}
-                              className="rounded-full border border-tart-red/20 px-3 py-1.5 text-[11px] font-bold text-tart-red-dark transition hover:bg-tart-red/8 disabled:opacity-50"
-                            >
-                              حذف
-                            </button>
+                        )}
+                        <p className="mt-1 text-[10px] text-tart-muted">
+                          حداقل سفارش: {code.min_order_amount > 0 ? formatToman(code.min_order_amount) : "بدون حداقل"}
+                        </p>
+                      </td>
+                      <td data-label="وضعیت" data-card="status" className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${statusChipClass[code.status]}`}>
+                          {code.status_label}
+                        </span>
+                      </td>
+                      <td data-label="نوع و مقدار" data-card="amount" className="px-4 py-3">
+                        <span className="block text-[11px] font-bold">{code.type_label}</span>
+                        <span className="mt-1 block font-nums text-[11px] text-tart-muted">{valueLabel(code)}</span>
+                      </td>
+                      <td data-label="بازهٔ اعتبار" className="px-4 py-3 text-[11px] leading-5 text-tart-muted">{rangeLabel(code)}</td>
+                      <td data-label="استفاده" className="px-4 py-3">
+                        <p className="font-nums text-[11px] font-bold">
+                          {faNumber(code.used_count)}
+                          {code.max_uses !== null ? ` از ${faNumber(code.max_uses)}` : " · بدون سقف"}
+                        </p>
+                        {percentUsed !== null && (
+                          <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-tart-charcoal/8" aria-hidden="true">
+                            <span
+                              className={`block h-full rounded-full ${percentUsed >= 100 ? "bg-tart-red" : "bg-tart-gold"}`}
+                              style={{ width: `${percentUsed}%` }}
+                            />
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        )}
+                        <p className="mt-1 text-[10px] text-tart-muted">
+                          هر مشتری حداکثر {faNumber(code.max_uses_per_customer)} بار
+                        </p>
+                      </td>
+                      <td data-label="اقدام‌ها" data-card="actions" className="px-4 py-3">
+                        <div className="flex flex-col gap-1.5">
+                          <a
+                            href={`/admin/discounts/${code.id}`}
+                            className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-center text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
+                          >
+                            تاریخچه
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(code)}
+                            className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
+                          >
+                            ویرایش
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void toggleActive(code)}
+                            disabled={busyId !== null}
+                            className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark disabled:opacity-50"
+                          >
+                            {busyId === code.id ? "در حال ثبت…" : code.is_active ? "غیرفعال کن" : "فعال کن"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void remove(code)}
+                            disabled={busyId !== null}
+                            className="rounded-full border border-tart-red/20 px-3 py-1.5 text-[11px] font-bold text-tart-red-dark transition hover:bg-tart-red/8 disabled:opacity-50"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </AdminResponsiveTable>
+          )}
+
+          {!loading && filtered.length === 0 && (
+            <div className="border-t border-tart-charcoal/8 px-4 py-3">
+              <AdminResultsCount>
+                {faNumber(filtered.length)} از {faNumber(codes.length)} کد
+              </AdminResultsCount>
+            </div>
+          )}
+
+          {!loading && filtered.length > 0 && (
+            <div id="discounts-list-top" className="border-t border-tart-charcoal/8 px-4 py-3 scroll-mt-24">
+              <AdminPagination
+                page={safeCodesPage}
+                pages={codesPages}
+                total={filtered.length}
+                unit="کد تخفیف"
+                anchorId="discounts-list-top"
+                onPageChange={setCodesPage}
+                label="صفحه"
+              />
             </div>
           )}
         </section>
 
         <form
           onSubmit={(event) => void save(event)}
-          className="h-fit space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:sticky lg:top-4"
+          className="h-fit space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:sticky lg:top-40"
           aria-labelledby="discount-form-title"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -702,10 +745,7 @@ export default function DiscountManager({
             {editingId && (
               <button
                 type="button"
-                onClick={() => {
-                  resetForm();
-                  setNotice(null);
-                }}
+                onClick={() => resetForm()}
                 className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
               >
                 انصراف از ویرایش

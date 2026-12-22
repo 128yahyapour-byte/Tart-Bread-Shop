@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { formatToman, faNumber } from "@/lib/money";
+import { showAdminToast } from "@/components/admin/AdminToast";
 import type { CashDrawerClose, CashDrawerData, CashDrawerOrder, CashDrawerSummary } from "@/lib/cash-drawer";
 
-type Notice = { type: "ok" | "err"; text: string };
 type MarkField = "cash_received" | "courier_handover";
 
 const paymentMethodLabels: Record<string, string> = {
@@ -66,7 +67,6 @@ export default function CashDrawerManager({
   const [data, setData] = useState<CashDrawerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [countedCash, setCountedCash] = useState("");
@@ -74,13 +74,19 @@ export default function CashDrawerManager({
   const [savingClose, setSavingClose] = useState(false);
   const [reopenNote, setReopenNote] = useState("");
   const [reopening, setReopening] = useState(false);
+  const liveTick = useAdminLiveTick();
+  const loadedDate = useRef<string | null>(null);
 
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setData(null);
+    const dateChanged = loadedDate.current !== date;
+    if (dateChanged) {
+      loadedDate.current = date;
+      setLoading(true);
+      setLoadError("");
+      setData(null);
+    }
     fetch(`/api/admin/cash-drawer?date=${encodeURIComponent(date)}`, {
       cache: "no-store",
       signal: controller.signal
@@ -106,7 +112,7 @@ export default function CashDrawerManager({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, reloadKey]);
+  }, [date, reloadKey, liveTick]);
 
   const summary: CashDrawerSummary = data?.summary ?? {
     cashOnDelivery: 0,
@@ -143,7 +149,6 @@ export default function CashDrawerManager({
   async function toggleOrder(order: CashDrawerOrder, field: MarkField, value: boolean) {
     if (busyOrderId) return;
     setBusyOrderId(order.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/cash-drawer/orders/${encodeURIComponent(order.id)}`, {
         method: "PATCH",
@@ -152,10 +157,10 @@ export default function CashDrawerManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "ذخیرهٔ تغییر صندوق روز انجام نشد.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
       setReloadKey((key) => key + 1);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ تغییر صندوق روز انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ تغییر صندوق روز انجام نشد.");
     } finally {
       setBusyOrderId(null);
     }
@@ -164,11 +169,10 @@ export default function CashDrawerManager({
   async function closeDay() {
     if (savingClose || loading) return;
     if (!hasValidCounted) {
-      setNotice({ type: "err", text: "مبلغ نقد شمرده‌شده را به‌صورت عدد صحیح و صفر یا بیشتر وارد کنید." });
+      showAdminToast("err", "مبلغ نقد شمرده‌شده را به‌صورت عدد صحیح و صفر یا بیشتر وارد کنید.");
       return;
     }
     setSavingClose(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/cash-drawer/close", {
         method: "POST",
@@ -177,12 +181,12 @@ export default function CashDrawerManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "بستن حساب روز انجام نشد.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
       setCountedCash("");
       setCloseNote("");
       setReloadKey((key) => key + 1);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "بستن حساب روز انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "بستن حساب روز انجام نشد.");
     } finally {
       setSavingClose(false);
     }
@@ -191,11 +195,10 @@ export default function CashDrawerManager({
   async function reopenDay() {
     if (reopening || loading) return;
     if (reopenNote.trim().length < 2) {
-      setNotice({ type: "err", text: "برای بازگشایی حساب روز، یادداشت بنویسید." });
+      showAdminToast("err", "برای بازگشایی حساب روز، یادداشت بنویسید.");
       return;
     }
     setReopening(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/cash-drawer/reopen", {
         method: "POST",
@@ -204,11 +207,11 @@ export default function CashDrawerManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "بازگشایی حساب روز انجام نشد.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
       setReopenNote("");
       setReloadKey((key) => key + 1);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "بازگشایی حساب روز انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "بازگشایی حساب روز انجام نشد.");
     } finally {
       setReopening(false);
     }
@@ -233,7 +236,6 @@ export default function CashDrawerManager({
               setCountedCash("");
               setCloseNote("");
               setReopenNote("");
-              setNotice(null);
             }}
             className="rounded-xl border border-tart-charcoal/10 bg-white px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
             ariaLabel="انتخاب تاریخ صندوق روز"
@@ -242,15 +244,6 @@ export default function CashDrawerManager({
         </label>
       </header>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-2xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
       {loadError && (
         <p role="alert" className="rounded-2xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-6 text-tart-red-dark">
           {loadError}

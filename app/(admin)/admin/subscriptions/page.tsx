@@ -79,7 +79,7 @@ export default async function AdminSubscriptionsPage() {
     ...draftRows.flatMap((row) => parseDraftItems(row.items).map((item) => item.productId))
   ]);
 
-  const [{ data: extraSubscriptions }, { data: draftItems }, { data: customers }, { data: orders }, { data: products }] = await Promise.all([
+  const [{ data: extraSubscriptions }, { data: draftItems }, { data: customers }, { data: orders }] = await Promise.all([
     subscriptionIds.size
       ? supabase.from("bread_subscriptions").select("id, customer_id").in("id", [...subscriptionIds])
       : Promise.resolve({ data: [] }),

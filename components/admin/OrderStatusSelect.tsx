@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 const statusOptions: { value: string; label: string }[] = [
   { value: "new", label: "جدید" },
@@ -28,14 +29,12 @@ export default function OrderStatusSelect({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function change(next: string) {
     if (!next || next === status) return;
     const label = statusOptions.find((option) => option.value === next)?.label ?? next;
     if (!(await confirmAction(`وضعیت سفارش «${orderNumber}» به «${label}» تغییر کند؟ پیامک وضعیت هم برای مشتری ارسال می‌شود.`))) return;
     setBusy(true);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: "POST",
@@ -43,10 +42,10 @@ export default function OrderStatusSelect({
         body: JSON.stringify({ status: next })
       });
       const result = await response.json();
-      setMessage({ ok: Boolean(result.ok), text: result.message ?? "تغییر وضعیت انجام نشد." });
+      showAdminToast(result.ok ? "ok" : "err", result.message ?? "تغییر وضعیت انجام نشد.");
       if (result.ok) router.refresh();
     } catch {
-      setMessage({ ok: false, text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -68,11 +67,6 @@ export default function OrderStatusSelect({
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
-      {message && (
-        <p role="status" className={`max-w-40 text-[9px] leading-4 ${message.ok ? "text-tart-green" : "text-tart-red-dark"}`}>
-          {message.text}
-        </p>
-      )}
     </div>
   );
 }

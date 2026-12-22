@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { canAccessOrder } from "@/lib/order-access";
 import { getCustomerSession } from "@/lib/auth/session";
-import { initiateZarinpalPayment, isZarinpalRequestPending } from "@/lib/payments/zarinpal";
+import { initiateZarinpalPayment, isZarinpalRequestPending, paymentUrlForAuthority } from "@/lib/payments/zarinpal";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function POST(_request: Request, { params }: { params: { orderNumbe
     if (isZarinpalRequestPending(order.payment_authority)) {
       return NextResponse.json({ ok: false, message: "پیوند پرداخت در حال دریافت است؛ چند لحظه دیگر دوباره تلاش کنید." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
-    return NextResponse.json({ ok: true, paymentUrl: `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(order.payment_authority)}` }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: true, paymentUrl: paymentUrlForAuthority(order.payment_authority) }, { headers: { "Cache-Control": "no-store" } });
   }
   const result = await initiateZarinpalPayment(supabase, order);
   if (!result.ok) return NextResponse.json(result, { status: 503 });

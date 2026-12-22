@@ -150,11 +150,11 @@ export default function OrderActions({
 
       {canRefund && paymentStatus === "paid" && (
         <div className="rounded-2xl border border-tart-red/15 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-          <h2 className="mb-2 text-base font-extrabold">بازپرداخت زرین‌پال</h2>
-          <p className="mb-3 text-xs leading-6 text-tart-muted">ریورس خودکار زرین‌پال فقط تا ۳۰ دقیقه پس از پرداخت و با IP مجاز سرور انجام می‌شود.</p>
+          <h2 className="mb-2 text-base font-extrabold">بازپرداخت آنلاین</h2>
+          <p className="mb-3 text-xs leading-6 text-tart-muted">ریورس خودکار زرین‌پال فقط تا ۳۰ دقیقه پس از پرداخت و با IP مجاز سرور انجام می‌شود؛ پرداخت‌های آزمایشی بی‌نیاز از درگاه واقعی بازپرداخت می‌شوند.</p>
           <button
             type="button"
-            onClick={() => { if (window.confirm("بازپرداخت کامل این پرداخت زرین‌پال انجام شود؟")) void post(`/api/admin/orders/${orderId}/refund`, {}); }}
+            onClick={() => { if (window.confirm("بازپرداخت کامل این پرداخت آنلاین انجام شود؟")) void post(`/api/admin/orders/${orderId}/refund`, {}); }}
             disabled={busy}
             className="rounded-full border border-tart-red/25 px-5 py-2.5 text-xs font-bold text-tart-red-dark disabled:opacity-50"
           >

@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -13,7 +14,6 @@ export default function FaqManager({ initial }: { initial: Faq[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState(empty);
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const field = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm";
 
@@ -25,22 +25,21 @@ export default function FaqManager({ initial }: { initial: Faq[] }) {
         method: creating ? "POST" : "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form)
       });
       const result = await response.json();
-      setMessage(result.message ?? "ذخیره انجام نشد.");
+      showAdminToast(result.ok ? "ok" : "err", result.message ?? "ذخیره انجام نشد.");
       if (result.ok) { setCreating(false); setEditing(null); setForm(empty); router.refresh(); }
-    } catch { setMessage("ارتباط برقرار نشد؛ دوباره تلاش کنید."); }
+    } catch { showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید."); }
     finally { setBusy(false); }
   }
 
   async function remove(item: Faq) {
     if (!(await confirmAction("این پرسش را حذف کنید؟"))) return;
     const result = await fetch(`/api/admin/faqs/${item.id}`, { method: "DELETE" }).then((response) => response.json());
-    setMessage(result.message ?? "حذف انجام نشد.");
+    showAdminToast(result.ok ? "ok" : "err", result.message ?? "حذف انجام نشد.");
     if (result.ok) router.refresh();
   }
 
   return (
     <div className="space-y-3">
-      {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message}</p>}
       {initial.map((item) => <article key={item.id} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
         {editing === item.id ? (
           <form onSubmit={(event) => void save(event)} className="space-y-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,19 +14,17 @@ const statusLabels: Record<BlogPostSummary["status"], string> = { draft: "پیش
 export default function BlogPostList({ posts }: { posts: BlogPostSummary[] }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
 
   async function remove(post: BlogPostSummary) {
     if (!(await confirmAction(`نوشتهٔ «${post.title}» حذف شود؟`))) return;
     setBusyId(post.id);
-    setMessage("");
     try {
       const response = await fetch(`/api/admin/blog/${post.id}`, { method: "DELETE" });
       const result = await response.json();
-      setMessage(result.message ?? "حذف نوشته انجام نشد.");
+      showAdminToast(response.ok && result.ok ? "ok" : "err", result.message ?? "حذف نوشته انجام نشد.");
       if (response.ok && result.ok) router.refresh();
     } catch {
-      setMessage("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusyId(null);
     }
@@ -33,7 +32,6 @@ export default function BlogPostList({ posts }: { posts: BlogPostSummary[] }) {
 
   return (
     <div className="space-y-3">
-      {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message}</p>}
       {posts.map((post) => (
         <article key={post.id} className="grid gap-4 rounded-2xl border border-tart-charcoal/6 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>

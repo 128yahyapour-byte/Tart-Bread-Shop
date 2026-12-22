@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,22 +15,20 @@ export default function RestoreProductButton({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   async function restore() {
     if (!(await confirmAction(`محصول «${productName}» دوباره فعال و به فروشگاه برگردد؟`))) return;
     setBusy(true);
-    setError("");
     try {
       const response = await fetch(`/api/admin/products/${productId}/restore`, { method: "POST" });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.ok) {
-        setError(result?.message ?? "بازگردانی محصول ناموفق بود.");
+        showAdminToast("err", result?.message ?? "بازگردانی محصول ناموفق بود.");
         return;
       }
       router.refresh();
     } catch {
-      setError("ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -45,7 +44,6 @@ export default function RestoreProductButton({
       >
         {busy ? "…" : "بازگردانی"}
       </button>
-      {error && <span role="alert" className="text-[10px] text-tart-red-dark">{error}</span>}
     </span>
   );
 }

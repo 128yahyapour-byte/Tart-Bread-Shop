@@ -20,6 +20,7 @@ interface TrackingOrder {
   delivery_date: string | null;
   payment_method: string;
   payment_status: string;
+  payment_authority?: string | null;
   status: string;
   subtotal: number;
   shipping_cost: number;
@@ -302,6 +303,7 @@ export default function OrderTrackingClient({
   }
 
   const cancelled = order.status === "cancelled" || order.status === "returned";
+  const isTestPayment = Boolean(order.payment_authority?.startsWith("TEST-"));
   const uniqueHistory = order.history.reduce<typeof order.history>((events, event) => {
     const last = events[events.length - 1];
     if (!last || last.to_status !== event.to_status || event.note === RESCHEDULE_NOTE || (event.note && event.note !== last.note)) {
@@ -354,7 +356,7 @@ export default function OrderTrackingClient({
           <p className="mt-2 text-sm leading-7">شمارهٔ پیگیری را نگه دارید و وضعیت را در همین صفحه دنبال کنید.</p>
         </div>
       )}
-      {paymentResult === "success" && <p role="status" className="mb-5 rounded-2xl bg-tart-green/10 p-4 text-sm font-bold text-tart-green">پرداخت زرین‌پال تأیید شد و به سفارش شما پیوست.</p>}
+      {paymentResult === "success" && <p role="status" className="mb-5 rounded-2xl bg-tart-green/10 p-4 text-sm font-bold text-tart-green">{isTestPayment ? "پرداخت آزمایشی تأیید شد و به سفارش شما پیوست." : "پرداخت زرین‌پال تأیید شد و به سفارش شما پیوست."}</p>}
       {paymentResult === "failed" && <p role="alert" className="mb-5 rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">پرداخت انجام نشد یا از درگاه بازگشتید؛ اگر سفارش آنلاین است، می‌توانید دوباره به درگاه بروید.</p>}
 
       <section className="rounded-3xl border border-tart-charcoal/8 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
@@ -447,7 +449,7 @@ export default function OrderTrackingClient({
           {!viewerIsGiftRecipient && (
           <div>
             <p className="text-xs text-tart-muted">پرداخت</p>
-            <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "bank_transfer" ? "حواله / واریز بانکی" : order.payment_method === "wholesale_credit" ? "اعتباری عمده" : order.payment_method === "online" ? "زرین‌پال آنلاین" : "پرداخت در محل"}</p>
+            <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "bank_transfer" ? "حواله / واریز بانکی" : order.payment_method === "wholesale_credit" ? "اعتباری عمده" : order.payment_method === "online" ? (isTestPayment ? "زرین‌پال آنلاین (آزمایشی)" : "زرین‌پال آنلاین") : "پرداخت در محل"}</p>
             <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده ✓" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : order.payment_method === "wholesale_credit" ? "در انتظار تسویهٔ فاکتور" : "در انتظار پرداخت"}</p>
             {order.payment_method === "online" && order.payment_status !== "paid" && order.payment_status !== "refunded" && (
               <button type="button" onClick={() => void continueOnlinePayment()} disabled={paymentBusy} className="mt-2 rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white disabled:opacity-60">

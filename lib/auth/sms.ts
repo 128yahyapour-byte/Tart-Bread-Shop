@@ -230,11 +230,11 @@ const DELIVERY_LABELS: Record<string, string> = {
  * (POST /api/SendSMS/GetDeliveries). کد -۱ و ۰ یعنی هنوز در جریان است؛
  * ۱ رسیده به گوشی، ۲ رسیده به مخابرات، ۸ رسیده به سرویس‌دهنده، ۱۶ ناموفق.
  */
-export async function getSmsDeliveryStatus(providerRef: string): Promise<SmsDelivery> {
+export async function getSmsDeliveryStatus(providerRef: string, providedConfig?: SmsConfig): Promise<SmsDelivery> {
   const unknown: SmsDelivery = { status: "unknown", label: DELIVERY_LABELS.unknown, code: null };
   const ref = String(providerRef ?? "").trim();
   if (!ref) return unknown;
-  const config = await getSmsConfig();
+  const config = providedConfig ?? (await getSmsConfig());
   if (!config.username || !config.password) return unknown;
   try {
     const response = await fetch("https://rest.payamak-panel.com/api/SendSMS/GetDeliveries", {
@@ -262,6 +262,102 @@ export async function getSmsDeliveryStatus(providerRef: string): Promise<SmsDeli
   } catch {
     return unknown;
   }
+}
+
+/* ─── استعلام خودکار ساعتی تحویل پیامک‌ها ───────────────────────────────────── */
+
+export interface SmsDeliverySyncResult {
+  ok: boolean;
+  checked: number;
+  changed: number;
+  updated: number;
+  finished: number;
+  message: string;
+}
+
+const SMS_DELIVERY_SYNC_LIMIT = 50;
+const SMS_DELIVERY_SYNC_CONCURRENCY = 5;
+
+/**
+ * هر بار که زمان‌بند ساعتی این تابع را صدا می‌زند، پیامک‌های ارسال‌شده‌ای را که
+ * وضعیت تحویلشان هنوز نهایی نشده (یا هنوز استعلام نشده) با GetDeliveries
+ * فراپیامک بررسی می‌کند و نتیجه را در sms_log می‌نویسد. ردیف‌هایی که به گوشی
+ * رسیده‌اند یا ناموفق شده‌اند دیگر تکرار نمی‌شوند.
+ */
+export async function syncSmsDeliveryStatuses(limit = SMS_DELIVERY_SYNC_LIMIT): Promise<SmsDeliverySyncResult> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return { ok: false, checked: 0, changed: 0, updated: 0, finished: 0, message: "پایگاه‌داده متصل نیست." };
+  }
+  const config = await getSmsConfig();
+  if (!(config.username && config.password)) {
+    return {
+      ok: true,
+      checked: 0,
+      changed: 0,
+      updated: 0,
+      finished: 0,
+      message: "پیکربندی فراپیامک کامل نیست؛ استعلام خودکار تحویل فعلاً انجام نمی‌شود."
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("sms_log")
+    .select("id, provider_ref, delivery_status")
+    .eq("status", "sent")
+    .neq("provider_ref", "")
+    .or("delivery_status.is.null,delivery_status.eq.operator,delivery_status.eq.provider,delivery_status.eq.pending,delivery_status.eq.unknown")
+    .order("delivery_checked_at", { ascending: true, nullsFirst: true })
+    .limit(Math.max(1, Math.min(200, Math.floor(limit) || SMS_DELIVERY_SYNC_LIMIT)));
+  if (error) {
+    return { ok: false, checked: 0, changed: 0, updated: 0, finished: 0, message: "خواندن پیامک‌های در انتظار استعلام انجام نشد." };
+  }
+
+  const rows = ((data ?? []) as { id: string; provider_ref: string | null; delivery_status: string | null }[]).filter((row) =>
+    String(row.provider_ref ?? "").trim()
+  );
+  let checked = 0;
+  let changed = 0;
+  let updated = 0;
+  let finished = 0;
+
+  for (let start = 0; start < rows.length; start += SMS_DELIVERY_SYNC_CONCURRENCY) {
+    const chunk = rows.slice(start, start + SMS_DELIVERY_SYNC_CONCURRENCY);
+    const results = await Promise.all(
+      chunk.map(async (row) => ({
+        row,
+        delivery: await getSmsDeliveryStatus(String(row.provider_ref), config)
+      }))
+    );
+    for (const { row, delivery } of results) {
+      checked += 1;
+      if (delivery.status === "phone" || delivery.status === "failed") finished += 1;
+      const statusChanged = delivery.status !== row.delivery_status;
+      const { error: updateError } = await supabase
+        .from("sms_log")
+        .update({
+          delivery_code: delivery.code,
+          delivery_status: delivery.status,
+          delivery_checked_at: new Date().toISOString()
+        })
+        .eq("id", row.id);
+      if (!updateError) {
+        updated += 1;
+        if (statusChanged) changed += 1;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    checked,
+    changed,
+    updated,
+    finished,
+    message: checked === 0
+      ? "پیامکی در انتظار استعلام خودکار نیست."
+      : `استعلام خودکار تحویل: ${checked} پیامک بررسی شد، ${changed} وضعیت تازه، ${finished} نهایی.`
+  };
 }
 
 /* ─── پیامک‌های دریافتی و انصراف «۱۱» / فعال‌سازی مجدد «۱۲» ────────────────── */

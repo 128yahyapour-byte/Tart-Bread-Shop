@@ -1,22 +1,25 @@
-// نقطهٔ شروع کانتینر: زمان‌بندهای پشتیبان‌گیری، اشتراک هفتگی، یادآوری عمده و
-// پیامک‌های دریافتی در کنار Next بالا می‌آیند.
+// نقطهٔ شروع کانتینر: زمان‌بندهای پشتیبان‌گیری، اشتراک هفتگی، یادآوری عمده،
+// پیامک‌های دریافتی و استعلام ساعتی تحویل پیامک‌ها در کنار Next بالا می‌آیند.
 // سرور اصلی همان server.js خروجی standalone است و سیگنال‌های توقف به آن منتقل می‌شوند.
 import { spawn } from "node:child_process";
 import { startBackupScheduler } from "./backup-scheduler.mjs";
 import { startSubscriptionScheduler } from "./subscription-scheduler.mjs";
 import { startWholesaleReminderScheduler } from "./wholesale-reminder-scheduler.mjs";
 import { startSmsInboxScheduler } from "./sms-inbox-scheduler.mjs";
+import { startSmsDeliveryScheduler } from "./sms-delivery-scheduler.mjs";
 
 const stopScheduler = startBackupScheduler();
 const stopSubscriptions = startSubscriptionScheduler();
 const stopWholesaleReminders = startWholesaleReminderScheduler();
 const stopSmsInbox = startSmsInboxScheduler();
+const stopSmsDelivery = startSmsDeliveryScheduler();
 
 function stopAll() {
   stopScheduler();
   stopSubscriptions();
   stopWholesaleReminders();
   stopSmsInbox();
+  stopSmsDelivery();
 }
 
 const server = spawn(process.execPath, ["server.js"], { stdio: "inherit", env: process.env });

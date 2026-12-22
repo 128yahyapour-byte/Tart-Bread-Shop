@@ -1,7 +1,7 @@
 import { getCustomerSession } from "@/lib/auth/session";
 import CheckoutFlow from "@/components/cart/CheckoutFlow";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { env } from "@/lib/env";
+import { env, isOnlinePaymentAvailable } from "@/lib/env";
 import { getCardPaymentDetails } from "@/lib/payment-details";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,8 @@ export default async function CheckoutPage() {
           freeDeliveryThreshold: zone.free_delivery_threshold === null ? null : Number(zone.free_delivery_threshold),
           cashOnDeliveryEnabled: Boolean(zone.cash_on_delivery_enabled)
         }))}
-        onlinePaymentAvailable={Boolean(env.zarinpalMerchantId)}
+        onlinePaymentAvailable={isOnlinePaymentAvailable()}
+        paymentTestMode={env.paymentTestMode}
         cardPaymentDetails={cardPaymentDetails}
         wholesaleTerms={wholesaleTerms?.is_active ? {
           paymentMethods: wholesaleTerms.payment_methods ?? [],

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminLiveEffect } from "@/components/admin/AdminLive";
 import { faNumber, formatToman } from "@/lib/money";
 
 type DailyPoint = { date: string; label: string; orders: number; revenue: number };
@@ -325,23 +326,30 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const reportRef = useRef<Report | null>(null);
+  useEffect(() => {
+    reportRef.current = report;
+  }, [report]);
 
-  async function loadReport(start: string, end: string) {
-    setBusy(true);
-    setError("");
+  async function loadReport(start: string, end: string, silent = false) {
+    if (!silent) {
+      setBusy(true);
+      setError("");
+    }
     try {
       const query = new URLSearchParams({ from: start, to: end });
       const response = await fetch(`/api/admin/reports?${query}`, { cache: "no-store" });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setError(result.message ?? "گزارش بارگذاری نشد.");
+        if (!silent) setError(result.message ?? "گزارش بارگذاری نشد.");
         return;
       }
       setReport(result.report as Report);
+      if (silent) setError("");
     } catch {
-      setError("ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
+      if (!silent) setError("ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
-      setBusy(false);
+      if (!silent) setBusy(false);
     }
   }
 
@@ -350,6 +358,15 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
     // The first request uses the server-rendered default range.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* تازه‌سازی بی‌صدای گزارشِ در حال نمایش، در هر تازه‌سازی زنده */
+  useAdminLiveEffect(() => {
+    const current = reportRef.current;
+    if (current) {
+      void loadReport(current.from, current.to, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -1,14 +1,14 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber } from "@/lib/money";
 import type { FlourDelivery } from "@/lib/flour";
-
-type Notice = { type: "ok" | "err"; text: string };
 
 const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
@@ -29,7 +29,6 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
   const [totalWeight, setTotalWeight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [supplierName, setSupplierName] = useState("");
   const [sackCount, setSackCount] = useState("");
@@ -38,15 +37,21 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const liveTick = useAdminLiveTick();
+  const loadedDate = useRef<string | null>(null);
 
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setDeliveries([]);
-    setTotalSacks(0);
-    setTotalWeight(0);
+    const dateChanged = loadedDate.current !== date;
+    if (dateChanged) {
+      loadedDate.current = date;
+      setLoading(true);
+      setLoadError("");
+      setDeliveries([]);
+      setTotalSacks(0);
+      setTotalWeight(0);
+    }
     fetch(`/api/admin/flour?date=${encodeURIComponent(date)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json();
@@ -66,48 +71,47 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, reloadKey]);
+  }, [date, reloadKey, liveTick]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    setNotice(null);
     const supplier = supplierName.trim();
     if (supplier.length < 2) {
-      setNotice({ type: "err", text: "نام تأمین‌کننده را وارد کنید." });
+      showAdminToast("err", "نام تأمین‌کننده را وارد کنید.");
       return;
     }
     const trimmedSacks = sackCount.trim();
     const sacks = Number(trimmedSacks);
     if (trimmedSacks === "" || !Number.isFinite(sacks) || !Number.isInteger(sacks) || sacks < 1) {
-      setNotice({ type: "err", text: "تعداد کیسه‌ها باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "تعداد کیسه‌ها باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (sacks > 100000) {
-      setNotice({ type: "err", text: "تعداد کیسه‌ها بیش از حد مجاز است." });
+      showAdminToast("err", "تعداد کیسه‌ها بیش از حد مجاز است.");
       return;
     }
     const trimmedWeight = weightPerSack.trim();
     const weight = Number(trimmedWeight);
     if (trimmedWeight === "" || !Number.isFinite(weight) || weight <= 0) {
-      setNotice({ type: "err", text: "وزن هر کیسه باید عددی بزرگ‌تر از صفر باشد." });
+      showAdminToast("err", "وزن هر کیسه باید عددی بزرگ‌تر از صفر باشد.");
       return;
     }
     if (weight > 100000) {
-      setNotice({ type: "err", text: "وزن هر کیسه بیش از حد مجاز است." });
+      showAdminToast("err", "وزن هر کیسه بیش از حد مجاز است.");
       return;
     }
     const lot = lotNumber.trim();
     if (!lot) {
-      setNotice({ type: "err", text: "شمارهٔ لات را وارد کنید." });
+      showAdminToast("err", "شمارهٔ لات را وارد کنید.");
       return;
     }
     if (lot.length > 100) {
-      setNotice({ type: "err", text: "شمارهٔ لات طولانی است." });
+      showAdminToast("err", "شمارهٔ لات طولانی است.");
       return;
     }
     if (note.trim().length > 500) {
-      setNotice({ type: "err", text: "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه." });
+      showAdminToast("err", "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه.");
       return;
     }
 
@@ -127,10 +131,10 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "ثبت تحویل آرد انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "ثبت تحویل آرد انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "تحویل آرد ثبت شد." });
+      showAdminToast("ok", result.message ?? "تحویل آرد ثبت شد.");
       setSupplierName("");
       setSackCount("");
       setWeightPerSack("");
@@ -138,7 +142,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
       setNote("");
       setReloadKey((value) => value + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setSaving(false);
     }
@@ -147,19 +151,18 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
   async function remove(delivery: FlourDelivery) {
     if (removingId) return;
     if (!(await confirmAction(`ردیف تحویل آرد «${delivery.supplier_name}» حذف شود؟`))) return;
-    setNotice(null);
     setRemovingId(delivery.id);
     try {
       const response = await fetch(`/api/admin/flour/${encodeURIComponent(delivery.id)}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "حذف ردیف تحویل آرد انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "حذف ردیف تحویل آرد انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "ردیف تحویل آرد حذف شد." });
+      showAdminToast("ok", result.message ?? "ردیف تحویل آرد حذف شد.");
       setReloadKey((value) => value + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setRemovingId(null);
     }
@@ -180,10 +183,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
           <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">روز تهران</span>
           <JalaliDatePicker
             value={date}
-            onChange={(value) => {
-              setDate(value);
-              setNotice(null);
-            }}
+            onChange={(value) => setDate(value)}
             className={`${inputClass} text-left font-nums`}
             ariaLabel="انتخاب روز تحویل آرد"
           />
@@ -201,26 +201,13 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         </article>
       </div>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
-
       <form onSubmit={(event) => void save(event)} className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="text-base font-extrabold">ثبت تحویل تازه</h2>
         <label className="block">
           <span className={labelClass}>نام تأمین‌کننده</span>
           <input
             value={supplierName}
-            onChange={(event) => {
-              setSupplierName(event.target.value);
-              setNotice(null);
-            }}
+            onChange={(event) => setSupplierName(event.target.value)}
             className={inputClass}
             placeholder="نام تأمین‌کنندهٔ آرد"
             required
@@ -236,10 +223,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
               step={1}
               dir="ltr"
               value={sackCount}
-              onChange={(event) => {
-                setSackCount(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setSackCount(event.target.value)}
               className={`${inputClass} text-left font-nums`}
               placeholder="مثلاً ۲۰"
               required
@@ -254,10 +238,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
               step={0.01}
               dir="ltr"
               value={weightPerSack}
-              onChange={(event) => {
-                setWeightPerSack(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setWeightPerSack(event.target.value)}
               className={`${inputClass} text-left font-nums`}
               placeholder="مثلاً ۴۰"
               required
@@ -270,10 +251,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
             <input
               dir="ltr"
               value={lotNumber}
-              onChange={(event) => {
-                setLotNumber(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setLotNumber(event.target.value)}
               maxLength={100}
               className={`${inputClass} text-left font-latin`}
               placeholder="LOT-1404-01"
@@ -284,10 +262,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
             <span className={labelClass}>یادداشت (اختیاری)</span>
             <input
               value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setNote(event.target.value)}
               maxLength={500}
               className={inputClass}
               placeholder="مثلاً: بار اول امروز"

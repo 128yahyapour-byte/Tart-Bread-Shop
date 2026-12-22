@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { faNumber } from "@/lib/money";
+import { useLiveData } from "@/components/admin/AdminLive";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 export type InventoryProduct = {
   id: string;
@@ -12,8 +14,6 @@ export type InventoryProduct = {
   availableToday: boolean;
   waitingCount: number;
 };
-
-type Notice = { type: "ok" | "err"; text: string };
 
 export default function InventoryManager({
   initialProducts,
@@ -26,10 +26,9 @@ export default function InventoryManager({
   loadError: string | null;
   productsCountLabel: string;
 }) {
-  const [products, setProducts] = useState(initialProducts);
+  const [products, setProducts] = useLiveData(initialProducts);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
 
   const lowStockCount = products.filter((product) =>
     product.dailyStock > 0 && Math.max(0, product.dailyStock - product.orderedToday) <= 5
@@ -40,13 +39,12 @@ export default function InventoryManager({
     const raw = drafts[product.id] ?? String(product.dailyStock);
     const dailyStock = Number(raw);
     if (!Number.isInteger(dailyStock) || dailyStock < 0) {
-      setNotice({ type: "err", text: "موجودی برنامه‌ریزی‌شده باید عددی صحیح و صفر یا بیشتر باشد." });
+      showAdminToast("err", "موجودی برنامه‌ریزی‌شده باید عددی صحیح و صفر یا بیشتر باشد.");
       return;
     }
     if (dailyStock === product.dailyStock || busy) return;
 
     setBusy(product.id);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/inventory", {
         method: "PATCH",
@@ -65,9 +63,9 @@ export default function InventoryManager({
         delete next[product.id];
         return next;
       });
-      setNotice({ type: "ok", text: result.message ?? `برنامهٔ تولید «${product.name}» به‌روز شد.` });
+      showAdminToast("ok", result.message ?? `برنامهٔ تولید «${product.name}» به‌روز شد.`);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ برنامهٔ تولید ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ برنامهٔ تولید ناموفق بود.");
     } finally {
       setBusy(null);
     }
@@ -91,7 +89,6 @@ export default function InventoryManager({
       </div>
 
       {loadError && <p role="alert" className="rounded-2xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>}
-      {notice && <p role="status" aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
 
       <section aria-labelledby="inventory-table-title" className="overflow-hidden rounded-2xl border border-tart-charcoal/8 bg-white">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-tart-charcoal/8 px-4 py-4 sm:px-5">

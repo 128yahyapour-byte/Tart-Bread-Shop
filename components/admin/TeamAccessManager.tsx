@@ -1,6 +1,8 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { useLiveData } from "@/components/admin/AdminLive";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -23,7 +25,6 @@ export type TeamMember = {
 
 export type PresetOption = { id: string; name: string };
 
-type Notice = { type: "ok" | "err"; text: string };
 type Credential = { phone: string; password: string };
 
 const roleLabels: Record<AdminRole, string> = {
@@ -46,7 +47,7 @@ export default function TeamAccessManager({
   presets: PresetOption[];
   loadError: string | null;
 }) {
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useLiveData(initialUsers);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, AdminRole>>(
     Object.fromEntries(initialUsers.map((user) => [user.id, user.role]))
   );
@@ -54,7 +55,6 @@ export default function TeamAccessManager({
     Object.fromEntries(initialUsers.map((user) => [user.id, user.preset_id ?? ""]))
   );
   const [form, setForm] = useState({ full_name: "", phone: "", role: "admin" as AdminRole, preset_id: "" });
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [credential, setCredential] = useState<Credential | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -66,7 +66,6 @@ export default function TeamAccessManager({
     if (form.role === "super_admin" && !(await confirmAction("حساب مدیر ارشد دسترسی کامل به پنل دارد. این حساب را بسازم؟"))) return;
 
     setBusy("create");
-    setNotice(null);
     setCredential(null);
     try {
       const response = await fetch("/api/admin/users", {
@@ -83,9 +82,9 @@ export default function TeamAccessManager({
       setPresetDrafts((current) => ({ ...current, [createdUser.id]: createdUser.preset_id ?? "" }));
       setCredential({ phone: createdUser.phone ?? "", password: result.temporaryPassword });
       setForm({ full_name: "", phone: "", role: "admin", preset_id: "" });
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "حساب کاربری ساخته شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ساخت حساب کاربری ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "ساخت حساب کاربری ناموفق بود.");
     } finally {
       setBusy(null);
     }
@@ -93,7 +92,6 @@ export default function TeamAccessManager({
 
   async function updateUser(user: TeamMember, change: { role: AdminRole; preset_id?: string } | { is_active: false }) {
     setBusy(user.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
@@ -106,9 +104,9 @@ export default function TeamAccessManager({
       const updatedUser = result.user as TeamMember;
       setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
       setRoleDrafts((current) => ({ ...current, [updatedUser.id]: updatedUser.role }));
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "تغییر دسترسی ذخیره شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ تغییر دسترسی ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ تغییر دسترسی ناموفق بود.");
     } finally {
       setBusy(null);
     }
@@ -134,7 +132,6 @@ export default function TeamAccessManager({
       : `پیش‌تنظیم دسترسی «${user.full_name}» برداشته شود؟ مجوزها به پیش‌فرض نقش برمی‌گردد.`);
     if (!confirmed) return;
     setBusy(user.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
@@ -145,9 +142,9 @@ export default function TeamAccessManager({
       if (!response.ok || !result.ok) throw new Error(result.message ?? "اعمال پیش‌تنظیم ناموفق بود.");
       const updatedUser = result.user as TeamMember;
       setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "پیش‌تنظیم دسترسی اعمال شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "اعمال پیش‌تنظیم ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "اعمال پیش‌تنظیم ناموفق بود.");
     } finally {
       setBusy(null);
     }
@@ -159,7 +156,6 @@ export default function TeamAccessManager({
     const confirmed = await confirmAction(`تغییر رمز در ورود بعدی «${user.full_name}» اجباری شود؟`);
     if (!confirmed) return;
     setBusy(user.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
@@ -170,9 +166,9 @@ export default function TeamAccessManager({
       if (!response.ok || !result.ok) throw new Error(result.message ?? "اعمال انجام نشد.");
       const updatedUser = result.user as TeamMember;
       setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "تغییر رمز اجباری شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "اعمال انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "اعمال انجام نشد.");
     } finally {
       setBusy(null);
     }
@@ -184,14 +180,13 @@ export default function TeamAccessManager({
     const confirmed = await confirmAction(`همهٔ نشست‌های فعال «${user.full_name}» باطل شود؟ باید دوباره وارد شوند.`);
     if (!confirmed) return;
     setBusy(user.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/users/${user.id}/sessions`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "باطل‌کردن نشست‌ها ناموفق بود.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "نشست‌های فعال باطل شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "باطل‌کردن نشست‌ها ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "باطل‌کردن نشست‌ها ناموفق بود.");
     } finally {
       setBusy(null);
     }
@@ -207,16 +202,14 @@ export default function TeamAccessManager({
     if (!credential) return;
     try {
       await navigator.clipboard.writeText(credential.password);
-      setNotice({ type: "ok", text: "رمز موقت کپی شد؛ آن را امن و خارج از این صفحه نگه دارید." });
+      showAdminToast("ok", "رمز موقت کپی شد؛ آن را امن و خارج از این صفحه نگه دارید.");
     } catch {
-      setNotice({ type: "err", text: "کپی خودکار در دسترس نیست؛ رمز را دستی از کادر بردارید." });
+      showAdminToast("err", "کپی خودکار در دسترس نیست؛ رمز را دستی از کادر بردارید.");
     }
   }
 
   return (
     <div className="space-y-5">
-      {notice && <p role="status" aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
-
       {credential && (
         <section aria-labelledby="temporary-credential-title" className="rounded-2xl border border-tart-gold/40 bg-[#fff8e8] p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">

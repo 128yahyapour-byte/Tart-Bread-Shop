@@ -4,10 +4,19 @@
  *
  * پایگاه‌دادهٔ خودمان روی سرور شخصی است؛ تنها متغیر اجباری DATABASE_URL است.
  */
+const zarinpalMerchantId = process.env.ZARINPAL_MERCHANT_ID ?? "";
+const paymentTestModeFlag = (process.env.PAYMENT_TEST_MODE ?? "").trim().toLowerCase();
+/* پرداخت آزمایشی: با PAYMENT_TEST_MODE=true اجباری، با false خاموش، و در نبود پذیرندهٔ زرین‌پال به‌طور خودکار روشن */
+const paymentTestMode =
+  paymentTestModeFlag === "true" ||
+  paymentTestModeFlag === "1" ||
+  (!["false", "0"].includes(paymentTestModeFlag) && !zarinpalMerchantId);
+
 export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir",
-  zarinpalMerchantId: process.env.ZARINPAL_MERCHANT_ID ?? "",
+  zarinpalMerchantId,
+  paymentTestMode,
   /* زیرساخت پیامک فراپیامک (payamak-panel) */
   farapayamakUsername: process.env.FARAPAYAMAK_USERNAME ?? "",
   farapayamakPassword: process.env.FARAPAYAMAK_PASSWORD ?? "",
@@ -23,6 +32,11 @@ export const env = {
   ).trim(),
   webPushSubject: process.env.VAPID_SUBJECT || "mailto:128yahyapour@gmail.com"
 };
+
+/** پرداخت آنلاین فعال است: یا پذیرندهٔ واقعی زرین‌پال هست، یا درگاه آزمایشی روشن است. */
+export function isOnlinePaymentAvailable(): boolean {
+  return Boolean(env.zarinpalMerchantId) || env.paymentTestMode;
+}
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(env.databaseUrl);

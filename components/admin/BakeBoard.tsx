@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { faNumber } from "@/lib/money";
+import { showAdminToast } from "@/components/admin/AdminToast";
+import { useLiveData } from "@/components/admin/AdminLive";
 import type { BakeBoardColumn, BakeBoardData, BakeBoardOrder } from "@/lib/bake-board";
 
 const statusChipClass: Record<string, string> = {
@@ -14,9 +16,8 @@ const statusChipClass: Record<string, string> = {
 
 /** تختهٔ زندهٔ آشپزخانه: هر دقیقه خودش تازه می‌شود و دکمهٔ هر سفارش وضعیت بعدی را ثبت می‌کند. */
 export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardData }) {
-  const [board, setBoard] = useState<BakeBoardData>(initialBoard);
+  const [board, setBoard] = useLiveData(initialBoard);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -38,7 +39,6 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
   async function advance(order: BakeBoardOrder) {
     if (!order.next || busyOrderId) return;
     setBusyOrderId(order.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
         method: "POST",
@@ -47,13 +47,13 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "تغییر وضعیت انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "تغییر وضعیت انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "وضعیت سفارش تغییر کرد." });
+      showAdminToast("ok", result.message ?? "وضعیت سفارش تغییر کرد.");
       await refresh();
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusyOrderId(null);
     }
@@ -156,15 +156,6 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
       <p role="status" className="text-[11px] text-tart-muted">
         به‌روزرسانی خودکار هر دقیقه · {faNumber(board.total)} سفارش در جریان
       </p>
-
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          className={`rounded-2xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
 
       <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
         {board.columns.map((column) => renderColumn(column))}

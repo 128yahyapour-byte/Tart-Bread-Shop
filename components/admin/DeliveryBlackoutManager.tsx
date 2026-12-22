@@ -1,8 +1,10 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { DELIVERY_METHODS, DELIVERY_SLOTS, type DeliveryMethod, type DeliverySlot } from "@/lib/delivery-slots";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 
@@ -13,8 +15,6 @@ type Blackout = {
   closed_slots: DeliverySlot[] | null;
   reason: string | null;
 };
-
-type Notice = { type: "ok" | "err"; text: string };
 
 const methodLabels: Record<DeliveryMethod, string> = { pickup: "تحویل حضوری", courier: "ارسال با پیک" };
 const weekdayLabels = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
@@ -46,27 +46,32 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const liveTick = useAdminLiveTick();
+  const hasLoaded = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
+    if (!hasLoaded.current) setLoading(true);
+    if (!hasLoaded.current) setLoadError("");
     fetch("/api/admin/delivery-blackouts", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.message ?? "خواندن محدودیت‌های تحویل انجام نشد.");
         setBlackouts(result.blackouts as Blackout[]);
+        setLoadError("");
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "خواندن محدودیت‌های تحویل انجام نشد.");
+        if (!controller.signal.aborted && !hasLoaded.current) setLoadError(error instanceof Error ? error.message : "خواندن محدودیت‌های تحویل انجام نشد.");
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          hasLoaded.current = true;
+        }
       });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, liveTick]);
 
   const weekDates = useMemo(() => {
     const start = saturdayOf(date);
@@ -90,11 +95,10 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
   async function save() {
     if (saving || loading) return;
     if (!methods.length) {
-      setNotice({ type: "err", text: "روش تحویل را انتخاب کنید." });
+      showAdminToast("err", "روش تحویل را انتخاب کنید.");
       return;
     }
     setSaving(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/delivery-blackouts", {
         method: "POST",
@@ -103,13 +107,13 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "ذخیرهٔ محدودیت انجام نشد.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
       setReason("");
       setMethods([]);
       setSlots([]);
       setReloadKey((value) => value + 1);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ محدودیت انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ محدودیت انجام نشد.");
     } finally {
       setSaving(false);
     }
@@ -119,15 +123,14 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
     const detail = entry.closed_slots?.length ? entry.closed_slots.join("، ") : "تمام روز";
     if (!(await confirmAction(`بسته‌شدن ${methodLabels[entry.delivery_method]}، ${detail} در ${formatPersianDate(entry.delivery_date)} لغو شود؟`))) return;
     setRemovingId(entry.id);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/delivery-blackouts/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "بازکردن زمان تحویل انجام نشد.");
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
       setReloadKey((value) => value + 1);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "بازکردن زمان تحویل انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "بازکردن زمان تحویل انجام نشد.");
     } finally {
       setRemovingId(null);
     }
@@ -213,7 +216,6 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
         </div>
       </section>
 
-      {notice && <p role={notice.type === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
       {loadError && <p role="alert" className="rounded-xl bg-tart-red/8 p-4 text-sm leading-6 text-tart-red-dark">{loadError}</p>}
 
       <section className="rounded-2xl border border-tart-charcoal/8 bg-white p-5" aria-labelledby="blackouts-list-title">

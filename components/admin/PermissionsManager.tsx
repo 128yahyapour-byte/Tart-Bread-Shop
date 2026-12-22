@@ -1,6 +1,8 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { useLiveData } from "@/components/admin/AdminLive";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useMemo, useState } from "react";
 import { formatJalali } from "@/lib/jalali";
@@ -57,7 +59,6 @@ export type PermissionUser = {
   last_login_at: string | null;
 };
 
-type Notice = { type: "ok" | "err"; text: string };
 type Mode = "default" | "custom";
 type PermissionFilter = "all" | "selected" | "unselected";
 
@@ -89,7 +90,7 @@ export default function PermissionsManager({
   currentAdminId: string;
   loadError: string | null;
 }) {
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useLiveData(initialUsers);
   const initialSelected =
     initialUsers.find((user) => user.id !== currentAdminId && user.role !== "super_admin")?.id ??
     initialUsers.find((user) => user.id !== currentAdminId)?.id ??
@@ -102,7 +103,6 @@ export default function PermissionsManager({
   const [userSearch, setUserSearch] = useState("");
   const [permissionSearch, setPermissionSearch] = useState("");
   const [permissionFilter, setPermissionFilter] = useState<PermissionFilter>("all");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(false);
 
   const selectedUser = users.find((user) => user.id === selectedUserId);
@@ -154,14 +154,12 @@ export default function PermissionsManager({
     setSelectedKeys(keysForUser(user));
     setPermissionSearch("");
     setPermissionFilter("all");
-    setNotice(null);
   }
 
   function switchMode(next: Mode) {
     if (!selectedUser || isSuperAdminTarget) return;
     setMode(next);
     if (next === "default") setSelectedKeys([...defaults]);
-    setNotice(null);
   }
 
   function togglePermission(key: string) {
@@ -171,7 +169,6 @@ export default function PermissionsManager({
       const base = mode === "default" ? [...defaults] : current;
       return base.includes(key) ? base.filter((item) => item !== key) : [...base, key];
     });
-    setNotice(null);
   }
 
   function toggleGroup(group: PermissionGroup) {
@@ -185,28 +182,24 @@ export default function PermissionsManager({
         ? base.filter((key) => !keys.includes(key))
         : [...new Set([...base, ...keys])];
     });
-    setNotice(null);
   }
 
   function selectAll() {
     if (!selectedUser || isSuperAdminTarget) return;
     setMode("custom");
     setSelectedKeys([...ALL_PERMISSION_KEYS]);
-    setNotice(null);
   }
 
   function clearAll() {
     if (!selectedUser || isSuperAdminTarget) return;
     setMode("custom");
     setSelectedKeys([]);
-    setNotice(null);
   }
 
   function resetToRoleDefaults() {
     if (!selectedUser || isSuperAdminTarget) return;
     setMode("custom");
     setSelectedKeys([...defaults]);
-    setNotice(null);
   }
 
   async function save() {
@@ -218,7 +211,6 @@ export default function PermissionsManager({
     if (!(await confirmAction(confirmText))) return;
 
     setSaving(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/permissions", {
         method: "PATCH",
@@ -227,7 +219,7 @@ export default function PermissionsManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "ذخیرهٔ مجوزها ناموفق بود." });
+        showAdminToast("err", result.message ?? "ذخیرهٔ مجوزها ناموفق بود.");
         return;
       }
       const updated = result.user as PermissionUser;
@@ -236,9 +228,9 @@ export default function PermissionsManager({
         : user));
       setMode(updated.permissions === null ? "default" : "custom");
       setSelectedKeys(keysForUser({ ...selectedUser, permissions: updated.permissions }));
-      setNotice({ type: "ok", text: result.message ?? "مجوزهای دقیق ذخیره شد." });
+      showAdminToast("ok", result.message ?? "مجوزهای دقیق ذخیره شد.");
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setSaving(false);
     }
@@ -262,11 +254,6 @@ export default function PermissionsManager({
       </header>
 
       {loadError && <p role="alert" className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{loadError}</p>}
-      {notice && (
-        <p role={notice.type === "err" ? "alert" : "status"} aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-          {notice.text}
-        </p>
-      )}
 
       <div className="grid items-start gap-5 lg:grid-cols-[290px_1fr]">
         <aside className="rounded-2xl border border-tart-charcoal/6 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:sticky lg:top-20">

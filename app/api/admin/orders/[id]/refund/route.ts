@@ -39,5 +39,5 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 
   await logAdminAction(guard.admin.id, "refund_order_zarinpal", "order", order.id, { payment_status: order.payment_status }, { payment_status: "refunded", refund_ref: order.payment_authority }, requestMeta(request));
-  return NextResponse.json({ ok: true, message: `پرداخت سفارش «${order.order_number}» با زرین‌پال ریورس شد.` });
+  return NextResponse.json({ ok: true, message: String(order.payment_authority).startsWith("TEST-") ? `پرداخت آزمایشی سفارش «${order.order_number}» بازپرداخت شد.` : `پرداخت سفارش «${order.order_number}» با زرین‌پال ریورس شد.` });
 }

@@ -15,7 +15,7 @@ export type DbError = { message: string; code?: string };
 export type DbResult<T = any> = { data: T; error: DbError | null; count?: number | null };
 
 type Filter = { column: string; op: string; value?: unknown };
-type OrderTerm = { column: string; ascending: boolean };
+type OrderTerm = { column: string; ascending: boolean; nullsFirst?: boolean };
 type SelectPart = { kind: "column"; value: string } | { kind: "relation"; name: string; columns: string };
 type Relation = { fk: string; target: string; many: boolean; countOnly?: boolean };
 
@@ -224,8 +224,12 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
     this.orGroups.push(expression);
     return this;
   }
-  order(columnName: string, options: { ascending?: boolean } = {}) {
-    this.orders.push({ column: columnName, ascending: options.ascending !== false });
+  order(columnName: string, options: { ascending?: boolean; nullsFirst?: boolean } = {}) {
+    this.orders.push({
+      column: columnName,
+      ascending: options.ascending !== false,
+      nullsFirst: options.nullsFirst
+    });
     return this;
   }
   limit(count: number) {
@@ -285,6 +289,13 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
           terms.push(`${column(field)} in (${list.map((item) => param(item)).join(", ")})`);
           continue;
         }
+        if (op === "is") {
+          const value = raw.trim().toLowerCase();
+          if (value === "null" || value === "true" || value === "false") {
+            terms.push(`${column(field)} is ${value}`);
+          }
+          continue;
+        }
         const sqlOp = op === "eq" ? "=" : op === "neq" ? "<>" : op;
         terms.push(`${column(field)} ${sqlOp} ${param(raw)}`);
       }
@@ -295,7 +306,10 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
 
   private buildOrder(): string {
     if (!this.orders.length) return "";
-    return ` order by ${this.orders.map((term) => `${column(term.column)} ${term.ascending ? "asc" : "desc"}`).join(", ")}`;
+    return ` order by ${this.orders.map((term) => {
+      const nulls = term.nullsFirst === true ? " nulls first" : term.nullsFirst === false ? " nulls last" : "";
+      return `${column(term.column)} ${term.ascending ? "asc" : "desc"}${nulls}`;
+    }).join(", ")}`;
   }
 
   private buildLimit(): string {

@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "برای این پیامک شناسهٔ رهگیری ثبت نشده است." }, { status: 409 });
   }
 
-  const delivery = await getSmsDeliveryStatus(String(row.provider_ref));
+  const delivery = await getSmsDeliveryStatus(String(row.provider_ref), smsConfig);
   await supabase
     .from("sms_log")
     .update({ delivery_code: delivery.code, delivery_status: delivery.status, delivery_checked_at: new Date().toISOString() })

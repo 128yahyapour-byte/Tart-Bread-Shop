@@ -22,7 +22,14 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const { data: product } = supabase
     ? await supabase.from("products").select("name, meta_title, meta_description, short_description").eq("slug", params.slug).maybeSingle()
     : { data: null };
-  if (!product) return { title: "محصول پیدا نشد" };
+  if (!product) {
+    const fallback = fallbackProducts.find((item) => item.slug === params.slug);
+    if (!fallback) return { title: "محصول پیدا نشد" };
+    return {
+      title: cleanBrandTitle(fallback.name) || fallback.name,
+      description: fallback.meta_description ?? fallback.short_description ?? undefined
+    };
+  }
   return {
     title: cleanBrandTitle(product.meta_title) || product.name,
     description: product.meta_description ?? product.short_description ?? undefined
@@ -244,7 +251,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
         reviews={reviews as any[]}
       />
 
-      {(relatedResult.data ?? []).length > 0 && (
+      {relatedProducts.length > 0 && (
         <section className="mt-14" aria-labelledby="related-title">
           <h2 id="related-title" className="mb-4 text-xl font-extrabold">نان‌های مرتبط</h2>
           <div className="grid gap-5 sm:grid-cols-3">

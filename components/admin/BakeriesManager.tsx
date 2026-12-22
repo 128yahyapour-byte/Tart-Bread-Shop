@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,8 +46,6 @@ interface BakeryDraft {
   hours: Record<string, HourDraft>;
   products: ProductDraft[];
 }
-
-type Notice = { type: "ok" | "err"; text: string };
 
 const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2 text-sm";
 const labelClass = "mb-1 block text-xs font-bold text-[#4a423a]";
@@ -135,8 +134,6 @@ export default function BakeriesManager({
   const [draft, setDraft] = useState<BakeryDraft | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [formNotice, setFormNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     setItems(initialItems);
@@ -156,15 +153,11 @@ export default function BakeriesManager({
   });
 
   function startNew() {
-    setNotice(null);
-    setFormNotice(null);
     setIsNew(true);
     setDraft(emptyDraft(dayOptions, breadOptions));
   }
 
   function startEdit(bakery: Bakery) {
-    setNotice(null);
-    setFormNotice(null);
     setIsNew(false);
     setDraft(toDraft(bakery));
   }
@@ -172,7 +165,6 @@ export default function BakeriesManager({
   function closeEditor() {
     if (busy) return;
     setDraft(null);
-    setFormNotice(null);
   }
 
   function updateField(key: keyof BakeryDraft, value: string) {
@@ -272,8 +264,6 @@ export default function BakeriesManager({
   async function save() {
     if (!draft || busy) return;
     setBusy(true);
-    setFormNotice(null);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/bakeries", {
         method: isNew ? "POST" : "PATCH",
@@ -282,14 +272,14 @@ export default function BakeriesManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setFormNotice({ type: "err", text: result.message ?? "ذخیرهٔ نانوایی انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "ذخیرهٔ نانوایی انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "اطلاعات نانوایی ذخیره شد." });
+      showAdminToast("ok", result.message ?? "اطلاعات نانوایی ذخیره شد.");
       setDraft(null);
       router.refresh();
     } catch {
-      setFormNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -299,7 +289,6 @@ export default function BakeriesManager({
     if (busy) return;
     if (!(await confirmAction(`نانوایی «${item.bakery.name}» از فهرست کاشمر حذف شود؟`))) return;
     setBusy(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/bakeries", {
         method: "DELETE",
@@ -308,14 +297,14 @@ export default function BakeriesManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "حذف نانوایی انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "حذف نانوایی انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "نانوایی از فهرست حذف شد." });
+      showAdminToast("ok", result.message ?? "نانوایی از فهرست حذف شد.");
       if (draft?.slug === item.bakery.slug) setDraft(null);
       router.refresh();
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -339,12 +328,6 @@ export default function BakeriesManager({
           افزودن نانوایی
         </button>
       </div>
-
-      {notice && (
-        <p role={notice.type === "ok" ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-xs leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-          {notice.text}
-        </p>
-      )}
 
       {loadError ? (
         <p role="alert" className="rounded-2xl border border-tart-red/20 bg-tart-red/8 p-5 text-sm leading-7 text-tart-red-dark">
@@ -789,12 +772,6 @@ export default function BakeriesManager({
                     ))}
                   </div>
                 </section>
-
-                {formNotice && (
-                  <p role={formNotice.type === "ok" ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-xs leading-6 ${formNotice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-                    {formNotice.text}
-                  </p>
-                )}
               </div>
 
               <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-tart-charcoal/8 bg-tart-cream/95 px-4 py-3 backdrop-blur sm:px-6">

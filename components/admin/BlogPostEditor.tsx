@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 interface BlogPost {
   id: string;
@@ -34,14 +35,12 @@ export default function BlogPostEditor({ post }: { post?: BlogPost }) {
     metaDescription: post?.meta_description ?? ""
   });
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
-    setMessage("");
     try {
       const response = await fetch(post ? `/api/admin/blog/${post.id}` : "/api/admin/blog", {
         method: post ? "PATCH" : "POST",
@@ -53,14 +52,14 @@ export default function BlogPostEditor({ post }: { post?: BlogPost }) {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setMessage(result.message ?? "ذخیرهٔ نوشته انجام نشد.");
+        showAdminToast("err", result.message ?? "ذخیرهٔ نوشته انجام نشد.");
         return;
       }
-      setMessage(result.message ?? "نوشته ذخیره شد.");
+      showAdminToast("ok", result.message ?? "نوشته ذخیره شد.");
       if (!post) router.push(`/admin/blog/${result.id}`);
       router.refresh();
     } catch {
-      setMessage("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -68,7 +67,6 @@ export default function BlogPostEditor({ post }: { post?: BlogPost }) {
 
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-4 rounded-3xl border border-tart-charcoal/6 bg-white p-5">
-      {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message}</p>}
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block text-xs font-bold">عنوان نوشته<input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} maxLength={500} required className={`${inputClass} mt-1.5 font-normal`} /></label>
         <label className="block text-xs font-bold">نشانی انگلیسی (slug)<input dir="ltr" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value.toLowerCase().replace(/\s+/g, "-") })} pattern="[a-z0-9]+(-[a-z0-9]+)*" required className={`${inputClass} mt-1.5 text-left font-latin font-normal`} /></label>

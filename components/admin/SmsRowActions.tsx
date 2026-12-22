@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 /** دکمه‌های هر ردیف پیامک: استعلام رسیدن به گوشی و ارسال دوبارهٔ ناموفق‌ها */
 export default function SmsRowActions({
@@ -17,11 +18,9 @@ export default function SmsRowActions({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"delivery" | "resend" | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function post(path: "delivery" | "resend") {
     setBusy(path);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/sms/${path}`, {
         method: "POST",
@@ -29,10 +28,10 @@ export default function SmsRowActions({
         body: JSON.stringify({ id })
       });
       const result = await response.json();
-      setMessage({ ok: Boolean(result.ok), text: result.message ?? "انجام نشد." });
+      showAdminToast(result.ok ? "ok" : "err", result.message ?? "انجام نشد.");
       if (result.ok) router.refresh();
     } catch {
-      setMessage({ ok: false, text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(null);
     }
@@ -66,11 +65,6 @@ export default function SmsRowActions({
           </button>
         )}
       </div>
-      {message && (
-        <p role="status" className={`max-w-56 rounded-lg px-2 py-1 text-[10px] leading-5 ${message.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-          {message.text}
-        </p>
-      )}
     </div>
   );
 }

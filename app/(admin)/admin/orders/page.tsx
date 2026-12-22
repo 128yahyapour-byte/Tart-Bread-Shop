@@ -10,7 +10,13 @@ import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 import AdminPagination from "@/components/admin/AdminPagination";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
+import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import {
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminResultsCount
+} from "@/components/admin/AdminPageChrome";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش‌ها | پنل مدیریت نان تارت" };
@@ -32,6 +38,7 @@ export default async function AdminOrdersPage({
 }) {
   const admin = await requireAdmin("accountant");
   const canSendReminders = hasAdminPermission(admin, "orders.sms");
+  const canChangeStatus = hasAdminPermission(admin, "orders.status");
   const tomorrowLabel = formatJalali(`${tehranDateNDaysAgo(-1)}T12:00:00+03:30`, true);
   const supabase = getSupabaseAdmin();
   const q = (searchParams.q ?? "").trim();
@@ -107,65 +114,80 @@ export default async function AdminOrdersPage({
     ...(payment ? [{ key: "payment", label: "پرداخت", value: paymentLabels[payment] ?? payment, removeHref: viewUrl({ payment: "" }) }] : []),
     ...(day ? [{ key: "day", label: "تحویل", value: "امروز", removeHref: viewUrl({ day: "" }) }] : [])
   ];
+  const hasActiveFilters = Boolean(q || status || payment || day);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold">سفارش‌ها</h1>
-          <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canSendReminders && <OrderRemindersButton tomorrowLabel={tomorrowLabel} />}
-          {orders.length > 0 ? (
-            <a href={exportUrl} className="inline-flex items-center gap-2 rounded-full border border-tart-charcoal/10 bg-white px-5 py-3 text-sm font-bold text-tart-charcoal transition hover:bg-tart-cream">
+      <AdminPageHeader
+        title="سفارش‌ها"
+        description={`${faNumber(count)} سفارش · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
+        actions={
+          <>
+            {canSendReminders && <OrderRemindersButton tomorrowLabel={tomorrowLabel} />}
+            {orders.length > 0 ? (
+              <a href={exportUrl} className="inline-flex items-center gap-2 rounded-full border border-tart-charcoal/10 bg-white px-5 py-3 text-sm font-bold text-tart-charcoal transition hover:bg-tart-cream">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" />
+                </svg>
+                خروجی CSV
+              </a>
+            ) : (
+              <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-tart-charcoal/10 bg-tart-cream px-5 py-3 text-sm font-bold text-tart-muted opacity-60">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" />
+                </svg>
+                خروجی CSV
+              </button>
+            )}
+            <Link href="/admin/orders/phone" className="inline-flex items-center gap-2 rounded-full bg-tart-red px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" />
+                <path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" />
               </svg>
-              خروجی CSV
-            </a>
-          ) : (
-            <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-tart-charcoal/10 bg-tart-cream px-5 py-3 text-sm font-bold text-tart-muted opacity-60">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" />
-              </svg>
-              خروجی CSV
-            </button>
-          )}
-          <Link href="/admin/orders/phone" className="inline-flex items-center gap-2 rounded-full bg-tart-red px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-              <path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" />
-            </svg>
-            سفارش تلفنی
-          </Link>
-        </div>
-      </div>
+              سفارش تلفنی
+            </Link>
+          </>
+        }
+      />
+
+      <AdminFilterBar
+        label="فیلتر سفارش‌ها"
+        clear={
+          hasActiveFilters ? (
+            <Link
+              href="/admin/orders"
+              className="inline-flex min-h-10 items-center rounded-full border border-tart-charcoal/10 bg-tart-cream px-4 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+            >
+              پاک‌کردن فیلترها
+            </Link>
+          ) : null
+        }
+      >
+        <AdminLiveFilters className="flex flex-wrap items-center gap-2">
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="شمارهٔ سفارش، نام یا تلفن…"
+            className="min-w-56 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
+          />
+          <select name="status" defaultValue={status} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+            <option value="">همهٔ وضعیت‌ها</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+          <select name="payment" defaultValue={payment} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+            <option value="">همهٔ پرداخت‌ها</option>
+            {Object.entries(paymentLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+          <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
+        </AdminLiveFilters>
+      </AdminFilterBar>
 
       {!isSupabaseConfigured() && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
-
-      <form className="flex flex-wrap items-center gap-2 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="شمارهٔ سفارش، نام یا تلفن…"
-          className="min-w-56 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
-        />
-        <select name="status" defaultValue={status} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
-          <option value="">همهٔ وضعیت‌ها</option>
-          {Object.entries(statusLabels).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <select name="payment" defaultValue={payment} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
-          <option value="">همهٔ پرداخت‌ها</option>
-          {Object.entries(paymentLabels).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
-      </form>
 
       <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
 
@@ -234,7 +256,13 @@ export default async function AdminOrdersPage({
         </tbody>
       </AdminResponsiveTable>
 
-      {pages > 1 && <AdminPagination page={page} pages={pages} total={count} unit="سفارش" anchorId="orders-list-top" buildUrl={buildUrl} label="صفحه" />}
+      {pages > 1 ? (
+        <AdminPagination page={page} pages={pages} total={count} unit="سفارش" anchorId="orders-list-top" buildUrl={buildUrl} label="صفحه" />
+      ) : (
+        <AdminResultsCount>
+          {faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}
+        </AdminResultsCount>
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { useLiveData } from "@/components/admin/AdminLive";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useMemo, useState, type FormEvent } from "react";
 import { faNumber } from "@/lib/money";
@@ -40,13 +42,12 @@ export default function PermissionPresetsManager({
   members: PresetMember[];
   currentAdminId: string;
 }) {
-  const [presets, setPresets] = useState(initialPresets);
+  const [presets, setPresets] = useLiveData(initialPresets);
   const [editingId, setEditingId] = useState<string | "new" | null>(initialPresets[0]?.id ?? null);
   const [name, setName] = useState(initialPresets[0]?.name ?? "");
   const [description, setDescription] = useState(initialPresets[0]?.description ?? "");
   const [keys, setKeys] = useState<string[]>(initialPresets[0]?.permissions ?? []);
   const [permissionSearch, setPermissionSearch] = useState("");
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const editing = presets.find((preset) => preset.id === editingId) ?? null;
@@ -68,7 +69,6 @@ export default function PermissionPresetsManager({
     setName("");
     setDescription("");
     setKeys([]);
-    setNotice(null);
   }
 
   function startEdit(preset: PresetRecord) {
@@ -76,14 +76,12 @@ export default function PermissionPresetsManager({
     setName(preset.name);
     setDescription(preset.description ?? "");
     setKeys(preset.permissions);
-    setNotice(null);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (keys.length === 0 && !(await confirmAction("هیچ مجوزی انتخاب نشده؛ حساب‌های این پیش‌تنظیم تقریباً بی‌دسترسی می‌شوند. ادامه می‌دهید؟"))) return;
     setBusy(true);
-    setNotice(null);
     try {
       const payload = { name: name.trim(), description: description.trim(), permissions: keys };
       const response = editing
@@ -99,9 +97,9 @@ export default function PermissionPresetsManager({
         return [...others, { ...saved, members: stored?.members ?? members }].sort((a, b) => a.name.localeCompare(b.name, "fa"));
       });
       setEditingId(saved.id);
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "پیش‌تنظیم ذخیره شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ پیش‌تنظیم ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ پیش‌تنظیم ناموفق بود.");
     } finally {
       setBusy(false);
     }
@@ -110,16 +108,15 @@ export default function PermissionPresetsManager({
   async function remove(preset: PresetRecord) {
     if (!(await confirmAction(`پیش‌تنظیم «${preset.name}» حذف شود؟ دسترسی ${faNumber(preset.members)} حساب به‌صورت ثابت حفظ می‌شود و دیگر با این پیش‌تنظیم گره نمی‌خورد.`))) return;
     setBusy(true);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/users/presets/${preset.id}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message ?? "حذف پیش‌تنظیم ناموفق بود.");
       setPresets((current) => current.filter((item) => item.id !== preset.id));
       if (editingId === preset.id) startCreate();
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message ?? "پیش‌تنظیم حذف شد.");
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "حذف پیش‌تنظیم ناموفق بود." });
+      showAdminToast("err", error instanceof Error ? error.message : "حذف پیش‌تنظیم ناموفق بود.");
     } finally {
       setBusy(false);
     }
@@ -127,12 +124,6 @@ export default function PermissionPresetsManager({
 
   return (
     <div className="space-y-5">
-      {notice && (
-        <p role="status" aria-live="polite" className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-          {notice.text}
-        </p>
-      )}
-
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.6fr] lg:items-start">
         <section aria-label="فهرست پیش‌تنظیم‌های دسترسی" className="rounded-2xl border border-tart-charcoal/8 bg-white p-4">
           <div className="flex items-center justify-between gap-2">

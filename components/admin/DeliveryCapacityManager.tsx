@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { faNumber } from "@/lib/money";
 import { DELIVERY_METHODS, DELIVERY_SLOTS, type DeliveryMethod, type DeliverySlot } from "@/lib/delivery-slots";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 type CapacityEntry = {
   method: DeliveryMethod;
@@ -12,8 +14,6 @@ type CapacityEntry = {
   reserved: number;
   remaining: number;
 };
-
-type Notice = { type: "ok" | "err"; text: string };
 
 const methodLabels: Record<DeliveryMethod, string> = { pickup: "تحویل حضوری", courier: "ارسال با پیک" };
 const methodDescriptions: Record<DeliveryMethod, string> = {
@@ -33,19 +33,25 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const liveTick = useAdminLiveTick();
+  const loadedDate = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError(null);
-    setNotice(null);
+    const dateChanged = loadedDate.current !== date;
+    if (dateChanged) {
+      loadedDate.current = date;
+      setLoading(true);
+      setLoadError(null);
+    }
     fetch(`/api/admin/delivery-capacity?date=${encodeURIComponent(date)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.message ?? "خواندن ظرفیت تحویل انجام نشد.");
         setCapacities(result.capacities as CapacityEntry[]);
-        setDrafts({});
+        setLoadError(null);
+        /* در تازه‌سازی خودکار، ورودی‌های در حال ویرایش کاربر پاک نمی‌شوند */
+        if (dateChanged) setDrafts({});
       })
       .catch((error) => {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "خواندن ظرفیت تحویل انجام نشد.");
@@ -54,7 +60,7 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date]);
+  }, [date, liveTick]);
 
   async function save() {
     if (loading || saving || !capacities.length) return;
@@ -64,12 +70,11 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
       return { method: entry.method, slot: entry.slot, capacity };
     });
     if (values.some((entry) => !Number.isInteger(entry.capacity) || entry.capacity < 0 || entry.capacity > 10000)) {
-      setNotice({ type: "err", text: "ظرفیت باید عددی صحیح از صفر تا ۱۰٬۰۰۰ باشد." });
+      showAdminToast("err", "ظرفیت باید عددی صحیح از صفر تا ۱۰٬۰۰۰ باشد.");
       return;
     }
 
     setSaving(true);
-    setNotice(null);
     try {
       const response = await fetch("/api/admin/delivery-capacity", {
         method: "PATCH",
@@ -84,9 +89,9 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
       if (!refresh.ok || !refreshed.ok) throw new Error("ظرفیت ذخیره شد، اما بازخوانی وضعیت سفارش‌ها انجام نشد.");
       setCapacities(refreshed.capacities as CapacityEntry[]);
       setDrafts({});
-      setNotice({ type: "ok", text: result.message });
+      showAdminToast("ok", result.message);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ ظرفیت انجام نشد." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ ظرفیت انجام نشد.");
     } finally {
       setSaving(false);
     }
@@ -117,7 +122,6 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
       </div>
 
       {loadError && <p role="alert" className="rounded-2xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>}
-      {notice && <p role={notice.type === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>{notice.text}</p>}
 
       {loading ? (
         <p className="tart-loading rounded-2xl bg-white p-8 text-center text-sm text-tart-muted">در حال خواندن ظرفیت‌ها…</p>

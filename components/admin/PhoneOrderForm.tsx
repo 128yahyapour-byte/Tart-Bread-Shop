@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { DeliverySlot } from "@/lib/delivery-slots";
 import { faNumber, formatToman } from "@/lib/money";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 export type PhoneOrderProduct = {
   id: string;
@@ -76,7 +77,6 @@ export default function PhoneOrderForm({
   const [discountBusy, setDiscountBusy] = useState(false);
   const [cod, setCod] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const selectedZone = zones.find((zone) => zone.id === zoneId);
   const codEnabled = method === "courier" && Boolean(selectedZone?.cashOnDeliveryEnabled);
@@ -132,7 +132,6 @@ export default function PhoneOrderForm({
 
   function changeQty(product: PhoneOrderProduct, direction: 1 | -1) {
     if (!isPurchasable(product)) return;
-    setError(null);
     setDiscount(null);
     setQuantities((previous) => {
       const current = previous[product.id] ?? 0;
@@ -193,43 +192,42 @@ export default function PhoneOrderForm({
 
   async function submit() {
     if (busy) return;
-    setError(null);
     const name = customerName.trim();
     if (name.length < 2) {
-      setError("نام و نام خانوادگی را وارد کنید.");
+      showAdminToast("err", "نام و نام خانوادگی را وارد کنید.");
       return;
     }
     const phone = normalizePhoneDigits(customerPhone);
     if (!/^09\d{9}$/.test(phone)) {
-      setError("شمارهٔ موبایل معتبر نیست.");
+      showAdminToast("err", "شمارهٔ موبایل معتبر نیست.");
       return;
     }
     if (!selectedItems.length) {
-      setError("حداقل یک محصول و تعداد آن را انتخاب کنید.");
+      showAdminToast("err", "حداقل یک محصول و تعداد آن را انتخاب کنید.");
       return;
     }
     if (method === "courier" && !zoneId) {
-      setError("محدودهٔ ارسال را انتخاب کنید.");
+      showAdminToast("err", "محدودهٔ ارسال را انتخاب کنید.");
       return;
     }
     if (method === "courier" && address.trim().length < 10) {
-      setError("نشانی کامل تحویل را وارد کنید.");
+      showAdminToast("err", "نشانی کامل تحویل را وارد کنید.");
       return;
     }
     if (!date) {
-      setError("روز تحویل را انتخاب کنید.");
+      showAdminToast("err", "روز تحویل را انتخاب کنید.");
       return;
     }
     if (!hasCurrentSlotAvailability || slotAvailability.status === "loading") {
-      setError("در حال بررسی ظرفیت بازه‌های تحویل هستیم؛ کمی صبر کنید.");
+      showAdminToast("err", "در حال بررسی ظرفیت بازه‌های تحویل هستیم؛ کمی صبر کنید.");
       return;
     }
     if (slotAvailability.status === "error") {
-      setError("بررسی ظرفیت بازه‌های تحویل انجام نشد؛ دوباره روز را انتخاب کنید.");
+      showAdminToast("err", "بررسی ظرفیت بازه‌های تحویل انجام نشد؛ دوباره روز را انتخاب کنید.");
       return;
     }
     if (!availableSlots.some((entry) => entry.slot === slot)) {
-      setError("برای این روز و روش تحویل، بازهٔ در دسترس انتخاب کنید.");
+      showAdminToast("err", "برای این روز و روش تحویل، بازهٔ در دسترس انتخاب کنید.");
       return;
     }
 
@@ -238,7 +236,7 @@ export default function PhoneOrderForm({
       const typedCode = discountCode.trim().toUpperCase();
       const current = discount?.ok && discount.code === typedCode ? discount : await applyDiscount();
       if (!current.ok) {
-        setError(current.message);
+        showAdminToast("err", current.message);
         return;
       }
       codeToSend = current.code ?? typedCode;
@@ -265,13 +263,13 @@ export default function PhoneOrderForm({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setError(result.message ?? "ثبت سفارش تلفنی انجام نشد؛ دوباره تلاش کنید.");
+        showAdminToast("err", result.message ?? "ثبت سفارش تلفنی انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
       router.push(`/admin/orders/${result.orderId}`);
       router.refresh();
     } catch {
-      setError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -585,7 +583,6 @@ export default function PhoneOrderForm({
                 <span className="font-nums text-tart-red">{formatToman(total, false)} تومان</span>
               </div>
             </div>
-            {error && <p role="alert" className="mb-3 rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{error}</p>}
             <button
               type="submit"
               disabled={busy}

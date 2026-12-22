@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,14 +22,12 @@ export default function B2BBuyerReview({
   const [license, setLicense] = useState(licenseNumber);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   async function submit(action: "approve" | "reject") {
     if (busy) return;
-    setError("");
     if (action === "approve") {
       if (license.trim().length < 2) {
-        setError("شمارهٔ مجوز بهداشتی خریدار عمده را بررسی و وارد کنید.");
+        showAdminToast("err", "شمارهٔ مجوز بهداشتی خریدار عمده را بررسی و وارد کنید.");
         return;
       }
       if (!(await confirmAction(`حساب «${businessName}» با شمارهٔ مجوز «${license.trim()}» تأیید شود؟`))) return;
@@ -48,14 +47,14 @@ export default function B2BBuyerReview({
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.ok) {
-        setError(result?.message ?? "ثبت نتیجهٔ بررسی حساب خریدار عمده انجام نشد.");
+        showAdminToast("err", result?.message ?? "ثبت نتیجهٔ بررسی حساب خریدار عمده انجام نشد.");
         return;
       }
       setOpen(null);
       setReason("");
       router.refresh();
     } catch {
-      setError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -66,10 +65,7 @@ export default function B2BBuyerReview({
       {status !== "approved" && (
         <button
           type="button"
-          onClick={() => {
-            setOpen(open === "approve" ? null : "approve");
-            setError("");
-          }}
+          onClick={() => setOpen(open === "approve" ? null : "approve")}
           className="rounded-full bg-tart-green px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-tart-green/90"
         >
           تأیید حساب
@@ -78,10 +74,7 @@ export default function B2BBuyerReview({
       {status !== "rejected" && (
         <button
           type="button"
-          onClick={() => {
-            setOpen(open === "reject" ? null : "reject");
-            setError("");
-          }}
+          onClick={() => setOpen(open === "reject" ? null : "reject")}
           className="rounded-full border border-tart-red/25 px-3 py-1.5 text-[11px] font-bold text-tart-red-dark transition hover:bg-tart-red/8"
         >
           رد حساب
@@ -144,8 +137,6 @@ export default function B2BBuyerReview({
           </div>
         </div>
       )}
-
-      {error && <p role="alert" className="text-[10px] leading-5 text-tart-red-dark">{error}</p>}
     </div>
   );
 }

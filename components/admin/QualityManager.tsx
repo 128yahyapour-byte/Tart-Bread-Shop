@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber } from "@/lib/money";
+import { showAdminToast } from "@/components/admin/AdminToast";
 import { QUALITY_SCORE_FIELDS, QUALITY_SCORE_VALUES, type QualityCheck, type QualityScoreKey } from "@/lib/quality";
 
 export type QualityProduct = { id: string; name: string };
 
-type Notice = { type: "ok" | "err"; text: string };
 type ScoreDraft = Record<QualityScoreKey, string>;
 
 const emptyDraft: ScoreDraft = {
@@ -72,22 +73,27 @@ export default function QualityManager({
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [scores, setScores] = useState<ScoreDraft>(emptyDraft);
   const [note, setNote] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const liveTick = useAdminLiveTick();
+  const loadedDate = useRef<string | null>(null);
 
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setChecks([]);
-    setAverageScore(null);
-    setCount(0);
+    const dateChanged = loadedDate.current !== date;
+    if (dateChanged) {
+      loadedDate.current = date;
+      setLoading(true);
+      setLoadError("");
+      setChecks([]);
+      setAverageScore(null);
+      setCount(0);
+    }
     fetch(`/api/admin/quality?date=${encodeURIComponent(date)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json();
@@ -107,7 +113,7 @@ export default function QualityManager({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, reloadKey]);
+  }, [date, reloadKey, liveTick]);
 
   function resetForm(keepProduct = true) {
     setEditingId(null);
@@ -121,15 +127,14 @@ export default function QualityManager({
     setProductId(check.product_id);
     setScores(draftFromCheck(check));
     setNote(check.note ?? "");
-    setNotice({ type: "ok", text: `ویرایش کنترل کیفیت «${check.product_name}»؛ امتیازها را تغییر دهید و ذخیره کنید.` });
+    showAdminToast("ok", `ویرایش کنترل کیفیت «${check.product_name}»؛ امتیازها را تغییر دهید و ذخیره کنید.`);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    setNotice(null);
     if (!productId) {
-      setNotice({ type: "err", text: "محصول را انتخاب کنید." });
+      showAdminToast("err", "محصول را انتخاب کنید.");
       return;
     }
     const parsedScores = {} as Record<QualityScoreKey, number>;
@@ -137,13 +142,13 @@ export default function QualityManager({
       const raw = scores[field.key].trim();
       const value = Number(raw);
       if (raw === "" || !Number.isFinite(value) || !Number.isInteger(value) || value < 1 || value > 5) {
-        setNotice({ type: "err", text: `امتیاز «${fieldLabels[field.key]}» را بین ۱ تا ۵ انتخاب کنید.` });
+        showAdminToast("err", `امتیاز «${fieldLabels[field.key]}» را بین ۱ تا ۵ انتخاب کنید.`);
         return;
       }
       parsedScores[field.key] = value;
     }
     if (note.trim().length > 500) {
-      setNotice({ type: "err", text: "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه." });
+      showAdminToast("err", "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه.");
       return;
     }
 
@@ -159,14 +164,14 @@ export default function QualityManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "ثبت کنترل کیفیت انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "ثبت کنترل کیفیت انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "کنترل کیفیت ثبت شد." });
+      showAdminToast("ok", result.message ?? "کنترل کیفیت ثبت شد.");
       resetForm(false);
       setReloadKey((value) => value + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setSaving(false);
     }
@@ -189,7 +194,6 @@ export default function QualityManager({
             value={date}
             onChange={(value) => {
               setDate(value);
-              setNotice(null);
               resetForm();
             }}
             className={`${inputClass} text-left font-nums`}
@@ -211,15 +215,6 @@ export default function QualityManager({
         </article>
       </div>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
       {productsError && (
         <p role="alert" className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
           {productsError}
@@ -232,10 +227,7 @@ export default function QualityManager({
           {editingId && (
             <button
               type="button"
-              onClick={() => {
-                resetForm();
-                setNotice(null);
-              }}
+              onClick={() => resetForm()}
               className="rounded-full border border-tart-charcoal/10 px-4 py-1.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
             >
               انصراف از ویرایش
@@ -246,10 +238,7 @@ export default function QualityManager({
           <span className={labelClass}>محصول</span>
           <select
             value={productId}
-            onChange={(event) => {
-              setProductId(event.target.value);
-              setNotice(null);
-            }}
+            onChange={(event) => setProductId(event.target.value)}
             className={inputClass}
             disabled={!products.length || Boolean(editingId)}
             required
@@ -272,10 +261,7 @@ export default function QualityManager({
                 <span className={labelClass}>{field.label}</span>
                 <select
                   value={scores[field.key]}
-                  onChange={(event) => {
-                    setScores((current) => ({ ...current, [field.key]: event.target.value }));
-                    setNotice(null);
-                  }}
+                  onChange={(event) => setScores((current) => ({ ...current, [field.key]: event.target.value }))}
                   className={inputClass}
                   aria-label={`امتیاز ${field.label}`}
                   required
@@ -293,10 +279,7 @@ export default function QualityManager({
           <span className={labelClass}>یادداشت (اختیاری)</span>
           <input
             value={note}
-            onChange={(event) => {
-              setNote(event.target.value);
-              setNotice(null);
-            }}
+            onChange={(event) => setNote(event.target.value)}
             maxLength={500}
             className={inputClass}
             placeholder="مثلاً: رنگ روی نان کمی تیره بود"

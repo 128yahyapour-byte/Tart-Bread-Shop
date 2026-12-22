@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 /**
  * ابزارهای دید فهرست‌های پنل: میان‌برهای دیدِ آماده زیر فیلترها (همان فیلترهای
@@ -30,16 +30,14 @@ export default function FilterViewTools({
   shortcuts: FilterViewShortcut[];
   activeFilters: ActiveFilterChip[];
 }) {
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
-
   async function copyFilterLink() {
     /* نشانی فعلی صفحه با همهٔ فیلترها در کلیپ‌بورد کپی می‌شود */
     const url = window.location.href;
     try {
       await navigator.clipboard.writeText(url);
-      setNotice({ type: "ok", text: "نشانی این فیلتر کپی شد؛ می‌توانید برای همکارتان بفرستید." });
+      showAdminToast("ok", "نشانی این فیلتر کپی شد؛ می‌توانید برای همکارتان بفرستید.");
     } catch {
-      setNotice({ type: "err", text: "کپی خودکار در دسترس نیست؛ نشانی صفحه را از نوار مرورگر بردارید." });
+      showAdminToast("err", "کپی خودکار در دسترس نیست؛ نشانی صفحه را از نوار مرورگر بردارید.");
     }
   }
 
@@ -73,16 +71,6 @@ export default function FilterViewTools({
           کپی لینک این فیلتر
         </button>
       </div>
-
-      {notice && (
-        <p
-          role="status"
-          aria-live="polite"
-          className={`text-[11px] font-bold leading-6 ${notice.type === "ok" ? "text-tart-green" : "text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
 
       {activeFilters.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="فیلترهای فعال">

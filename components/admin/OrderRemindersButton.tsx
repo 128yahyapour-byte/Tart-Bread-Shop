@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,25 +19,26 @@ interface RemindersResult {
 export default function OrderRemindersButton({ tomorrowLabel }: { tomorrowLabel: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<RemindersResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function send() {
     if (!(await confirmAction(`برای همهٔ سفارش‌های تحویل ${tomorrowLabel} یادآوری ارسال شود؟ هر سفارش فقط یک‌بار یادآوری می‌گیرد.`))) return;
     setBusy(true);
-    setError(null);
-    setResult(null);
     try {
       const response = await fetch("/api/admin/orders/reminders", { method: "POST" });
       const data = await response.json();
       if (!response.ok || !data?.ok) {
-        setError(data?.message ?? "ارسال یادآوری انجام نشد؛ دوباره تلاش کنید.");
+        showAdminToast("err", data?.message ?? "ارسال یادآوری انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setResult(data as RemindersResult);
+      const result = data as RemindersResult;
+      showAdminToast(
+        "ok",
+        result.message ??
+          `یادآوری برای ${result.tomorrow} فرستاده شد؛ یادآوری‌شده: ${result.reminded}، جامانده: ${result.missed} از ${result.total} سفارش.`
+      );
       router.refresh();
     } catch {
-      setError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -56,16 +58,6 @@ export default function OrderRemindersButton({ tomorrowLabel }: { tomorrowLabel:
         </svg>
         {busy ? "در حال ارسال یادآوری…" : "یادآوری سفارش‌های فردا"}
       </button>
-      {result?.ok && (
-        <p role="status" className="max-w-72 rounded-xl bg-tart-green/10 px-3 py-1.5 text-[10px] leading-5 text-tart-green">
-          یادآوری برای {result.tomorrow} فرستاده شد؛ یادآوری‌شده: {result.reminded}، جامانده: {result.missed} از {result.total} سفارش.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="max-w-72 rounded-xl bg-tart-red/8 px-3 py-1.5 text-[10px] leading-5 text-tart-red-dark">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

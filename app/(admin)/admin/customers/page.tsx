@@ -8,6 +8,12 @@ import { dayEndISO, dayStartISO, tehranToday } from "@/lib/admin/tehran";
 import AdminPagination from "@/components/admin/AdminPagination";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
+import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
+import {
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminResultsCount
+} from "@/components/admin/AdminPageChrome";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "مشتریان | پنل مدیریت نان تارت" };
@@ -78,32 +84,47 @@ export default async function AdminCustomersPage({
     ...(filter ? [{ key: "filter", label: "فیلتر", value: filterLabels[filter] ?? filter, removeHref: viewUrl({ filter: "" }) }] : []),
     ...(day ? [{ key: "day", label: "ثبت‌نام", value: "امروز", removeHref: viewUrl({ day: "" }) }] : [])
   ];
+  const hasActiveFilters = Boolean(q || filter || day);
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold">مشتریان</h1>
-        <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} مشتری · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
-      </div>
+      <AdminPageHeader
+        title="مشتریان"
+        description={`${faNumber(count)} مشتری · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
+      />
+
+      <AdminFilterBar
+        label="فیلتر مشتریان"
+        clear={
+          hasActiveFilters ? (
+            <Link
+              href="/admin/customers"
+              className="inline-flex min-h-10 items-center rounded-full border border-tart-charcoal/10 bg-tart-cream px-4 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+            >
+              پاک‌کردن فیلترها
+            </Link>
+          ) : null
+        }
+      >
+        <AdminLiveFilters className="flex flex-wrap items-center gap-2">
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="جست‌وجوی نام، تلفن یا ایمیل…"
+            className="min-w-56 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
+          />
+          <select name="filter" defaultValue={filter} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+            <option value="">همه</option>
+            <option value="vip">مشتریان ویژه</option>
+            <option value="blocked">مسدودشده‌ها</option>
+          </select>
+          <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
+        </AdminLiveFilters>
+      </AdminFilterBar>
 
       {!isSupabaseConfigured() && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
-
-      <form className="flex flex-wrap items-center gap-2 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="جست‌وجوی نام، تلفن یا ایمیل…"
-          className="min-w-56 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
-        />
-        <select name="filter" defaultValue={filter} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
-          <option value="">همه</option>
-          <option value="vip">مشتریان ویژه</option>
-          <option value="blocked">مسدودشده‌ها</option>
-        </select>
-        <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
-      </form>
 
       <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
 
@@ -148,8 +169,12 @@ export default async function AdminCustomersPage({
         </tbody>
       </AdminResponsiveTable>
 
-      {pages > 1 && (
+      {pages > 1 ? (
         <AdminPagination page={page} pages={pages} total={count} unit="مشتری" anchorId="customers-list-top" buildUrl={buildUrl} label="صفحه" />
+      ) : (
+        <AdminResultsCount>
+          {faNumber(count)} مشتری · صفحهٔ {faNumber(page)} از {faNumber(pages)}
+        </AdminResultsCount>
       )}
     </div>
   );

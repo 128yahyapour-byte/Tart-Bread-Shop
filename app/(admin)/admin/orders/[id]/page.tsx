@@ -34,7 +34,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   if (!order) notFound();
 
   const [items, history] = await Promise.all([
-    supabase.from("order_items").select("*").eq("order_id", params.id).order("created_at"),
+    supabase.from("order_items").select("*").eq("order_id", params.id).order("id"),
     supabase
       .from("order_status_history")
       .select("id, from_status, to_status, note, created_at, admin_users(full_name)")
@@ -168,7 +168,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 </li>
               )}
               {order.cancellation_reason && <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</li>}
-              <li className="text-xs text-tart-muted">روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}</li>
+              <li className="text-xs text-tart-muted">
+                روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}
+                {order.payment_method === "online" && order.payment_authority?.startsWith?.("TEST-") && (
+                  <span className="mr-2 rounded-full bg-tart-gold/20 px-2 py-0.5 text-[10px] font-bold text-tart-brown">پرداخت آزمایشی</span>
+                )}
+              </li>
               {order.is_wholesale && (
                 <li className="text-xs leading-6 text-tart-muted">
                   فاکتور عمده · سررسید:{" "}

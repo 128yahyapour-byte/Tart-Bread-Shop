@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { faNumber, formatToman } from "@/lib/money";
 import { formatJalali } from "@/lib/jalali";
+import { showAdminToast } from "@/components/admin/AdminToast";
+import { useLiveData } from "@/components/admin/AdminLive";
 import {
   DISCOUNT_BATCH_MAX_COUNT,
   DISCOUNT_PREFIX_MAX_LENGTH,
@@ -19,8 +21,6 @@ import {
   type DiscountGroup
 } from "@/lib/discount-campaigns";
 import type { DiscountCategory, DiscountProduct } from "@/lib/discount-codes";
-
-type Notice = { type: "ok" | "err"; text: string };
 
 const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
@@ -59,12 +59,11 @@ export default function DiscountCampaignManager({
   initialNow: number;
   initialError?: string | null;
 }) {
-  const [codes, setCodes] = useState<DiscountCodeRecord[]>(initialCodes);
-  const [products, setProducts] = useState<DiscountProduct[]>(initialProducts);
-  const [categories, setCategories] = useState<DiscountCategory[]>(initialCategories);
+  const [codes, setCodes] = useLiveData<DiscountCodeRecord[]>(initialCodes);
+  const [products, setProducts] = useLiveData<DiscountProduct[]>(initialProducts);
+  const [categories, setCategories] = useLiveData<DiscountCategory[]>(initialCategories);
   const [nowMs, setNowMs] = useState(initialNow);
   const [loadError, setLoadError] = useState(initialError ?? "");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const [campaignName, setCampaignName] = useState("");
@@ -126,15 +125,14 @@ export default function DiscountCampaignManager({
 
   async function preview() {
     if (previewBusy) return;
-    setNotice(null);
     const prefixValue = normalizeDiscountPrefix(prefix);
     if (!isValidDiscountPrefix(prefixValue)) {
-      setNotice({ type: "err", text: "پیشوند را وارد کنید؛ فقط حرف انگلیسی، رقم، - یا _ تا ۲۰ نویسه." });
+      showAdminToast("err", "پیشوند را وارد کنید؛ فقط حرف انگلیسی، رقم، - یا _ تا ۲۰ نویسه.");
       return;
     }
     const countValue = parsePositiveInt(count);
     if (countValue === null || countValue < 1 || countValue > DISCOUNT_BATCH_MAX_COUNT) {
-      setNotice({ type: "err", text: "تعداد کدها باید عدد صحیح بین ۱ تا ۲۰۰ باشد." });
+      showAdminToast("err", "تعداد کدها باید عدد صحیح بین ۱ تا ۲۰۰ باشد.");
       return;
     }
     const lengthValue = parsePositiveInt(randomLength);
@@ -143,11 +141,11 @@ export default function DiscountCampaignManager({
       lengthValue < DISCOUNT_RANDOM_MIN_LENGTH ||
       lengthValue > DISCOUNT_RANDOM_MAX_LENGTH
     ) {
-      setNotice({ type: "err", text: "طول بخش تصادفی باید عدد صحیح بین ۴ تا ۱۲ باشد." });
+      showAdminToast("err", "طول بخش تصادفی باید عدد صحیح بین ۴ تا ۱۲ باشد.");
       return;
     }
     if (prefixValue.length + lengthValue > 50) {
-      setNotice({ type: "err", text: "پیشوند و طول کد با هم بیش از ۵۰ نویسه می‌شود." });
+      showAdminToast("err", "پیشوند و طول کد با هم بیش از ۵۰ نویسه می‌شود.");
       return;
     }
 
@@ -164,9 +162,9 @@ export default function DiscountCampaignManager({
       }
       setPrefix(prefixValue);
       setPreviewCodes((result.codes ?? []) as string[]);
-      setNotice({ type: "ok", text: `${faNumber((result.codes ?? []).length)} کد پیش‌نمایش ساخته شد.` });
+      showAdminToast("ok", `${faNumber((result.codes ?? []).length)} کد پیش‌نمایش ساخته شد.`);
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ساخت پیش‌نمایش کدها انجام نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", error instanceof Error ? error.message : "ساخت پیش‌نمایش کدها انجام نشد؛ دوباره تلاش کنید.");
     } finally {
       setPreviewBusy(false);
     }
@@ -176,9 +174,9 @@ export default function DiscountCampaignManager({
     if (!previewCodes.length) return;
     try {
       await navigator.clipboard.writeText(previewCodes.join("\n"));
-      setNotice({ type: "ok", text: "کدهای پیش‌نمایش کپی شد." });
+      showAdminToast("ok", "کدهای پیش‌نمایش کپی شد.");
     } catch {
-      setNotice({ type: "err", text: "کپی خودکار انجام نشد؛ متن کدها را دستی انتخاب کنید." });
+      showAdminToast("err", "کپی خودکار انجام نشد؛ متن کدها را دستی انتخاب کنید.");
     }
   }
 
@@ -196,20 +194,19 @@ export default function DiscountCampaignManager({
 
   async function createBatch() {
     if (createBusy) return;
-    setNotice(null);
     const name = campaignName.trim();
     if (name.length < 2) {
-      setNotice({ type: "err", text: "نام کمپین را وارد کنید." });
+      showAdminToast("err", "نام کمپین را وارد کنید.");
       return;
     }
     const prefixValue = normalizeDiscountPrefix(prefix);
     if (!isValidDiscountPrefix(prefixValue)) {
-      setNotice({ type: "err", text: "پیشوند را وارد کنید؛ فقط حرف انگلیسی، رقم، - یا _ تا ۲۰ نویسه." });
+      showAdminToast("err", "پیشوند را وارد کنید؛ فقط حرف انگلیسی، رقم، - یا _ تا ۲۰ نویسه.");
       return;
     }
     const countValue = parsePositiveInt(count);
     if (countValue === null || countValue < 1 || countValue > DISCOUNT_BATCH_MAX_COUNT) {
-      setNotice({ type: "err", text: "تعداد کدها باید عدد صحیح بین ۱ تا ۲۰۰ باشد." });
+      showAdminToast("err", "تعداد کدها باید عدد صحیح بین ۱ تا ۲۰۰ باشد.");
       return;
     }
     const lengthValue = parsePositiveInt(randomLength);
@@ -218,58 +215,58 @@ export default function DiscountCampaignManager({
       lengthValue < DISCOUNT_RANDOM_MIN_LENGTH ||
       lengthValue > DISCOUNT_RANDOM_MAX_LENGTH
     ) {
-      setNotice({ type: "err", text: "طول بخش تصادفی باید عدد صحیح بین ۴ تا ۱۲ باشد." });
+      showAdminToast("err", "طول بخش تصادفی باید عدد صحیح بین ۴ تا ۱۲ باشد.");
       return;
     }
     if (!previewCodes.length || previewCodes.length !== countValue) {
-      setNotice({ type: "err", text: "اول پیش‌نمایش کدها را بگیرید." });
+      showAdminToast("err", "اول پیش‌نمایش کدها را بگیرید.");
       return;
     }
     const valueNumber = parsePositiveInt(value);
     if (valueNumber === null || valueNumber < 1) {
-      setNotice({ type: "err", text: "مقدار تخفیف باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "مقدار تخفیف باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (type === "percent" && valueNumber > 100) {
-      setNotice({ type: "err", text: "درصد تخفیف باید بین ۱ تا ۱۰۰ باشد." });
+      showAdminToast("err", "درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.");
       return;
     }
     const maxDiscount = maxDiscountAmount.trim() ? parsePositiveInt(maxDiscountAmount) : null;
     if (maxDiscountAmount.trim() && (maxDiscount === null || maxDiscount < 1)) {
-      setNotice({ type: "err", text: "سقف تخفیف باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف تخفیف باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     const minOrder = parsePositiveInt(minOrderAmount);
     if (minOrder === null) {
-      setNotice({ type: "err", text: "حداقل مبلغ سفارش باید عدد صحیح باشد." });
+      showAdminToast("err", "حداقل مبلغ سفارش باید عدد صحیح باشد.");
       return;
     }
     const maxUsesNumber = maxUses.trim() ? parsePositiveInt(maxUses) : null;
     if (maxUses.trim() && (maxUsesNumber === null || maxUsesNumber < 1)) {
-      setNotice({ type: "err", text: "سقف کل استفاده باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف کل استفاده باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     const perCustomer = parsePositiveInt(maxUsesPerCustomer);
     if (perCustomer === null || perCustomer < 1) {
-      setNotice({ type: "err", text: "سقف استفادهٔ هر مشتری باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "سقف استفادهٔ هر مشتری باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (appliesTo !== "all" && !appliesToIds.length) {
-      setNotice({ type: "err", text: appliesTo === "product" ? "حداقل یک محصول را انتخاب کنید." : "حداقل یک دسته را انتخاب کنید." });
+      showAdminToast("err", appliesTo === "product" ? "حداقل یک محصول را انتخاب کنید." : "حداقل یک دسته را انتخاب کنید.");
       return;
     }
     const startsIso = startsAt.trim() ? tehranDateTimeToISO(startsAt) : null;
     if (startsAt.trim() && !startsIso) {
-      setNotice({ type: "err", text: "زمان شروع معتبر نیست." });
+      showAdminToast("err", "زمان شروع معتبر نیست.");
       return;
     }
     const expiresIso = expiresAt.trim() ? tehranDateTimeToISO(expiresAt) : null;
     if (expiresAt.trim() && !expiresIso) {
-      setNotice({ type: "err", text: "زمان پایان معتبر نیست." });
+      showAdminToast("err", "زمان پایان معتبر نیست.");
       return;
     }
     if (startsIso && expiresIso && new Date(expiresIso).getTime() <= new Date(startsIso).getTime()) {
-      setNotice({ type: "err", text: "زمان پایان باید بعد از زمان شروع باشد." });
+      showAdminToast("err", "زمان پایان باید بعد از زمان شروع باشد.");
       return;
     }
 
@@ -303,10 +300,10 @@ export default function DiscountCampaignManager({
       if (!response.ok || !result?.ok) {
         throw new Error(result?.message ?? "ساخت دستهٔ کدهای تخفیف انجام نشد؛ دوباره تلاش کنید.");
       }
-      setNotice({ type: "ok", text: result.message ?? "دستهٔ کدهای تخفیف ساخته شد." });
+      showAdminToast("ok", result.message ?? "دستهٔ کدهای تخفیف ساخته شد.");
       await refreshCodes();
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ساخت دستهٔ کدهای تخفیف انجام نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", error instanceof Error ? error.message : "ساخت دستهٔ کدهای تخفیف انجام نشد؛ دوباره تلاش کنید.");
     } finally {
       setCreateBusy(false);
     }
@@ -321,20 +318,19 @@ export default function DiscountCampaignManager({
 
   async function saveSchedule(group: DiscountGroup) {
     if (savingScheduleKey) return;
-    setNotice(null);
     const draft = scheduleValue(group);
     const startsIso = draft.startsAt.trim() ? tehranDateTimeToISO(draft.startsAt) : null;
     if (draft.startsAt.trim() && !startsIso) {
-      setNotice({ type: "err", text: "زمان شروع معتبر نیست." });
+      showAdminToast("err", "زمان شروع معتبر نیست.");
       return;
     }
     const expiresIso = draft.expiresAt.trim() ? tehranDateTimeToISO(draft.expiresAt) : null;
     if (draft.expiresAt.trim() && !expiresIso) {
-      setNotice({ type: "err", text: "زمان پایان معتبر نیست." });
+      showAdminToast("err", "زمان پایان معتبر نیست.");
       return;
     }
     if (startsIso && expiresIso && new Date(expiresIso).getTime() <= new Date(startsIso).getTime()) {
-      setNotice({ type: "err", text: "زمان پایان باید بعد از زمان شروع باشد." });
+      showAdminToast("err", "زمان پایان باید بعد از زمان شروع باشد.");
       return;
     }
 
@@ -355,7 +351,7 @@ export default function DiscountCampaignManager({
       if (!response.ok || !result?.ok) {
         throw new Error(result?.message ?? "ذخیرهٔ زمان‌بندی انجام نشد؛ دوباره تلاش کنید.");
       }
-      setNotice({ type: "ok", text: result.message ?? "زمان‌بندی ذخیره شد." });
+      showAdminToast("ok", result.message ?? "زمان‌بندی ذخیره شد.");
       setScheduleDrafts((current) => {
         const next = { ...current };
         delete next[group.key];
@@ -363,7 +359,7 @@ export default function DiscountCampaignManager({
       });
       await refreshCodes();
     } catch (error) {
-      setNotice({ type: "err", text: error instanceof Error ? error.message : "ذخیرهٔ زمان‌بندی انجام نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", error instanceof Error ? error.message : "ذخیرهٔ زمان‌بندی انجام نشد؛ دوباره تلاش کنید.");
     } finally {
       setSavingScheduleKey(null);
     }
@@ -535,12 +531,6 @@ export default function DiscountCampaignManager({
             فقط مشتریان ویژه
           </label>
         </div>
-
-        {notice && (
-          <p role={notice.type === "err" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-            {notice.text}
-          </p>
-        )}
 
         <div className="mt-4 flex flex-wrap gap-2">
           <button

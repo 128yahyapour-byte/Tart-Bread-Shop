@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 type KeyState = { set: boolean; source: "env" | "panel" | "none" };
 
@@ -42,11 +43,9 @@ export default function SmsConnectionCard({ canManageKeys }: { canManageKeys: bo
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ username: "", password: "", sender: "", costPerSms: "" });
   const [busy, setBusy] = useState<"check" | "save" | null>(null);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
     setBusy("check");
-    setResult(null);
     try {
       const response = await fetch("/api/admin/sms/status", { cache: "no-store" });
       const data = await response.json();
@@ -75,7 +74,6 @@ export default function SmsConnectionCard({ canManageKeys }: { canManageKeys: bo
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy("save");
-    setResult(null);
     try {
       const payload: Record<string, unknown> = {
         username: form.username.trim(),
@@ -90,14 +88,14 @@ export default function SmsConnectionCard({ canManageKeys }: { canManageKeys: bo
         body: JSON.stringify(payload)
       });
       const data = await response.json();
-      setResult({ ok: Boolean(data.ok), text: data.message ?? "ذخیره نشد." });
+      showAdminToast(data.ok ? "ok" : "err", data.message ?? "ذخیره نشد.");
       if (data.ok) {
         setShowForm(false);
         setForm({ username: "", password: "", sender: "", costPerSms: form.costPerSms });
         await load();
       }
     } catch {
-      setResult({ ok: false, text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(null);
     }
@@ -192,12 +190,6 @@ export default function SmsConnectionCard({ canManageKeys }: { canManageKeys: bo
             </p>
           )}
         </>
-      )}
-
-      {result && (
-        <p role="status" className={`mt-3 rounded-xl px-4 py-2.5 text-xs leading-6 ${result.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-          {result.text}
-        </p>
       )}
 
       {canManageKeys && showForm && (

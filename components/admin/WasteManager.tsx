@@ -1,8 +1,10 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber, formatToman } from "@/lib/money";
@@ -10,7 +12,6 @@ import { WASTE_REASONS, type WasteEntry } from "@/lib/waste";
 
 export type WasteProduct = { id: string; name: string; price: number };
 
-type Notice = { type: "ok" | "err"; text: string };
 type WasteGroup = {
   key: string;
   product_id: string;
@@ -66,7 +67,6 @@ export default function WasteManager({
   const [totalValue, setTotalValue] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [quantity, setQuantity] = useState("");
@@ -74,15 +74,21 @@ export default function WasteManager({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const liveTick = useAdminLiveTick();
+  const loadedDate = useRef<string | null>(null);
 
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setEntries([]);
-    setTotalPieces(0);
-    setTotalValue(0);
+    const dateChanged = loadedDate.current !== date;
+    if (dateChanged) {
+      loadedDate.current = date;
+      setLoading(true);
+      setLoadError("");
+      setEntries([]);
+      setTotalPieces(0);
+      setTotalValue(0);
+    }
     fetch(`/api/admin/waste?date=${encodeURIComponent(date)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json();
@@ -102,7 +108,7 @@ export default function WasteManager({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, reloadKey]);
+  }, [date, reloadKey, liveTick]);
 
   const groups = useMemo(() => {
     const map = new Map<string, WasteGroup>();
@@ -128,27 +134,26 @@ export default function WasteManager({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    setNotice(null);
     if (!productId) {
-      setNotice({ type: "err", text: "محصول را انتخاب کنید." });
+      showAdminToast("err", "محصول را انتخاب کنید.");
       return;
     }
     const trimmedQuantity = quantity.trim();
     const qty = Number(trimmedQuantity);
     if (trimmedQuantity === "" || !Number.isFinite(qty) || !Number.isInteger(qty) || qty < 1) {
-      setNotice({ type: "err", text: "تعداد ضایعات باید عدد صحیح و دست‌کم ۱ باشد." });
+      showAdminToast("err", "تعداد ضایعات باید عدد صحیح و دست‌کم ۱ باشد.");
       return;
     }
     if (qty > 100000) {
-      setNotice({ type: "err", text: "تعداد ضایعات بیش از حد مجاز است." });
+      showAdminToast("err", "تعداد ضایعات بیش از حد مجاز است.");
       return;
     }
     if (!WASTE_REASONS.some((item) => item === reason)) {
-      setNotice({ type: "err", text: "دلیل ضایعات را انتخاب کنید." });
+      showAdminToast("err", "دلیل ضایعات را انتخاب کنید.");
       return;
     }
     if (note.trim().length > 500) {
-      setNotice({ type: "err", text: "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه." });
+      showAdminToast("err", "یادداشت طولانی است؛ حداکثر ۵۰۰ نویسه.");
       return;
     }
 
@@ -161,16 +166,16 @@ export default function WasteManager({
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "ثبت ضایعات انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "ثبت ضایعات انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "ضایعات ثبت شد." });
+      showAdminToast("ok", result.message ?? "ضایعات ثبت شد.");
       setQuantity("");
       setReason("");
       setNote("");
       setReloadKey((value) => value + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setSaving(false);
     }
@@ -179,19 +184,18 @@ export default function WasteManager({
   async function remove(entry: WasteEntry) {
     if (removingId) return;
     if (!(await confirmAction(`ردیف ضایعات «${entry.product_name}» حذف شود؟`))) return;
-    setNotice(null);
     setRemovingId(entry.id);
     try {
       const response = await fetch(`/api/admin/waste/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setNotice({ type: "err", text: result.message ?? "حذف ردیف ضایعات انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result.message ?? "حذف ردیف ضایعات انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "ردیف ضایعات حذف شد." });
+      showAdminToast("ok", result.message ?? "ردیف ضایعات حذف شد.");
       setReloadKey((value) => value + 1);
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setRemovingId(null);
     }
@@ -212,10 +216,7 @@ export default function WasteManager({
           <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">روز تهران</span>
           <JalaliDatePicker
             value={date}
-            onChange={(value) => {
-              setDate(value);
-              setNotice(null);
-            }}
+            onChange={(value) => setDate(value)}
             className={`${inputClass} text-left font-nums`}
             ariaLabel="انتخاب روز ثبت ضایعات"
           />
@@ -235,15 +236,6 @@ export default function WasteManager({
         </article>
       </div>
 
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
       {productsError && (
         <p role="alert" className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
           {productsError}
@@ -257,10 +249,7 @@ export default function WasteManager({
             <span className={labelClass}>محصول</span>
             <select
               value={productId}
-              onChange={(event) => {
-                setProductId(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setProductId(event.target.value)}
               className={inputClass}
               disabled={!products.length}
               required
@@ -281,10 +270,7 @@ export default function WasteManager({
               step={1}
               dir="ltr"
               value={quantity}
-              onChange={(event) => {
-                setQuantity(event.target.value);
-                setNotice(null);
-              }}
+              onChange={(event) => setQuantity(event.target.value)}
               className={`${inputClass} text-left font-nums`}
               placeholder="مثلاً ۳"
               required
@@ -299,10 +285,7 @@ export default function WasteManager({
                 key={item}
                 type="button"
                 aria-pressed={reason === item}
-                onClick={() => {
-                  setReason(item);
-                  setNotice(null);
-                }}
+                onClick={() => setReason(item)}
                 className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
                   reason === item
                     ? "border-tart-red bg-tart-red text-white"
@@ -318,10 +301,7 @@ export default function WasteManager({
           <span className={labelClass}>یادداشت (اختیاری)</span>
           <input
             value={note}
-            onChange={(event) => {
-              setNote(event.target.value);
-              setNotice(null);
-            }}
+            onChange={(event) => setNote(event.target.value)}
             maxLength={500}
             className={inputClass}
             placeholder="مثلاً: دستهٔ اول تنور"

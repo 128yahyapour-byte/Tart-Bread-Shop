@@ -28,6 +28,7 @@ export default function CheckoutFlow({
   session,
   zones,
   onlinePaymentAvailable,
+  paymentTestMode = false,
   cardPaymentDetails,
   wholesaleTerms,
   initialReferralCode = "",
@@ -36,6 +37,7 @@ export default function CheckoutFlow({
   session: { name: string; phone: string; email: string | null } | null;
   zones: DeliveryZone[];
   onlinePaymentAvailable: boolean;
+  paymentTestMode?: boolean;
   cardPaymentDetails: CardPaymentDetails;
   wholesaleTerms: { paymentMethods: WholesalePaymentMethod[]; creditLimit: number; paymentDueDays: number } | null;
   initialReferralCode?: string;
@@ -59,9 +61,11 @@ export default function CheckoutFlow({
     notes: ""
   });
   const [paymentMethod, setPaymentMethod] = useState<WholesalePaymentMethod>(
-    wholesaleTerms?.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
-      ?? wholesaleTerms?.paymentMethods[0]
-      ?? "card_to_card"
+    wholesaleTerms
+      ? wholesaleTerms.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
+        ?? wholesaleTerms.paymentMethods[0]
+        ?? "card_to_card"
+      : onlinePaymentAvailable ? "online" : "card_to_card"
   );
   const [discountCode, setDiscountCode] = useState("");
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
@@ -91,9 +95,12 @@ export default function CheckoutFlow({
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
 
   function fallbackPaymentMethod(): WholesalePaymentMethod {
-    return wholesaleTerms?.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
-      ?? wholesaleTerms?.paymentMethods[0]
-      ?? "card_to_card";
+    if (wholesaleTerms) {
+      return wholesaleTerms.paymentMethods.find((method) => method !== "cash_on_delivery" && (method !== "online" || onlinePaymentAvailable))
+        ?? wholesaleTerms.paymentMethods[0]
+        ?? "card_to_card";
+    }
+    return onlinePaymentAvailable ? "online" : "card_to_card";
   }
 
   useEffect(() => {
@@ -230,7 +237,9 @@ export default function CheckoutFlow({
           : method === "cash_on_delivery"
             ? "هزینهٔ سفارش را هنگام تحویل در این محدوده پرداخت کنید."
             : method === "online"
-              ? "پس از ثبت سفارش به صفحهٔ امن پرداخت هدایت می‌شوید."
+              ? paymentTestMode
+                ? "پس از ثبت سفارش به درگاه آزمایشی می‌روید؛ پرداخت واقعی انجام نمی‌شود."
+                : "پس از ثبت سفارش به صفحهٔ امن پرداخت هدایت می‌شوید."
               : `تا سقف ${formatToman(wholesaleTerms?.creditLimit ?? 0)} و با مهلت ${faNumber(wholesaleTerms?.paymentDueDays ?? 0)} روز؛ سقف نهایی در سرور بررسی می‌شود.`
     }));
   const canOrder = items.length > 0 && items.every((item) => item.price > 0);
@@ -724,6 +733,11 @@ export default function CheckoutFlow({
                     <p className="mt-1">شماره کارت مقصد در تنظیمات پرداخت ثبت نشده است؛ پیش از انتقال وجه با مجتمع تماس بگیرید.</p>
                   )}
                 </div>
+              )}
+              {paymentTestMode && onlinePaymentAvailable && (
+                <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-3 text-xs leading-6 text-tart-brown">
+                  درگاه پرداخت در حالت آزمایشی است؛ سفارش واقعی ثبت می‌شود و پرداخت فرضی روی صفحهٔ درگاه آزمایشی انجام می‌شود.
+                </p>
               )}
               {!onlinePaymentAvailable && (
                 <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-3 text-xs leading-6 text-tart-brown">

@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -22,7 +23,6 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
   const [editing, setEditing] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState(blankForm);
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 
@@ -35,7 +35,6 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
     try {
       const response = await fetch(creating ? "/api/admin/pages" : `/api/admin/pages/${editing}`, {
         method: creating ? "POST" : "PATCH",
@@ -43,7 +42,7 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
         body: JSON.stringify(form)
       });
       const result = await response.json();
-      setMessage(result.message ?? (result.ok ? "صفحه ذخیره شد." : "ذخیرهٔ صفحه انجام نشد."));
+      showAdminToast(result.ok ? "ok" : "err", result.message ?? (result.ok ? "صفحه ذخیره شد." : "ذخیرهٔ صفحه انجام نشد."));
       if (response.ok && result.ok) {
         setCreating(false);
         setEditing(null);
@@ -51,7 +50,7 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
         router.refresh();
       }
     } catch {
-      setMessage("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -61,13 +60,12 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
     if (!(await confirmAction(`صفحهٔ «${page.title}» حذف شود؟`))) return;
     const response = await fetch(`/api/admin/pages/${page.id}`, { method: "DELETE" });
     const result = await response.json();
-    setMessage(result.message ?? "حذف صفحه انجام نشد.");
+    showAdminToast(result.ok ? "ok" : "err", result.message ?? "حذف صفحه انجام نشد.");
     if (result.ok) router.refresh();
   }
 
   return (
     <div className="space-y-4">
-      {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message}</p>}
       {initial.map((page) => (
         <article key={page.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
           <div><strong>{page.title}</strong><p dir="ltr" className="font-latin text-xs text-tart-muted">/{page.slug}</p></div>

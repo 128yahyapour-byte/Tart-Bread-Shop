@@ -4,6 +4,8 @@ import LogoutButton from "@/components/auth/LogoutButton";
 import AdminNav, { AdminMobileNav, type AdminNavGroup } from "@/components/admin/AdminNav";
 import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
 import AdminConfirmHost from "@/components/admin/AdminConfirm";
+import AdminToastHost from "@/components/admin/AdminToast";
+import AdminLiveProvider, { AdminLiveIndicator } from "@/components/admin/AdminLive";
 
 /* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
 const fullNav: { group: string; items: { href: string; label: string; icon: string }[] }[] = [
@@ -103,7 +105,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <a href="/" className="text-[#f2b0b0]">نمایش سایت ↗</a>
         </div>
       </aside>
-      <div className="min-w-0">
+      <AdminLiveProvider>
+        <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-tart-charcoal/6 bg-tart-cream/90 px-5 backdrop-blur lg:px-7">
           <p className="flex items-center gap-2 text-sm font-bold text-tart-muted">
             <AdminMobileNav groups={visibleGroups} />
@@ -113,6 +116,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </p>
           <div className="flex items-center gap-2">
+            <AdminLiveIndicator />
             <AdminQuickSearch items={flatItems} />
             <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
               سایت ↗
@@ -121,8 +125,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </header>
         <main id="admin-main" tabIndex={-1} className="min-w-0 p-4 sm:p-5 lg:p-7">{children}</main>
-      </div>
+        </div>
+      </AdminLiveProvider>
       <AdminConfirmHost />
+      <AdminToastHost />
     </div>
   );
 }

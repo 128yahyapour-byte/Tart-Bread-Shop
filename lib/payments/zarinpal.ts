@@ -3,9 +3,22 @@ import type { DbClient } from "@/lib/db-client";
 import { env } from "@/lib/env";
 
 const REQUESTING_PREFIX = "__zarinpal_requesting__:";
+const TEST_AUTHORITY_PREFIX = "TEST-";
 
 export function isZarinpalRequestPending(authority: string | null): boolean {
   return Boolean(authority?.startsWith(REQUESTING_PREFIX));
+}
+
+/** پرداخت آزمایشی (بدون درگاه واقعی) شناسه‌ای با پیشوند TEST- دارد. */
+export function isTestPaymentAuthority(authority: string | null | undefined): boolean {
+  return Boolean(authority?.startsWith(TEST_AUTHORITY_PREFIX));
+}
+
+/** نشانی پرداخت: برای شناسهٔ آزمایشی صفحهٔ درگاه شبیه‌سازی‌شدهٔ خودمان، وگرنه زرین‌پال واقعی. */
+export function paymentUrlForAuthority(authority: string): string {
+  return isTestPaymentAuthority(authority)
+    ? `/payments/test-gateway?authority=${encodeURIComponent(authority)}`
+    : `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(authority)}`;
 }
 
 const apiBase = "https://payment.zarinpal.com/pg/v4/payment";
@@ -37,7 +50,7 @@ export async function initiateZarinpalPayment(
     payment_authority: string | null;
   }
 ): Promise<{ ok: true; paymentUrl: string } | { ok: false; message: string }> {
-  if (!env.zarinpalMerchantId) {
+  if (!env.zarinpalMerchantId && !env.paymentTestMode) {
     return { ok: false, message: "درگاه زرین‌پال پیکربندی نشده است؛ شناسهٔ پذیرندهٔ ZARINPAL_MERCHANT_ID را تنظیم کنید." };
   }
   if (!Number.isSafeInteger(order.total) || order.total < 1) {
@@ -72,28 +85,35 @@ export async function initiateZarinpalPayment(
   };
 
   try {
-    const response = await fetch(`${apiBase}/request.json`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        merchant_id: env.zarinpalMerchantId,
-        amount: order.total,
-        currency: "IRT",
-        callback_url: `${env.siteUrl.replace(/\/$/, "")}/api/payments/zarinpal/callback`,
-        description: `پرداخت سفارش ${order.order_number} مجتمع نان تارت`,
-        metadata: {
-          mobile: order.customer_phone,
-          ...(order.customer_email ? { email: order.customer_email } : {}),
-          order_id: order.order_number
-        }
-      }),
-      signal: AbortSignal.timeout(15000)
-    });
-    const result = (await response.json().catch(() => null)) as ZarinpalResponse | null;
-    const authority = result?.data?.authority;
-    if (!response.ok || result?.data?.code !== 100 || !authority) {
-      await releaseReservation();
-      return { ok: false, message: `درخواست پرداخت زرین‌پال ناموفق بود: ${gatewayError(result)}` };
+    let authority: string;
+    if (env.paymentTestMode) {
+      /* درگاه آزمایشی: بدون تماس با زرین‌پال، شناسهٔ TEST- ساخته و به صفحهٔ درگاه شبیه‌سازی‌شده هدایت می‌شویم */
+      authority = `${TEST_AUTHORITY_PREFIX}${randomUUID().replace(/-/g, "")}`;
+    } else {
+      const response = await fetch(`${apiBase}/request.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          merchant_id: env.zarinpalMerchantId,
+          amount: order.total,
+          currency: "IRT",
+          callback_url: `${env.siteUrl.replace(/\/$/, "")}/api/payments/zarinpal/callback`,
+          description: `پرداخت سفارش ${order.order_number} مجتمع نان تارت`,
+          metadata: {
+            mobile: order.customer_phone,
+            ...(order.customer_email ? { email: order.customer_email } : {}),
+            order_id: order.order_number
+          }
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const result = (await response.json().catch(() => null)) as ZarinpalResponse | null;
+      const gatewayAuthority = result?.data?.authority;
+      if (!response.ok || result?.data?.code !== 100 || !gatewayAuthority) {
+        await releaseReservation();
+        return { ok: false, message: `درخواست پرداخت زرین‌پال ناموفق بود: ${gatewayError(result)}` };
+      }
+      authority = gatewayAuthority;
     }
 
     const { data: updated, error } = await supabase
@@ -109,7 +129,7 @@ export async function initiateZarinpalPayment(
       return { ok: false, message: "پیوند پرداخت ساخته شد اما ثبت آن در سفارش کامل نشد؛ دوباره از صفحهٔ پیگیری تلاش کنید." };
     }
 
-    return { ok: true, paymentUrl: `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(authority)}` };
+    return { ok: true, paymentUrl: paymentUrlForAuthority(authority) };
   } catch {
     await releaseReservation();
     return { ok: false, message: "ارتباط با زرین‌پال برقرار نشد؛ تنظیمات درگاه و اتصال سرور را بررسی کنید." };
@@ -120,6 +140,10 @@ export async function verifyZarinpalPayment(
   authority: string,
   amount: number
 ): Promise<{ ok: true; refId: string } | { ok: false; message: string }> {
+  /* پرداخت آزمایشی: تأیید محلی بدون تماس با درگاه واقعی */
+  if (isTestPaymentAuthority(authority)) {
+    return { ok: true, refId: `TEST-${Date.now().toString(36).toUpperCase()}` };
+  }
   if (!env.zarinpalMerchantId) {
     return { ok: false, message: "درگاه زرین‌پال پیکربندی نشده است؛ ZARINPAL_MERCHANT_ID را تنظیم کنید." };
   }
@@ -144,6 +168,8 @@ export async function verifyZarinpalPayment(
 export async function reverseZarinpalPayment(
   authority: string
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  /* پرداخت آزمایشی: ریورس محلی بدون تماس با درگاه واقعی */
+  if (isTestPaymentAuthority(authority)) return { ok: true };
   if (!env.zarinpalMerchantId) {
     return { ok: false, message: "درگاه زرین‌پال پیکربندی نشده است؛ ZARINPAL_MERCHANT_ID را تنظیم کنید." };
   }

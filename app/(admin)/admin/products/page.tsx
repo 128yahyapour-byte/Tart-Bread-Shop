@@ -5,6 +5,12 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { faNumber } from "@/lib/money";
 import { dailyStockUsedToday } from "@/lib/admin/tehran";
 import ProductsBulkTable from "@/components/admin/ProductsBulkTable";
+import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
+import {
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminResultsCount
+} from "@/components/admin/AdminPageChrome";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "محصولات | پنل مدیریت نان تارت" };
@@ -53,48 +59,63 @@ export default async function AdminProductsPage({
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/products?${params.toString()}`;
   };
+  const hasActiveFilters = Boolean(q || categoryId || status !== "all");
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold">محصولات</h1>
-          <p className="mt-1 text-sm text-tart-muted">{faNumber(count)} محصول · صفحهٔ {faNumber(page)} از {faNumber(pages)}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/admin/products?status=inactive" className={`rounded-full border px-5 py-3 text-sm font-bold transition ${status === "inactive" ? "border-tart-red bg-tart-red text-white hover:bg-tart-red-dark" : "border-tart-red/25 bg-white text-tart-red-dark hover:bg-tart-red/8"}`}>
-            غیرفعال‌ها
-          </Link>
-          <Link href={`/admin/products/${"new"}`} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
-            افزودن محصول
-          </Link>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="محصولات"
+        description={`${faNumber(count)} محصول · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
+        actions={
+          <>
+            <Link href="/admin/products?status=inactive" className={`rounded-full border px-5 py-3 text-sm font-bold transition ${status === "inactive" ? "border-tart-red bg-tart-red text-white hover:bg-tart-red-dark" : "border-tart-red/25 bg-white text-tart-red-dark hover:bg-tart-red/8"}`}>
+              غیرفعال‌ها
+            </Link>
+            <Link href={`/admin/products/${"new"}`} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
+              افزودن محصول
+            </Link>
+          </>
+        }
+      />
+
+      <AdminFilterBar
+        label="فیلتر محصولات"
+        clear={
+          hasActiveFilters ? (
+            <Link
+              href="/admin/products"
+              className="inline-flex min-h-10 items-center rounded-full border border-tart-charcoal/10 bg-tart-cream px-4 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+            >
+              پاک‌کردن فیلترها
+            </Link>
+          ) : null
+        }
+      >
+        <AdminLiveFilters className="flex flex-wrap items-center gap-2">
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="جست‌وجوی نام محصول…"
+            className="min-w-52 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
+          />
+          <select name="category" defaultValue={categoryId} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+            <option value="">همهٔ دسته‌ها</option>
+            {(categories ?? []).map((category: any) => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </select>
+          <select name="status" defaultValue={status} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
+            <option value="all">همه</option>
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+          </select>
+          <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
+        </AdminLiveFilters>
+      </AdminFilterBar>
 
       {!isSupabaseConfigured() && (
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
-
-      <form className="flex flex-wrap items-center gap-2 rounded-2xl border border-tart-charcoal/6 bg-white p-4">
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="جست‌وجوی نام محصول…"
-          className="min-w-52 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
-        />
-        <select name="category" defaultValue={categoryId} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
-          <option value="">همهٔ دسته‌ها</option>
-          {(categories ?? []).map((category: any) => (
-            <option key={category.id} value={category.id}>{category.name}</option>
-          ))}
-        </select>
-        <select name="status" defaultValue={status} className="rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-sm">
-          <option value="all">همه</option>
-          <option value="active">فعال</option>
-          <option value="inactive">غیرفعال</option>
-        </select>
-        <button type="submit" className="rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white">اعمال</button>
-      </form>
 
       {status === "inactive" && (
         <section aria-label="غیرفعال‌ها" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-tart-red/15 bg-tart-red/5 px-4 py-3">
@@ -117,6 +138,10 @@ export default async function AdminProductsPage({
           {page < pages && <Link href={buildUrl({ page: String(page + 1) })} className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2">بعدی</Link>}
         </div>
       )}
+
+      <AdminResultsCount>
+        {faNumber(count)} محصول · صفحهٔ {faNumber(page)} از {faNumber(pages)}
+      </AdminResultsCount>
     </div>
   );
 }

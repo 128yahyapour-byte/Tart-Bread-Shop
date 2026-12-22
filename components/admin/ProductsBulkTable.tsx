@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { showAdminToast } from "@/components/admin/AdminToast";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,6 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
   const [dailyStock, setDailyStock] = useState("");
   const [activeChange, setActiveChange] = useState<"" | "active" | "inactive">("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.product.id));
@@ -63,7 +63,6 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
   );
 
   function toggle(id: string, checked: boolean) {
-    setNotice(null);
     setSelected((current) => {
       const next = new Set(current);
       if (checked) next.add(id);
@@ -73,7 +72,6 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
   }
 
   function toggleAll(checked: boolean) {
-    setNotice(null);
     setSelected(checked ? new Set(rows.map((row) => row.product.id)) : new Set());
   }
 
@@ -87,14 +85,13 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
 
   async function saveBulk() {
     if (busy) return;
-    setNotice(null);
     const ids = [...selected].filter((id) => rows.some((row) => row.product.id === id));
     if (ids.length === 0) {
-      setNotice({ type: "err", text: "دست‌کم یک محصول را انتخاب کنید." });
+      showAdminToast("err", "دست‌کم یک محصول را انتخاب کنید.");
       return;
     }
     if (!changePrice && !changeStock && activeChange === "") {
-      setNotice({ type: "err", text: "دست‌کم یکی از قیمت، سقف موجودی روزانه یا وضعیت فعال را برای تغییر انتخاب کنید." });
+      showAdminToast("err", "دست‌کم یکی از قیمت، سقف موجودی روزانه یا وضعیت فعال را برای تغییر انتخاب کنید.");
       return;
     }
 
@@ -104,11 +101,11 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
     if (changePrice) {
       const parsedPrice = parseWholeNumber(price);
       if (parsedPrice === null) {
-        setNotice({ type: "err", text: "قیمت باید عدد صحیح صفر یا بیشتر باشد؛ صفر یعنی قیمت روز." });
+        showAdminToast("err", "قیمت باید عدد صحیح صفر یا بیشتر باشد؛ صفر یعنی قیمت روز.");
         return;
       }
       if (parsedPrice > 1_000_000_000_000) {
-        setNotice({ type: "err", text: "قیمت بیش از حد مجاز است." });
+        showAdminToast("err", "قیمت بیش از حد مجاز است.");
         return;
       }
       payload.price = parsedPrice;
@@ -118,11 +115,11 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
     if (changeStock) {
       const parsedStock = parseWholeNumber(dailyStock);
       if (parsedStock === null) {
-        setNotice({ type: "err", text: "سقف موجودی روزانه باید عدد صحیح صفر یا بیشتر باشد؛ صفر یعنی نامحدود." });
+        showAdminToast("err", "سقف موجودی روزانه باید عدد صحیح صفر یا بیشتر باشد؛ صفر یعنی نامحدود.");
         return;
       }
       if (parsedStock > 1_000_000) {
-        setNotice({ type: "err", text: "سقف موجودی روزانه بیش از حد مجاز است." });
+        showAdminToast("err", "سقف موجودی روزانه بیش از حد مجاز است.");
         return;
       }
       payload.dailyStock = parsedStock;
@@ -145,15 +142,15 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.ok) {
-        setNotice({ type: "err", text: result?.message ?? "تغییر دسته‌ای محصولات انجام نشد؛ دوباره تلاش کنید." });
+        showAdminToast("err", result?.message ?? "تغییر دسته‌ای محصولات انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      setNotice({ type: "ok", text: result.message ?? "تغییر دسته‌ای محصولات ذخیره شد." });
+      showAdminToast("ok", result.message ?? "تغییر دسته‌ای محصولات ذخیره شد.");
       setSelected(new Set());
       resetBulkForm();
       router.refresh();
     } catch {
-      setNotice({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -163,16 +160,6 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
 
   return (
     <div className="space-y-3">
-      {notice && (
-        <p
-          role={notice.type === "err" ? "alert" : "status"}
-          aria-live="polite"
-          className={`rounded-2xl px-4 py-3 text-sm leading-6 ${notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
-        >
-          {notice.text}
-        </p>
-      )}
-
       {selectedCount > 0 && (
         <form
           onSubmit={(event) => {
@@ -188,10 +175,7 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
             </h2>
             <button
               type="button"
-              onClick={() => {
-                setSelected(new Set());
-                setNotice(null);
-              }}
+              onClick={() => setSelected(new Set())}
               className="rounded-full border border-tart-charcoal/10 px-3 py-1.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
             >
               پاک کردن انتخاب
@@ -204,10 +188,7 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
                 <input
                   type="checkbox"
                   checked={changePrice}
-                  onChange={(event) => {
-                    setChangePrice(event.target.checked);
-                    setNotice(null);
-                  }}
+                  onChange={(event) => setChangePrice(event.target.checked)}
                   className="h-4 w-4"
                 />
                 تغییر قیمت (تومان)
@@ -231,10 +212,7 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
                 <input
                   type="checkbox"
                   checked={changeStock}
-                  onChange={(event) => {
-                    setChangeStock(event.target.checked);
-                    setNotice(null);
-                  }}
+                  onChange={(event) => setChangeStock(event.target.checked)}
                   className="h-4 w-4"
                 />
                 تغییر سقف موجودی روزانه
@@ -257,10 +235,7 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
               <span className="mb-1.5 block text-xs font-bold">تغییر وضعیت فعال/غیرفعال</span>
               <select
                 value={activeChange}
-                onChange={(event) => {
-                  setActiveChange(event.target.value as "" | "active" | "inactive");
-                  setNotice(null);
-                }}
+                onChange={(event) => setActiveChange(event.target.value as "" | "active" | "inactive")}
                 className={inputClass}
               >
                 <option value="">بدون تغییر</option>

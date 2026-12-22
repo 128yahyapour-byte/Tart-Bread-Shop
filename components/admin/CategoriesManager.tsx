@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import { useLiveData } from "@/components/admin/AdminLive";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,7 @@ interface Category {
 
 export default function CategoriesManager({ initial }: { initial: Category[] }) {
   const router = useRouter();
-  const [items, setItems] = useState(initial);
+  const [items, setItems] = useLiveData(initial);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", description: "" });
