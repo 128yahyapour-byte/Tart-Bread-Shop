@@ -34,8 +34,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: cleanBrandTitle(product.meta_title) || product.name,
     description: product.meta_description ?? product.short_description ?? undefined,
-    alternates: { canonical: `/products/${params.slug}` },
-    openGraph: { url: `/products/${params.slug}` }
+    alternates: { canonical: `/products/${params.slug}` }
   };
 }
 
