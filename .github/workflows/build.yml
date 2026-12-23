@@ -29,7 +29,7 @@ jobs:
         continue-on-error: true
         run: npx tsc --noEmit
       - name: تست‌های واحد
-        run: npx vitest run
+        run: npx vitest run --exclude "e2e/**" --exclude "tests/e2e/**"
 
   lint:
     # تا پاک‌سازی کامل، فقط گزارش می‌دهد و سبز می‌ماند؛ خطاها را در لاگ ببینید.
