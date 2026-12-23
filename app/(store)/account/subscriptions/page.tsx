@@ -22,6 +22,7 @@ import {
 } from "@/lib/subscription-cadence";
 import SubscriptionSetup, { type SubscriptionProductOption, type SubscriptionZoneOption } from "@/components/account/SubscriptionSetup";
 import SubscriptionActions from "@/components/account/SubscriptionActions";
+import SubscriptionBasketEditor from "@/components/account/SubscriptionBasketEditor";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "اشتراک نان", robots: { index: false } };
@@ -253,8 +254,12 @@ export default async function SubscriptionsPage() {
               </p>
             )}
 
-            <div className="mt-4 border-t border-tart-charcoal/8 pt-4">
-              <h4 className="mb-2 text-sm font-extrabold">سبد {cadenceLabel}</h4>
+            <SubscriptionBasketEditor
+              subscriptionId={subscription.id}
+              cadenceLabel={cadenceLabel}
+              products={productOptions}
+              initialQuantities={Object.fromEntries(itemRows.map((item) => [item.product_id, Number(item.qty)]))}
+            >
               <ul className="space-y-1.5 text-sm">
                 {itemRows.map((item) => {
                   const product = productById.get(item.product_id);
@@ -274,7 +279,7 @@ export default async function SubscriptionsPage() {
               {subscription.delivery_method === "courier" && (
                 <p className="mt-2 text-[11px] text-tart-muted">هزینهٔ ارسال با پیک و کد تخفیف هنگام تأیید پیش‌نویس روی مبلغ افزوده می‌شود.</p>
               )}
-            </div>
+            </SubscriptionBasketEditor>
 
             <div className="mt-4 border-t border-tart-charcoal/8 pt-4">
               <SubscriptionActions
