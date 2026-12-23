@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     .eq("delivery_date", date);
   if (capacityError) return NextResponse.json({ ok: false, message: "خواندن ظرفیت‌های تحویل انجام نشد." }, { status: 503 });
 
-  const capacityByKey = new Map((configured ?? []).map((row) => [`${row.delivery_method}|${row.delivery_time_slot}`, Number(row.capacity)]));
+  const capacityByKey = new Map<string, number>((configured ?? []).map((row) => [`${row.delivery_method}|${row.delivery_time_slot}`, Number(row.capacity)]));
   const occupancy = await Promise.all(DELIVERY_METHODS.flatMap((method) => DELIVERY_SLOTS.map(async (slot) => {
     const { count, error } = await supabase
       .from("orders")

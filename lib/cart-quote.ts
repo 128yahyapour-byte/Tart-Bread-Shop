@@ -114,7 +114,7 @@ export async function buildCartQuote(
     return { ok: false, status: 409, message: "یکی از محصولات سبد دیگر در دسترس نیست." };
   }
 
-  const productsById = new Map((products ?? []).map((product) => [product.id, product]));
+  const productsById = new Map<string, any>((products ?? []).map((product) => [product.id, product]));
   let subtotal = 0;
   const lines: { productId: string; categoryId: string | null; lineTotal: number; unitPrice: number; qty: number }[] = [];
   for (const [productId, qty] of quantities) {

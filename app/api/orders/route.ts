@@ -198,7 +198,7 @@ export async function POST(request: Request) {
         const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir").replace(/\/$/, "");
         await sendSms(
           input.gift.recipientPhone,
-          giftRecipientSmsMessage(data.orderNumber, giftCode, siteUrl),
+          giftRecipientSmsMessage(data.orderNumber, giftCode ?? "", siteUrl),
           "manual"
         );
       }

@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     guard.admin.id,
     input.target === "campaign" ? "schedule_discount_campaign" : "schedule_discount_code",
     "discount_campaign",
-    input.target === "code" ? input.codeId : null,
+    input.target === "code" ? (input.codeId ?? null) : null,
     before.map((row) => ({
       id: row.id,
       code: row.code,

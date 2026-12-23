@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     .in("id", ids);
   if (productError) return NextResponse.json({ ok: false, message: "ذخیرهٔ سبد انجام نشد." }, { status: 503 });
 
-  const activeProducts = new Map((products ?? []).filter((product) => product.is_active).map((product) => [product.id, product]));
+  const activeProducts = new Map<string, any>((products ?? []).filter((product) => product.is_active).map((product) => [product.id, product]));
   const rows = ids.flatMap((productId) => {
     const product = activeProducts.get(productId);
     if (!product) return [];
