@@ -1,0 +1,42 @@
+# پایگاه‌دادهٔ نان تارت
+
+Postgres سرور شخصی (اپ DBaaS روی Liara) با متغیر محیطی `DATABASE_URL`؛ هیچ سرویس بیرونی دیگری در میان نیست.
+
+## دسترسی و اتصال
+
+- تنها متغیر لازم: `DATABASE_URL` (فقط سمت سرور؛ هرگز به مرورگر نمی‌رسد). استخر اتصال با `DATABASE_POOL_MAX` تنظیم می‌شود و مقدار پیش‌فرض برای اپ کوچک Liara مناسب است.
+- اتصال از `lib/db.ts` با `postgres.js` و استخر singleton روی `globalThis` ساخته می‌شود؛ در نبود `DATABASE_URL` اتصال `null` می‌ماند و همهٔ خواندن‌ها به دادهٔ پیش‌فرض فایل می‌خورند (سایت بدون دیتابیس هم بالا می‌آید، مثل CI).
+- کوئری‌بیلدر زنجیره‌ای (`.from().select().eq().not().order()`) همان API قدیمی است که روی SQL پارامتری نشسته؛ نام ستون/جدول با الگوی شناسه اعتبارسنجی می‌شود و هیچ رشته‌ای بدون پارامتر به سرور نمی‌رود.
+
+## مهاجرت‌ها
+
+- فایل‌ها در `supabase/migrations/` به ترتیب عددی اعمال می‌شوند و هر فایل اجراشده در جدول `schema_migrations` ردیابی می‌شود؛ اجرا از workflow «DB migrate» در گیت‌هاب (با secret فقط-نام‌دار) یا `bash deploy/db/apply-migrations.sh` به‌صورت دستی.
+- شماره‌های تکراری (دو ۰۰۲۱/۰۰۲۲/۰۰۲۷/۰۰۳۲/۰۰۳۶) عمداً عوض نشده‌اند: ردیابی با نام فایل است و تغییر نام باعث اجرای دوباره می‌شد. مهاجرت‌های تازه باید شمارهٔ یکتا بگیرند.
+- دو migration مربوط به باکت‌های Supabase برای Postgres ساده پچ شده‌اند؛ باکت‌ها جایشان دیسک متصل (`UPLOAD_DIR`) است.
+
+## نقشهٔ جدول‌ها (خلاصه)
+
+- **فروشگاه:** `categories`, `products`, `product_images`, `product_variants`, `favorites`, `product_reviews`, `product_wait_requests`.
+- **سفارش:** `orders`, `order_items`, `order_status_history`, `order_number_counters`, `customer_cart_items`, `delivery_zones`, `delivery_slot_capacities`, `delivery_blackouts`, `delivery_persons`.
+- **مشتری و وفاداری:** `customers`, `customer_addresses`, `otp_codes`, `sessions`, `customer_points_ledger`, `customer_wallet_transactions`, `customer_referrals`.
+- **اشتراک هفتگی:** `bread_subscriptions`, `bread_subscription_items`, `bread_subscription_drafts`.
+- **تخفیف:** `discount_codes`, `discount_usage` (انواع درصد، مبلغ ثابت، ارسال رایگان، خرید N هدیه M، پلکان تعدادی، خوش‌آمد اولین سفارش؛ با اعمال خودکار و ترکیب‌پذیری).
+- **عمده‌فروشی B2B:** `b2b_buyers`, `b2b_orders`, `b2b_order_items`, `b2b_requests`, `b2b_weekly_orders` + `items/days/drafts`, `b2b_delivery_window_reservations`, `wholesale_customer_terms`.
+- **بهره‌برداری روزانه:** `daily_cash_closes` (صندوق روز)، `bread_waste_entries` (ضایعات)، `flour_deliveries` (دفتر آرد)، `bread_quality_checks` (کیفیت روزانه).
+- **محتوا:** `blog_posts`, `static_pages`, `faqs`, `testimonials`, `settings`.
+- **پنل:** `admin_users`, `admin_permission_presets`, `audit_log`, `notifications`.
+- **ارتباطات:** `sms_log`, `sms_inbox`, `sms_optouts`, `push_subscriptions`.
+
+## اتمیک‌بودن و قواعد رقابتی
+
+منطق‌های حساس همه سمت سرور و در یک تراکنش اجرا می‌شوند و UI هرگز آن‌ها را تکرار نمی‌کند:
+
+- موجودی روز محصولات و ظرفیت بازه‌های تحویل هنگام ثبت سفارش، تغییر زمان تحویل و سفارش عمده به‌صورت اتمیک رزرو و بررسی می‌شوند.
+- کیف پول، امتیاز و پاداش معرفی در دفاتر تراکنش با محاسبهٔ سرور ثبت می‌شوند؛ سطح وفاداری (نقره/طلایی) از جمع خرج پرداخت‌شده محاسبه می‌شود.
+- سقف اعتبار و مهلت پرداخت خریدار عمده در تسویهٔ B2B روی سرور بررسی می‌شود.
+- اعتبار و مصرف کدهای تخفیف در `discount_usage` ثبت می‌شود و سقف‌های مصرف عمومی و فردی همان‌جا کنترل می‌شوند.
+
+## پشتیبان و بازیابی
+
+- هر شب pg_dump کامل گرفته و فشرده در `BACKUP_DIR` نگه‌داری می‌شود (۳۰ روز). روش اجرا و بازیابی در [BACKUP-RESTORE.md](BACKUP-RESTORE.md) و [DEPLOYMENT.md](DEPLOYMENT.md) آمده است و تست دورهٔ بازیابی (`scripts/restore-test.mjs`) در CI چک سینتکس می‌شود.
+- تاریخ‌ها برای روز کاری تهران (`Asia/Tehran`) محاسبه می‌شوند؛ مبالغ `bigint` تومان‌اند و در پاسخ JSON عدد می‌شوند.

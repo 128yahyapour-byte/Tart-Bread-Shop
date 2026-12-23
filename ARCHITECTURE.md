@@ -37,8 +37,9 @@ shared  →  (هیچ)
 
 - Docker (node:20-slim + nginx + supervisor) روی اپ Liara؛ دیپلوی خودکار با هر push به `main` از گیت‌هاب.
 - مهلت build لیارا ۱۵ دقیقه است؛ `package-lock.json` توسط workflow `lockfile.yml` تولید می‌شود تا install قطعی و قابل‌کش بماند.
-- CI در `.github/workflows/build.yml`: تست‌های واحد Vitest (مانع)، typecheck (گزارشی تا پاک‌سازی کامل)، lint (گزارشی)، E2E گام‌به‌گام Playwright روی build production و docker build.
+- CI در `.github/workflows/build.yml`: تست‌های واحد Vitest (مانع)، typecheck با صفر خطا (مانع)، lint با صفر خطا و هشدار (مانع)، E2E گام‌به‌گام Playwright روی build production و docker build.
 
-## تعهد پیش رو
+## لایه‌های تضمین کیفیت
 
-پاک‌سازی خطاهای typecheck (حدود ۱۰۰ مورد، عمدتاً تایپ‌های ضمنی `{}` خروجی کوئری‌بیلدر) تا بررسی تایپ در CI مانع شود؛ سپس فعال‌سازی lint به‌عنوان مانع.
+- `npx tsc --noEmit` مانع CI است؛ `next.config.mjs` خطاهای تایپ/لینت را از مسیر build دیپلوی کنار می‌گذارد تا فقط این گیت جواب بدهد.
+- Vitest برای واحد (money، tehran، wholesale، delivery-slots) و Playwright برای E2E (دودِ صفحه‌های اصلی) هر دو مانع‌اند.
