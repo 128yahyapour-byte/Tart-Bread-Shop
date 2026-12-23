@@ -182,7 +182,7 @@ export default function PushNotificationSettings({
           <h2 id="web-push-title" className="mt-1 text-lg font-extrabold">خبر از تغییر سفارش</h2>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">
             با فعال‌کردن اعلان فشاری، تغییر وضعیت سفارش‌ها، موجود شدن نان‌های «خبرم کن» و
-            پیش‌نویس اشتراک هفتگی در همین مرورگر به شما اطلاع داده می‌شود.
+            پیش‌نویس اشتراک نان در همین مرورگر به شما اطلاع داده می‌شود.
           </p>
         </div>
         <span

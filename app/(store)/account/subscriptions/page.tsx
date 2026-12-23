@@ -18,8 +18,7 @@ import {
 } from "@/lib/subscriptions";
 import {
   subscriptionCadenceOf,
-  subscriptionCadenceLabel,
-  subscriptionCadencePeriodLabel
+  subscriptionCadenceLabel
 } from "@/lib/subscription-cadence";
 import SubscriptionSetup, { type SubscriptionProductOption, type SubscriptionZoneOption } from "@/components/account/SubscriptionSetup";
 import SubscriptionActions from "@/components/account/SubscriptionActions";
@@ -152,7 +151,6 @@ export default async function SubscriptionsPage() {
 
   const cadence = subscriptionCadenceOf(subscription?.cadence);
   const cadenceLabel = subscriptionCadenceLabel(cadence);
-  const cadencePeriod = subscriptionCadencePeriodLabel(cadence);
   const defaultDayOfMonth = Math.min(31, Math.max(1, Number(today.slice(8, 10)) || 1));
   const deliveryDayLabel = cadence === "monthly"
     ? `روز ${faNumber(Number(subscription?.day_of_month ?? 1))} ماه`
@@ -251,7 +249,7 @@ export default async function SubscriptionsPage() {
             )}
             {subscription.skip_next_date && (
               <p className="mt-4 rounded-xl bg-tart-cream px-4 py-3 text-xs leading-6 text-tart-muted">
-                {subscriptionCadencePeriodLabel(cadence) === "ماه" ? "ماهِ" : "هفتهٔ"} {formatJalali(`${subscription.skip_next_date}T12:00:00+03:30`, true)} رد شده است؛ آن دوره سفارشی ساخته نمی‌شود.
+                {cadence === "monthly" ? "ماه" : "هفتهٔ"} {formatJalali(`${subscription.skip_next_date}T12:00:00+03:30`, true)} رد شده است؛ آن دوره سفارشی ساخته نمی‌شود.
               </p>
             )}
 
@@ -297,7 +295,7 @@ export default async function SubscriptionsPage() {
 
             {draftRows.length === 0 ? (
               <p className="rounded-xl border border-dashed border-tart-charcoal/15 bg-tart-cream/50 p-6 text-center text-sm leading-7 text-tart-muted">
-                هنوز پیش‌نویسی ساخته نشده است؛ در روز «{deliveryDayLabel}» پیش‌نویس دورهٔ شما همین‌جا ظاهر می‌شود.
+                هنوز پیش‌نویسی ساخته نشده است؛ در «{deliveryDayLabel}» پیش‌نویس دورهٔ شما همین‌جا ظاهر می‌شود.
               </p>
             ) : (
               <ul className="space-y-3">

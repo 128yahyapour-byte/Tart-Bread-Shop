@@ -20,7 +20,7 @@ const bodySchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) })).min(1, "حداقل یک نان انتخاب کنید.").max(50)
 });
 
-/** ساخت اشتراک هفتگی نان برای مشتری واردشده */
+/** ساخت اشتراک نان (هفتگی یا ماهانه) برای مشتری واردشده */
 export async function POST(request: Request) {
   const limit = checkRateLimit(request, "subscription-save", 20, 60_000);
   if (!limit.allowed) {

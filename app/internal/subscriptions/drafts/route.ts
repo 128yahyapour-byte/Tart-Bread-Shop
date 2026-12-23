@@ -6,7 +6,7 @@ import { tehranToday } from "@/lib/admin/tehran";
 export const dynamic = "force-dynamic";
 
 /**
- * مسیر داخلی ساخت پیش‌نویس‌های روز اشتراک هفتگی؛ فقط از خود سرور (زمان‌بند
+ * مسیر داخلی ساخت پیش‌نویس‌های روز اشتراک نان (هفتگی و ماهانه)؛ فقط از خود سرور (زمان‌بند
  * scripts/subscription-scheduler.mjs) صدا زده می‌شود. توکن این مسیر هش SHA-256
  * همان DATABASE_URL است و هیچ‌جا ذخیره یا نمایش داده نمی‌شود.
  */

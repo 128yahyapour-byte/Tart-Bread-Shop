@@ -19,7 +19,7 @@ Postgres سرور شخصی (اپ DBaaS روی Liara) با متغیر محیطی 
 - **فروشگاه:** `categories`, `products`, `product_images`, `product_variants`, `favorites`, `product_reviews`, `product_wait_requests`.
 - **سفارش:** `orders`, `order_items`, `order_status_history`, `order_number_counters`, `customer_cart_items`, `delivery_zones`, `delivery_slot_capacities`, `delivery_blackouts`, `delivery_persons`.
 - **مشتری و وفاداری:** `customers`, `customer_addresses`, `otp_codes`, `sessions`, `customer_points_ledger`, `customer_wallet_transactions`, `customer_referrals`.
-- **اشتراک هفتگی:** `bread_subscriptions`, `bread_subscription_items`, `bread_subscription_drafts`.
+- **اشتراک نان (هفتگی و ماهانه):** `bread_subscriptions`, `bread_subscription_items`, `bread_subscription_drafts`.
 - **تخفیف:** `discount_codes`, `discount_usage` (انواع درصد، مبلغ ثابت، ارسال رایگان، خرید N هدیه M، پلکان تعدادی، خوش‌آمد اولین سفارش؛ با اعمال خودکار و ترکیب‌پذیری).
 - **عمده‌فروشی B2B:** `b2b_buyers`, `b2b_orders`, `b2b_order_items`, `b2b_requests`, `b2b_weekly_orders` + `items/days/drafts`, `b2b_delivery_window_reservations`, `wholesale_customer_terms`.
 - **بهره‌برداری روزانه:** `daily_cash_closes` (صندوق روز)، `bread_waste_entries` (ضایعات)، `flour_deliveries` (دفتر آرد)، `bread_quality_checks` (کیفیت روزانه).

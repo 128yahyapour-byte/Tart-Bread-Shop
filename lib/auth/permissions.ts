@@ -166,10 +166,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "subscriptions",
-    label: "اشتراک هفتگی",
-    description: "اشتراک‌های هفتگی مشتریان و پیش‌نویس‌های ساخته‌شده",
+    label: "اشتراک نان",
+    description: "اشتراک‌های هفتگی و ماهانهٔ مشتریان و پیش‌نویس‌های ساخته‌شده",
     permissions: [
-      { key: "subscriptions.view", label: "دیدن اشتراک‌های هفتگی", defaultRole: "accountant" }
+      { key: "subscriptions.view", label: "دیدن اشتراک‌های نان", defaultRole: "accountant" }
     ]
   },
   {

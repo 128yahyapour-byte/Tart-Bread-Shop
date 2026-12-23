@@ -1,6 +1,6 @@
-// زمان‌بند پیش‌نویس‌های اشتراک هفتگی نان: هر روز ساعت SUBSCRIPTION_TIME (پیش‌فرض ۰۷:۰۰ تهران)
-// مسیر داخلی همان اپ را صدا می‌زند تا برای اشتراک‌هایی که امروز روز تحویل‌شان است
-// یک «پیش‌نویس سفارش» ساخته شود و پیامک یادآوری به مشتری برود.
+// زمان‌بند پیش‌نویس‌های اشتراک نان (هفتگی و ماهانه): هر روز ساعت SUBSCRIPTION_TIME
+// (پیش‌فرض ۰۷:۰۰ تهران) مسیر داخلی همان اپ را صدا می‌زند تا برای اشتراک‌هایی که
+// امروز روز تحویل‌شان است یک «پیش‌نویس سفارش» ساخته شود و پیامک یادآوری برود.
 // مسیر داخلی با هش SHA-256 همان DATABASE_URL محافظت می‌شود؛ کلید تازه‌ای لازم نیست.
 import { createHash } from "node:crypto";
 
@@ -91,11 +91,11 @@ async function runSafely() {
 /** زمان‌بند را راه می‌اندازد؛ تابع توقف را برمی‌گرداند. */
 export function startSubscriptionScheduler() {
   if (process.env.SUBSCRIPTIONS_DISABLED === "1") {
-    console.log("[subscriptions] زمان‌بند اشتراک هفتگی با SUBSCRIPTIONS_DISABLED=1 غیرفعال شد.");
+    console.log("[subscriptions] زمان‌بند اشتراک نان با SUBSCRIPTIONS_DISABLED=1 غیرفعال شد.");
     return () => {};
   }
   if (!process.env.DATABASE_URL) {
-    console.warn("[subscriptions] متغیر DATABASE_URL تنظیم نشده؛ زمان‌بند اشتراک هفتگی غیرفعال است.");
+    console.warn("[subscriptions] متغیر DATABASE_URL تنظیم نشده؛ زمان‌بند اشتراک نان غیرفعال است.");
     return () => {};
   }
 

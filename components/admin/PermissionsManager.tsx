@@ -35,7 +35,7 @@ const PREVIEW_SECTIONS: { href: string; label: string }[] = [
   { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی" },
   { href: "/admin/cash-drawer", label: "صندوق روز" },
   { href: "/admin/bake-board", label: "تختهٔ پخت" },
-  { href: "/admin/subscriptions", label: "اشتراک هفتگی" },
+  { href: "/admin/subscriptions", label: "اشتراک نان" },
   { href: "/admin/customers", label: "مشتریان" },
   { href: "/admin/discounts", label: "تخفیف‌ها" },
   { href: "/admin/blog", label: "مجله" },

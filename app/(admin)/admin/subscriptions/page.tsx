@@ -4,9 +4,9 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
 import {
-  SUBSCRIPTION_DRAFT_STATUS_LABELS,
   SUBSCRIPTION_STATUS_LABELS,
-  SUBSCRIPTION_WEEKDAYS
+  SUBSCRIPTION_WEEKDAYS,
+  subscriptionDraftStatusLabel
 } from "@/lib/subscriptions";
 import { subscriptionCadenceOf, subscriptionCadenceLabel } from "@/lib/subscription-cadence";
 
@@ -84,7 +84,7 @@ export default async function AdminSubscriptionsPage() {
 
   const [{ data: extraSubscriptions }, { data: draftItems }, { data: customers }, { data: orders }] = await Promise.all([
     subscriptionIds.size
-      ? supabase.from("bread_subscriptions").select("id, customer_id").in("id", [...subscriptionIds])
+      ? supabase.from("bread_subscriptions").select("id, customer_id, cadence").in("id", [...subscriptionIds])
       : Promise.resolve({ data: [] }),
     subscriptionIds.size
       ? supabase.from("bread_subscription_items").select("subscription_id, product_id, qty").in("subscription_id", [...subscriptionIds])
@@ -98,9 +98,14 @@ export default async function AdminSubscriptionsPage() {
   ]);
 
   const subscriptionCustomer = new Map<string, string>();
-  for (const row of subscriptionRows) subscriptionCustomer.set(row.id, row.customer_id);
-  for (const row of (extraSubscriptions ?? []) as { id: string; customer_id: string }[]) {
+  const subscriptionCadence = new Map<string, string>();
+  for (const row of subscriptionRows) {
+    subscriptionCustomer.set(row.id, row.customer_id);
+    if (row.cadence) subscriptionCadence.set(row.id, row.cadence);
+  }
+  for (const row of (extraSubscriptions ?? []) as { id: string; customer_id: string; cadence?: string | null }[]) {
     if (!subscriptionCustomer.has(row.id)) subscriptionCustomer.set(row.id, row.customer_id);
+    if (row.cadence && !subscriptionCadence.has(row.id)) subscriptionCadence.set(row.id, row.cadence);
   }
   const customerById = new Map<string, any>((customers ?? []).map((customer: any) => [customer.id, customer]));
   const orderById = new Map<string, any>((orders ?? []).map((order: any) => [order.id, order]));
@@ -270,7 +275,7 @@ export default async function AdminSubscriptionsPage() {
                             : "bg-tart-charcoal/6 text-tart-muted"
                       }`}
                     >
-                      {SUBSCRIPTION_DRAFT_STATUS_LABELS[row.status as keyof typeof SUBSCRIPTION_DRAFT_STATUS_LABELS] ?? row.status}
+                      {subscriptionDraftStatusLabel(row.status, subscriptionCadence.get(row.subscription_id))}
                     </span>
                   </td>
                   <td className="p-3 text-[11px]">

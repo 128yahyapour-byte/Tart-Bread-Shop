@@ -14,7 +14,7 @@ const bodySchema = z.object({ action: z.enum(["pause", "resume", "skip", "unskip
 const noStore = { "Cache-Control": "private, no-store" };
 
 /**
- * مدیریت اشتراک هفتگی: توقف، ادامه، رد کردن یک هفته، لغو رد کردن و لغو اشتراک.
+ * مدیریت اشتراک نان: توقف، ادامه، رد کردن یک دوره، لغو رد کردن و لغو اشتراک.
  * همهٔ تغییرها فقط روی اشتراک خود مشتری اعمال می‌شود.
  */
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {

@@ -136,7 +136,7 @@ const methodLabels: Record<string, string> = {
 const sourceLabels: Record<string, string> = {
   web: "وب‌سایت",
   phone: "تلفنی",
-  subscription: "اشتراک هفتگی"
+  subscription: "اشتراک نان"
 };
 const weekdays = [
   { index: 6, label: "شنبه" }, { index: 0, label: "یکشنبه" }, { index: 1, label: "دوشنبه" },
@@ -458,16 +458,16 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
         ? [["منبع سفارش", "در این بازه سفارشی ثبت نشده است.", "", ""]]
         : report.orderSources.map((source) => ["منبع سفارش", sourceLabels[source.source] ?? source.source, source.orders, source.revenue])),
       ...(report.subscriptionSummary.active === 0 && report.subscriptionSummary.paused === 0 && report.subscriptionSummary.cancelled === 0 && report.subscriptionSummary.draftsBuilt === 0 && report.subscriptionSummary.weeksSkipped === 0
-        ? [["اشتراک هفتگی", "در این بازه اشتراک هفتگی یا پیش‌نویسی ثبت نشده است.", "", ""]]
+        ? [["اشتراک نان", "در این بازه اشتراک نان یا پیش‌نویسی ثبت نشده است.", "", ""]]
         : [
-            ["اشتراک هفتگی", "اشتراک فعال", report.subscriptionSummary.active, "اشتراک"],
-            ["اشتراک هفتگی", "اشتراک موقتاً متوقف", report.subscriptionSummary.paused, "اشتراک"],
-            ["اشتراک هفتگی", "اشتراک لغوشده", report.subscriptionSummary.cancelled, "اشتراک"],
-            ["اشتراک هفتگی", "پیش‌نویس ساخته‌شده", report.subscriptionSummary.draftsBuilt, "پیش‌نویس"],
-            ["اشتراک هفتگی", "هفتهٔ تأییدشده", report.subscriptionSummary.weeksConfirmed, "هفته"],
-            ["اشتراک هفتگی", "هفتهٔ ردشده", report.subscriptionSummary.weeksSkipped, "هفته"],
-            ["اشتراک هفتگی", "سفارش پرداخت‌شده از پیش‌نویس", report.subscriptionSummary.paidOrders, "سفارش"],
-            ["اشتراک هفتگی", "نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده", report.subscriptionSummary.conversionRate ?? "", report.subscriptionSummary.conversionRate === null ? "بدون پیش‌نویس" : "درصد"]
+            ["اشتراک نان", "اشتراک فعال", report.subscriptionSummary.active, "اشتراک"],
+            ["اشتراک نان", "اشتراک موقتاً متوقف", report.subscriptionSummary.paused, "اشتراک"],
+            ["اشتراک نان", "اشتراک لغوشده", report.subscriptionSummary.cancelled, "اشتراک"],
+            ["اشتراک نان", "پیش‌نویس ساخته‌شده", report.subscriptionSummary.draftsBuilt, "پیش‌نویس"],
+            ["اشتراک نان", "دورهٔ تأییدشده", report.subscriptionSummary.weeksConfirmed, "دوره"],
+            ["اشتراک نان", "دورهٔ ردشده", report.subscriptionSummary.weeksSkipped, "دوره"],
+            ["اشتراک نان", "سفارش پرداخت‌شده از پیش‌نویس", report.subscriptionSummary.paidOrders, "سفارش"],
+            ["اشتراک نان", "نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده", report.subscriptionSummary.conversionRate ?? "", report.subscriptionSummary.conversionRate === null ? "بدون پیش‌نویس" : "درصد"]
           ]),
       ...(report.lostDemand.total === 0
         ? [["تقاضای ازدست‌رفته", "در این بازه درخواست «خبرم کن»ی ثبت نشده است.", "", ""]]
@@ -767,7 +767,7 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
           <article className={cardClass}>
             <div>
               <h2 className="font-extrabold">منبع سفارش</h2>
-              <p className="text-xs text-tart-muted">تفکیک تعداد سفارش و درآمد پرداخت‌شده بر اساس وب‌سایت، تلفنی و اشتراک هفتگی</p>
+              <p className="text-xs text-tart-muted">تفکیک تعداد سفارش و درآمد پرداخت‌شده بر اساس وب‌سایت، تلفنی و اشتراک نان</p>
             </div>
             {report.totals.orders === 0 ? (
               <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه سفارشی برای تفکیک منبع ثبت نشده است.</p>
@@ -802,11 +802,11 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
           </article>
           <article className={cardClass}>
             <div>
-              <h2 className="font-extrabold">اشتراک هفتگی</h2>
+              <h2 className="font-extrabold">اشتراک نان</h2>
               <p className="text-xs text-tart-muted">وضعیت اشتراک‌ها تا پایان بازه و پیش‌نویس‌های روزهای همین بازه</p>
             </div>
             {subscriptionEmpty ? (
-              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه اشتراک هفتگی یا پیش‌نویسی ثبت نشده است.</p>
+              <p className="py-10 text-center text-sm leading-7 text-tart-muted">در این بازه اشتراک نان یا پیش‌نویسی ثبت نشده است.</p>
             ) : (
               <div className="mt-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
@@ -825,8 +825,8 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                 </div>
                 <div className="mt-3 divide-y divide-tart-charcoal/6 text-sm">
                   <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">پیش‌نویس ساخته‌شده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.draftsBuilt)}</strong></div>
-                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">هفتهٔ تأییدشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksConfirmed)}</strong></div>
-                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">هفتهٔ ردشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksSkipped)}</strong></div>
+                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">دورهٔ تأییدشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksConfirmed)}</strong></div>
+                  <div className="flex justify-between gap-3 py-2.5"><span className="text-tart-muted">دورهٔ ردشده</span><strong className="font-nums">{faNumber(report.subscriptionSummary.weeksSkipped)}</strong></div>
                   <div className="flex justify-between gap-3 py-2.5">
                     <span className="text-tart-muted">نرخ تبدیل پیش‌نویس به سفارش پرداخت‌شده</span>
                     <strong className="font-nums">{report.subscriptionSummary.conversionRate === null ? "—" : `${faNumber(report.subscriptionSummary.conversionRate)}٪`}</strong>

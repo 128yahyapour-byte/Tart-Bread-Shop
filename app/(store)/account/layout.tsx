@@ -18,7 +18,7 @@ const accountNav = [
   { href: "/account/orders", label: "سفارش‌ها" },
   { href: "/account/b2b", label: "سبد عمده‌فروشی" },
   { href: "/account/wholesale", label: "صورت‌حساب عمده" },
-  { href: "/account/subscriptions", label: "اشتراک هفتگی نان" },
+  { href: "/account/subscriptions", label: "اشتراک نان" },
   { href: "/account/b2b/weekly", label: "سفارش هفتگی عمده" },
   { href: "/account/favorites", label: "نان‌های محبوب من" },
   { href: "/account/reviews", label: "نظرهای من" },

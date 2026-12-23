@@ -471,7 +471,7 @@ function gregorianDateString(parts: JalaliDateParts): string {
   return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
 }
 
-/** آمار اشتراک هفتگی در بازه: اشتراک‌های ثبت‌شده به تفکیک وضعیت و پیش‌نویس‌های همان روزها. */
+/** آمار اشتراک نان در بازه: اشتراک‌های ثبت‌شده به تفکیک وضعیت و پیش‌نویس‌های همان روزها. */
 async function fetchSubscriptionSummary(
   supabase: DbClient,
   toExclusive: number,
@@ -485,7 +485,7 @@ async function fetchSubscriptionSummary(
     supabase.from("bread_subscriptions").select("id", { count: "exact", head: true }).eq("status", "cancelled").lt("created_at", toIso).lt("cancelled_at", toIso)
   ]);
   if (activeResult.error || pausedResult.error || cancelledResult.error) {
-    throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    throw new Error("گزارش اشتراک نان بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
   }
 
   const fromDateString = gregorianDateString(fromDate);
@@ -501,7 +501,7 @@ async function fetchSubscriptionSummary(
       .lte("delivery_date", toDateString)
       .order("id", { ascending: true })
       .range(offset, offset + PAGE - 1);
-    if (error) throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    if (error) throw new Error("گزارش اشتراک نان بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
     const page = (data ?? []) as { status: string; order_id: string | null }[];
     draftRows.push(...page);
     if (page.length < PAGE) break;
@@ -526,7 +526,7 @@ async function fetchSubscriptionSummary(
   let paidOrders = 0;
   for (const group of chunks([...draftOrderIds], 100)) {
     const { data, error } = await supabase.from("orders").select("id, payment_status").in("id", group);
-    if (error) throw new Error("گزارش اشتراک هفتگی بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
+    if (error) throw new Error("گزارش اشتراک نان بارگذاری نشد؛ اتصال پایگاه‌داده را بررسی کنید.");
     for (const order of (data ?? []) as { id: string; payment_status: string }[]) {
       if (order.payment_status === "paid") paidOrders += 1;
     }

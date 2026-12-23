@@ -212,7 +212,7 @@ async function loadSubscriptionsSection(supabase: DbClient, today: string): Prom
       .eq("status", "pending")
   ]);
   if (active.error || paused.error || drafts.error) {
-    throw new Error("خواندن آمار اشتراک هفتگی انجام نشد؛ دوباره تلاش کنید.");
+    throw new Error("خواندن آمار اشتراک نان انجام نشد؛ دوباره تلاش کنید.");
   }
   return { active: active.count ?? 0, paused: paused.count ?? 0, draftsToday: drafts.count ?? 0 };
 }

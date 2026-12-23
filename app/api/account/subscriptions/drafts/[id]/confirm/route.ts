@@ -28,7 +28,7 @@ function draftIdempotencyKey(draftId: string): string {
 const noStore = { "Cache-Control": "private, no-store" };
 
 /**
- * تأیید یا تغییر پیش‌نویس اشتراک هفتگی و ساخت سفارش واقعی.
+ * تأیید یا تغییر پیش‌نویس اشتراک نان و ساخت سفارش واقعی.
  * سفارش از همان مسیر تراکنشی فروشگاه (create_store_order_with_rewards) ساخته
  * می‌شود تا موجودی روز، ظرفیت بازه، بسته‌بودن تحویل و کد تخفیف روی سرور بررسی شوند.
  */

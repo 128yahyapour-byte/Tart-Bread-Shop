@@ -19,7 +19,7 @@ const paymentLabels: Record<string, string> = {
 };
 const sourceLabels: Record<string, string> = {
   phone: "تلفنی",
-  subscription: "اشتراک هفتگی"
+  subscription: "اشتراک نان"
 };
 
 type OrderRow = {

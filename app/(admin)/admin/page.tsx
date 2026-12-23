@@ -31,7 +31,7 @@ const quickLinks: { href: string; label: string; permission: string }[] = [
   { href: "/admin/reports", label: "گزارش‌ها", permission: "reports.view" },
   { href: "/admin/products", label: "محصولات", permission: "products.view" },
   { href: "/admin/inventory", label: "موجودی روزانه", permission: "inventory.view" },
-  { href: "/admin/subscriptions", label: "اشتراک هفتگی", permission: "subscriptions.view" },
+  { href: "/admin/subscriptions", label: "اشتراک نان", permission: "subscriptions.view" },
   { href: "/admin/customers", label: "مشتریان", permission: "customers.view" },
   { href: "/admin/discounts", label: "تخفیف‌ها", permission: "discounts.view" },
   { href: "/admin/waste", label: "ضایعات نان", permission: "waste.view" },
@@ -523,7 +523,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.subscriptions && (
-              <SectionCard title="اشتراک هفتگی" hint="اشتراک‌های فعال و پیش‌نویس‌های امروز" href="/admin/subscriptions">
+              <SectionCard title="اشتراک نان" hint="اشتراک‌های فعال و پیش‌نویس‌های امروز" href="/admin/subscriptions">
                 <div className="grid grid-cols-3 gap-2">
                   <MiniStat label="فعال" value={faNumber(data.subscriptions.active)} tone="green" />
                   <MiniStat label="متوقف" value={faNumber(data.subscriptions.paused)} />

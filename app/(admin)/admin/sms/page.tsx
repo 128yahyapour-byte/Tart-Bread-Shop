@@ -38,7 +38,7 @@ const templateLabels: Record<string, string> = {
   otp: "کد ورود",
   order_status: "وضعیت سفارش",
   manual: "دستی",
-  subscription: "اشتراک هفتگی",
+  subscription: "اشتراک نان",
   waitlist: "خبرم کن",
   review_reminder: "یادآوری نظر",
   wholesale_reminder: "یادآوری عمده",

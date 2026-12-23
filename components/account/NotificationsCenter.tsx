@@ -208,7 +208,7 @@ export default function NotificationsCenter({
           </span>
           <h3 className="mt-4 text-lg font-extrabold">هنوز اعلانی ندارید</h3>
           <p className="mt-2 text-sm leading-7 text-tart-muted">
-            وقتی سفارش‌ها، اشتراک هفتگی یا «خبرم کن» خبری داشته باشد، همین‌جا می‌بینید.
+            وقتی سفارش‌ها، اشتراک نان یا «خبرم کن» خبری داشته باشد، همین‌جا می‌بینید.
           </p>
           <Link href="/products" className="mt-5 inline-flex rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
             دیدن نان‌ها
