@@ -48,24 +48,37 @@ insert into discount_codes (code, title, description, type, value, is_active) va
   ('TART', 'کد نمایشی', 'کد نمایشی پیش‌نمایش سبد', 'percent', 10, true)
 on conflict (code) do nothing;
 
--- FAQ ------------------------------------------------------------------------
-insert into faqs (question, answer, sort_order) values
+-- FAQ (برای هر پرسش فقط یک ردیف؛ اجرای دوبارهٔ این فایل تکرار نمی‌سازد) -------
+insert into faqs (question, answer, sort_order)
+select v.question, v.answer, v.sort_order
+from (values
   ('شناسهٔ بهداشتی چیست و چرا مهم است؟', 'شناسهٔ بهداشتی نشان‌دهندهٔ نظارت دانشگاه علوم پزشکی بر تولید، مواد اولیه و بسته‌بندی است. مجتمع نان تارت تنها واحد دارای شناسهٔ بهداشتی محصولات سنتی در استان است.', 1),
   ('تفاوت نان‌های تارت با نان‌های معمولی چیست؟', 'پخت روزانه با آرد کامل، نظارت آزمایشگاه کنترل کیفیت، مجوز بهداشتی و تنوع نان‌های سنتی و صنعتی.', 2),
   ('آیا ارسال با پیک دارید؟', 'بله؛ در محدودهٔ شهر کاشمر ارسال با پیک انجام می‌شود و تحویل حضوری از مجتمع در بلوار سید مرتضی نیز ممکن است؛ هزینه و جزئیات نهایی پس از تأیید مجتمع اعلام می‌شود.', 3),
   ('چگونه سفارش ثبت کنم؟', 'از طریق همین سایت، تماس تلفنی ۰۵۱-۵۵۲۵۳۵۱۰ یا مراجعهٔ حضوری به مجتمع.', 4),
   ('نان آرد کامل چه مزایایی دارد؟', 'نان آرد کامل سبوس‌دار و سرشار از فیبر و ویتامین‌های گروه B است و برای سلامت گوارش مفید است.', 5),
-  ('آیا فروش عمده و صنفی دارید؟', 'بله؛ برای فروشگاه‌ها، رستوران‌ها و مراکز صنفی با شمارهٔ ۰۵۱-۵۵۲۵۳۵۱۰ هماهنگ کنید.', 6);
+  ('آیا فروش عمده و صنفی دارید؟', 'بله؛ برای فروشگاه‌ها، رستوران‌ها و مراکز صنفی با شمارهٔ ۰۵۱-۵۵۲۵۳۵۱۰ هماهنگ کنید.', 6)
+) as v(question, answer, sort_order)
+where not exists (select 1 from faqs f where f.question = v.question);
 
--- Testimonials (نمونه، در انتظار تأیید مدیر) ---------------------------------
-insert into testimonials (customer_name, rating, content, status, is_featured) values
+-- Testimonials (نمونه، در انتظار تأیید مدیر؛ هر متن یک‌بار) -------------------
+insert into testimonials (customer_name, rating, content, status, is_featured)
+select v.customer_name, v.rating, v.content, v.status, v.is_featured
+from (values
   ('زهرا م.', 5, 'نان تنوری تارت واقعاً طعم نان خانگی می‌دهد؛ هر روز صبح تازه است.', 'approved', true),
   ('علی ر.', 5, 'بسته‌بندی تمیز و شناسهٔ بهداشتی برایم مهم بود؛ تارت این را دارد.', 'approved', true),
   ('مریم ک.', 5, 'فطیرشان بی‌نظیر است؛ برای مهمانی همیشه از تارت می‌گیرم.', 'approved', true),
   ('حسن پ.', 4, 'سفارش تلفنی سریع بود و نان داغ تحویل گرفتم.', 'approved', false),
-  ('نرگس س.', 5, 'از وقتی نان آرد کامل تارت را می‌خریم، کیفیت صبحانهٔ ما عوض شده.', 'approved', true);
+  ('نرگس س.', 5, 'از وقتی نان آرد کامل تارت را می‌خریم، کیفیت صبحانهٔ ما عوض شده.', 'approved', true)
+) as v(customer_name, rating, content, status, is_featured)
+where not exists (
+  select 1 from testimonials t where t.customer_name = v.customer_name and t.content = v.content
+);
 
 -- Delivery zone (پیش‌فرض کاشمر؛ هزینه پس از تأیید مجتمع) ---------------------
 insert into delivery_zones (name, base_cost, per_km_cost, estimated_minutes, is_active, sort_order)
-values ('مرکز شهر کاشمر', 0, 0, 45, true, 1)
-on conflict do nothing;
+select v.name, v.base_cost, v.per_km_cost, v.estimated_minutes, v.is_active, v.sort_order
+from (values ('مرکز شهر کاشمر', 0, 0, 45, true, 1))
+  as v(name, base_cost, per_km_cost, estimated_minutes, is_active, sort_order)
+where not exists (select 1 from delivery_zones z where z.name = v.name);
+
