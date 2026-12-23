@@ -122,3 +122,17 @@ export function rescheduleMessage(error: string): string {
   if (error.includes("checkout:blackout")) return "این روز برای روش تحویل انتخاب‌شده بسته شده است؛ روز دیگری را انتخاب کنید.";
   return "تغییر زمان تحویل انجام نشد؛ دوباره تلاش کنید.";
 }
+
+/** پیام خطای لغو سفارش توسط مشتری پیش از شروع پخت */
+export function cancelMessage(error: string): string {
+  if (error.includes("cancel:not_found")) return "سفارش پیدا نشد.";
+  if (error.includes("cancel:not_owner")) return "این سفارش به حساب شما تعلق ندارد.";
+  if (error.includes("cancel:status")) return "سفارش فقط تا پیش از شروع پخت قابل لغو است؛ برای لغو با مجتمع تماس بگیرید: ۰۵۱-۵۵۲۵۳۵۱۰";
+  return "لغو سفارش انجام نشد؛ دوباره تلاش کنید.";
+}
+
+/** پیامک اطلاع لغو سفارش توسط مشتری؛ بازگشت وجه به کیف پول هم ذکر می‌شود */
+export function orderCancelledSmsMessage(orderNumber: string, refunded: boolean, siteUrl: string): string {
+  const refundLine = refunded ? "\nاگر مبلغی پرداخت کرده بودید، به کیف پول حساب شما بازگشت." : "";
+  return `سفارش ${orderNumber} لغو شد.${refundLine}\n${siteUrl}/orders/${orderNumber}`;
+}

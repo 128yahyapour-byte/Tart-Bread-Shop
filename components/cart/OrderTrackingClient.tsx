@@ -56,6 +56,8 @@ const methodLabels: Record<string, string> = {
 
 /** یادداشت تاریخچه هنگام تغییر روز یا بازهٔ تحویل توسط مشتری */
 const RESCHEDULE_NOTE = "تغییر زمان تحویل توسط مشتری";
+/** یادداشت تاریخچه هنگام لغو سفارش توسط مشتری */
+const CANCEL_NOTE = "لغو سفارش توسط مشتری";
 
 export default function OrderTrackingClient({
   orderNumber,
@@ -65,7 +67,8 @@ export default function OrderTrackingClient({
   whatsappUrl,
   cardPaymentDetails,
   today,
-  viewerIsGiftRecipient = false
+  viewerIsGiftRecipient = false,
+  canCancelOrder = false
 }: {
   orderNumber: string;
   initialOrder: TrackingOrder | null;
@@ -75,6 +78,7 @@ export default function OrderTrackingClient({
   cardPaymentDetails: CardPaymentDetails;
   today: string;
   viewerIsGiftRecipient?: boolean;
+  canCancelOrder?: boolean;
 }) {
   const [order, setOrder] = useState(initialOrder);
   const router = useRouter();
@@ -86,6 +90,11 @@ export default function OrderTrackingClient({
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelConfirming, setCancelConfirming] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [cancelMessage, setCancelMessage] = useState("");
 
   useEffect(() => {
     if (initialOrder) setOrder(initialOrder);
@@ -264,6 +273,45 @@ export default function OrderTrackingClient({
       setActionError("ارتباط با درگاه برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
       setPaymentBusy(false);
+    }
+  }
+
+  async function cancelOrder() {
+    if (!order || cancelBusy) return;
+    setCancelBusy(true);
+    setCancelError("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.order_number)}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: cancelReason.trim() })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setCancelError(result.message ?? "لغو سفارش انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      setOrder((current) =>
+        current
+          ? {
+              ...current,
+              status: "cancelled",
+              cancellation_reason: cancelReason.trim() || current.cancellation_reason,
+              payment_status: result.refunded ? "refunded" : current.payment_status,
+              history: [
+                ...current.history,
+                { to_status: "cancelled", note: CANCEL_NOTE, created_at: new Date().toISOString() }
+              ]
+            }
+          : current
+      );
+      setCancelMessage(result.message ?? "سفارش لغو شد.");
+      setCancelConfirming(false);
+      router.refresh();
+    } catch {
+      setCancelError("ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+    } finally {
+      setCancelBusy(false);
     }
   }
 
@@ -561,6 +609,67 @@ export default function OrderTrackingClient({
               {rescheduleBusy ? "در حال ثبت…" : "ثبت زمان تحویل"}
             </button>
           </div>
+        )}
+
+        {canCancelOrder && !viewerIsGiftRecipient && !cancelled && (
+          order.status === "new" || order.status === "confirmed" ? (
+            <div className="mt-6 border-t border-tart-charcoal/8 pt-5">
+              <h2 className="text-base font-extrabold">لغو سفارش</h2>
+              <p className="mt-1 text-xs leading-6 text-tart-muted">
+                تا پیش از شروع پخت می‌توانید سفارش را لغو کنید؛ اگر پرداخت آنلاین موفق داشته باشید، مبلغ به کیف پول حساب‌تان بازمی‌گردد.
+              </p>
+              {cancelMessage ? (
+                <p role="status" className="mt-3 rounded-xl bg-tart-green/10 p-3 text-xs leading-6 text-tart-green">{cancelMessage}</p>
+              ) : cancelConfirming ? (
+                <div className="mt-3 rounded-xl border border-tart-red/30 bg-tart-red/5 p-3">
+                  <p className="text-xs leading-6 text-tart-red-dark">آیا مطمئنید که سفارش را لغو می‌کنید؟ این کار بازگشت‌ناپذیر است.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void cancelOrder()}
+                      disabled={cancelBusy}
+                      className="rounded-full bg-tart-red px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {cancelBusy ? "در حال ثبت…" : "بله، سفارش را لغو کن"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setCancelConfirming(false); setCancelError(""); }}
+                      className="rounded-full border border-tart-charcoal/15 bg-white px-5 py-2.5 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40"
+                    >
+                      انصراف
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <label className="mt-3 block">
+                    <span className="mb-1.5 block text-xs font-bold">دلیل لغو (اختیاری)</span>
+                    <textarea
+                      value={cancelReason}
+                      onChange={(event) => setCancelReason(event.target.value.slice(0, 300))}
+                      rows={2}
+                      maxLength={300}
+                      placeholder="مثلاً برنامه‌ام عوض شد"
+                      className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm"
+                    />
+                  </label>
+                  {cancelError && <p role="alert" className="mt-3 rounded-xl bg-tart-red/8 p-3 text-xs leading-6 text-tart-red-dark">{cancelError}</p>}
+                  <button
+                    type="button"
+                    onClick={() => { setCancelConfirming(true); setCancelError(""); }}
+                    className="mt-3 rounded-full border border-tart-red bg-white px-5 py-2.5 text-xs font-bold text-tart-red transition hover:bg-tart-red/8"
+                  >
+                    لغو سفارش
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-xl bg-tart-cream p-3 text-xs leading-6 text-tart-muted">
+              برای لغو یا تغییر این سفارش با مجتمع تماس بگیرید: <a href="tel:+985155253510" className="font-bold text-tart-red-dark">۰۵۱-۵۵۲۵۳۵۱۰</a>
+            </p>
+          )
         )}
 
         <div className="mt-6 border-t border-tart-charcoal/8 pt-4">

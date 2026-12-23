@@ -20,6 +20,7 @@ const accountNav = [
   { href: "/account/subscriptions", label: "اشتراک هفتگی نان" },
   { href: "/account/b2b/weekly", label: "سفارش هفتگی عمده" },
   { href: "/account/favorites", label: "نان‌های محبوب من" },
+  { href: "/account/reviews", label: "نظرهای من" },
   { href: "/account/notifications", label: "اعلان‌ها" }
 ];
 
@@ -35,6 +36,28 @@ export default async function AccountLayout({ children }: { children: React.Reac
       ])
     : [{ data: null }, 0, null];
   const hasApprovedB2B = buyer?.status === "approved";
+
+  let showReviewsLink = false;
+  if (supabase) {
+    try {
+      const [reviewResult, deliveredResult] = await Promise.all([
+        supabase
+          .from("product_reviews")
+          .select("id", { count: "exact", head: true })
+          .eq("customer_id", session.customer.id)
+          .limit(1),
+        supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("customer_id", session.customer.id)
+          .eq("status", "delivered")
+          .limit(1)
+      ]);
+      showReviewsLink = (reviewResult.count ?? 0) > 0 || (deliveredResult.count ?? 0) > 0;
+    } catch {
+      showReviewsLink = false;
+    }
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
@@ -54,7 +77,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       </div>
       <nav data-print-hide aria-label="بخش‌های حساب" className="mb-7 flex flex-wrap gap-2">
         {accountNav.map((item) =>
-          (item.href === "/account/b2b" || item.href === "/account/b2b/weekly") && !hasApprovedB2B ? null : item.href === "/account/wholesale" && !wholesaleTerms ? null : item.href === "/account/notifications" ? (
+          (item.href === "/account/b2b" || item.href === "/account/b2b/weekly") && !hasApprovedB2B ? null : item.href === "/account/wholesale" && !wholesaleTerms ? null : item.href === "/account/reviews" && !showReviewsLink ? null : item.href === "/account/notifications" ? (
             <AccountNotificationsBell key={item.href} initialUnreadCount={unreadCount} variant="nav" />
           ) : (
             <Link

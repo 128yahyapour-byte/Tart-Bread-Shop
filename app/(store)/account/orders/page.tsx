@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
+import { orderPaymentChip } from "@/lib/account-order-view";
 import ReorderOrderButton from "@/components/cart/ReorderOrderButton";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,7 @@ export default async function OrdersPage() {
   const { data: orders } = supabase
     ? await supabase
         .from("orders")
-        .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
+        .select("id, order_number, status, total, delivery_method, delivery_date, created_at, payment_method, payment_status, receipt_status")
         .eq("customer_id", session!.customer.id)
         .order("created_at", { ascending: false })
     : { data: [] };
@@ -40,20 +42,32 @@ export default async function OrdersPage() {
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-tart-charcoal/6">
-          {(orders ?? []).map((order: any) => (
-            <li key={order.id} className="border-b border-tart-charcoal/6 py-4 last:border-0">
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
-                <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
-                  {statusLabels[order.status] ?? order.status}
-                </span>
-                <span>{order.delivery_method === "pickup" ? "تحویل حضوری" : "ارسال با پیک"}</span>
-                <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
-                <strong className="font-nums">{formatToman(order.total)}</strong>
-                <ReorderOrderButton orderId={order.id} />
-              </div>
-            </li>
-          ))}
+          {(orders ?? []).map((order: any) => {
+            const paymentChip = orderPaymentChip(order);
+            return (
+              <li key={order.id} className="border-b border-tart-charcoal/6 py-4 last:border-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <Link
+                    href={`/account/orders/${encodeURIComponent(order.order_number)}`}
+                    dir="ltr"
+                    className="font-latin font-nums font-bold text-tart-red-dark hover:underline"
+                  >
+                    {order.order_number}
+                  </Link>
+                  <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
+                    {statusLabels[order.status] ?? order.status}
+                  </span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${paymentChip.className}`}>
+                    {paymentChip.label}
+                  </span>
+                  <span>{order.delivery_method === "pickup" ? "تحویل حضوری" : "ارسال با پیک"}</span>
+                  <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
+                  <strong className="font-nums">{formatToman(order.total)}</strong>
+                  <ReorderOrderButton orderId={order.id} />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

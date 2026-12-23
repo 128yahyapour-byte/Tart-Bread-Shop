@@ -4,6 +4,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
+import { orderPaymentChip } from "@/lib/account-order-view";
 import {
   LOYALTY_TIER_LABELS,
   loyaltyMultiplierLabel,
@@ -41,7 +42,7 @@ export default async function AccountPage() {
         })(),
         supabase
           .from("orders")
-          .select("id, order_number, status, total, delivery_method, delivery_date, created_at")
+          .select("id, order_number, status, total, delivery_method, delivery_date, created_at, payment_method, payment_status, receipt_status")
           .eq("customer_id", session!.customer.id)
           .order("created_at", { ascending: false })
           .limit(5),
@@ -140,16 +141,28 @@ export default async function AccountPage() {
           </p>
         ) : (
           <ul className="divide-y divide-tart-charcoal/6">
-            {recentOrders.map((order: any) => (
-              <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                <strong dir="ltr" className="font-latin font-nums">{order.order_number}</strong>
-                <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
-                  {statusLabels[order.status] ?? order.status}
-                </span>
-                <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
-                <strong className="font-nums">{formatToman(order.total)}</strong>
-              </li>
-            ))}
+            {recentOrders.map((order: any) => {
+              const paymentChip = orderPaymentChip(order);
+              return (
+                <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                  <Link
+                    href={`/account/orders/${encodeURIComponent(order.order_number)}`}
+                    dir="ltr"
+                    className="font-latin font-nums font-bold text-tart-red-dark hover:underline"
+                  >
+                    {order.order_number}
+                  </Link>
+                  <span className="rounded-full bg-tart-red/8 px-3 py-1 text-xs font-bold text-tart-red-dark">
+                    {statusLabels[order.status] ?? order.status}
+                  </span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${paymentChip.className}`}>
+                    {paymentChip.label}
+                  </span>
+                  <span className="font-nums text-tart-muted">{formatJalali(order.created_at, true)}</span>
+                  <strong className="font-nums">{formatToman(order.total)}</strong>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

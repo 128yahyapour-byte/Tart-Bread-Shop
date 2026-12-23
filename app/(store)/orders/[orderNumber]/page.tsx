@@ -25,7 +25,7 @@ export default async function OrderTrackingPage({
   const giftCode = (searchParams.gift ?? "").trim().toUpperCase();
   const giftHash = giftCode ? createHash("sha256").update(giftCode).digest("hex") : null;
   const orderSelect =
-    "id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, payment_authority, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, discount_type, referral_discount_amount, referral_code, total, cancellation_reason, created_at, estimated_ready_at, is_gift, gift_recipient_name, gift_recipient_phone, gift_message";
+    "id, customer_id, order_number, delivery_method, delivery_address, delivery_city, delivery_zone_id, delivery_time_slot, delivery_date, payment_method, payment_status, payment_authority, receipt_status, receipt_review_note, status, subtotal, shipping_cost, discount_amount, discount_code, discount_type, referral_discount_amount, referral_code, total, cancellation_reason, created_at, estimated_ready_at, is_gift, gift_recipient_name, gift_recipient_phone, gift_message";
   let order: any = null;
 
   if (supabase) {
@@ -71,6 +71,8 @@ export default async function OrderTrackingPage({
   }
   const whatsappUrl = await getWhatsAppUrl(`سلام، دربارهٔ سفارش ${orderNumber} پیگیری دارم.`);
   const viewerIsGiftRecipient = Boolean(giftHash && order && !session);
+  /* لغو فقط برای خریدار عضو؛ گیرندهٔ هدیه و دارندهٔ کد پیگیری گمشده حق لغو ندارند */
+  const isOrderOwner = Boolean(session && order && order.customer_id === session.customer.id);
   return (
     <OrderTrackingClient
       orderNumber={orderNumber}
@@ -81,6 +83,7 @@ export default async function OrderTrackingPage({
       cardPaymentDetails={cardPaymentDetails}
       today={tehranToday()}
       viewerIsGiftRecipient={viewerIsGiftRecipient}
+      canCancelOrder={isOrderOwner}
     />
   );
 }
