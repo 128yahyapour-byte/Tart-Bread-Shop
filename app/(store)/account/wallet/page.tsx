@@ -43,10 +43,10 @@ export default async function WalletPage() {
   const balance = Number(customer?.wallet_balance ?? 0);
   const rows = transactions ?? [];
   const orderIds = [...new Set(rows.map((row: any) => row.order_id).filter(Boolean))] as string[];
-  const { data: relatedOrders } = orderIds.length
+  const { data: relatedOrders } = orderIds.length && supabase
     ? await supabase.from("orders").select("id, order_number").in("id", orderIds)
     : { data: [] };
-  const orderNumbers = new Map((relatedOrders ?? []).map((order: any) => [order.id, order.order_number]));
+  const orderNumbers = new Map<string, string>((relatedOrders ?? []).map((order: any) => [order.id, order.order_number]));
 
   return (
     <div className="space-y-5">

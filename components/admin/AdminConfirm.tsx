@@ -41,9 +41,10 @@ export default function AdminConfirmHost() {
 
   useEffect(() => {
     if (!request) return;
+    const current = request;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        request.resolve(false);
+        current.resolve(false);
         setRequest(null);
       }
     }
@@ -52,9 +53,10 @@ export default function AdminConfirmHost() {
   }, [request]);
 
   if (!request) return null;
+  const confirmed = request;
 
   function answer(ok: boolean) {
-    request.resolve(ok);
+    confirmed.resolve(ok);
     setRequest(null);
   }
 

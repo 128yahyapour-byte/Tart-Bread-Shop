@@ -61,7 +61,7 @@ export default async function AdminUsersPage({
         full_name: user.full_name,
         role: user.role,
         is_active: user.is_active,
-        permissions: user.permissions,
+        permissions: user.permissions ?? null,
         last_login_at: user.last_login_at
       }));
     }

@@ -99,15 +99,15 @@ export default async function AdminSubscriptionsPage() {
   for (const row of (extraSubscriptions ?? []) as { id: string; customer_id: string }[]) {
     if (!subscriptionCustomer.has(row.id)) subscriptionCustomer.set(row.id, row.customer_id);
   }
-  const customerById = new Map((customers ?? []).map((customer: any) => [customer.id, customer]));
-  const orderById = new Map((orders ?? []).map((order: any) => [order.id, order]));
+  const customerById = new Map<string, any>((customers ?? []).map((customer: any) => [customer.id, customer]));
+  const orderById = new Map<string, any>((orders ?? []).map((order: any) => [order.id, order]));
 
   const allItems = (draftItems ?? []) as { subscription_id: string; product_id: string; qty: number }[];
   for (const item of allItems) referencedProductIds.add(item.product_id);
   const { data: itemProducts } = referencedProductIds.size
     ? await supabase.from("products").select("id, name").in("id", [...referencedProductIds])
     : { data: [] };
-  const productById = new Map((itemProducts ?? []).map((product: any) => [product.id, product]));
+  const productById = new Map<string, any>((itemProducts ?? []).map((product: any) => [product.id, product]));
 
   const itemsBySubscription = new Map<string, { productId: string; qty: number }[]>();
   for (const item of allItems) {

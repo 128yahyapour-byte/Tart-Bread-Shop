@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({
+const config: any = {
   include: ["tests/unit/**/*.test.ts"],
   exclude: ["e2e/**", "tests/e2e/**", "**/node_modules/**"],
   resolve: {
@@ -9,4 +9,6 @@ export default defineConfig({
       "@": fileURLToPath(new URL(".", import.meta.url))
     }
   }
-});
+};
+
+export default defineConfig(config);

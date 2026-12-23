@@ -22,7 +22,7 @@ export default async function AdminBlogPage({
 
   let count = 0;
   let posts: BlogPostSummary[] = [];
-  let error: unknown = null;
+  let error = null as { message: string } | null;
   if (supabase) {
     const from = (page - 1) * PAGE_SIZE;
     const result = await supabase

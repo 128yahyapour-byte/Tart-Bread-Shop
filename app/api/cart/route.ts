@@ -31,7 +31,7 @@ export async function GET() {
       .in("id", ids),
     supabase.from("product_images").select("product_id, url, is_cover, sort_order").in("product_id", ids).order("sort_order")
   ]);
-  const byId = new Map((products ?? []).map((product) => [product.id, product]));
+  const byId = new Map<string, any>((products ?? []).map((product) => [product.id, product]));
   const byImage = new Map<string, string>();
   for (const image of images ?? []) {
     if (!byImage.has(image.product_id) || image.is_cover) byImage.set(image.product_id, image.url);

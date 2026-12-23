@@ -31,7 +31,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: zodFirstError(parsed.error) }, { status: 400 });
   }
   const input = parsed.data;
-  if (input.target === "campaign" && !input.campaignName.trim()) {
+  const campaignName = input.campaignName ?? "";
+  if (input.target === "campaign" && !campaignName.trim()) {
     return NextResponse.json({ ok: false, message: "نام کمپین معتبر نیست." }, { status: 400 });
   }
   if (input.target === "code" && !input.codeId) {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     const { data, error } = await supabase
       .from("discount_codes")
       .select("id, code, campaign_name, starts_at, expires_at, is_active")
-      .eq("campaign_name", input.campaignName.trim());
+      .eq("campaign_name", campaignName.trim());
     if (error) return NextResponse.json({ ok: false, message: "خواندن کدهای کمپین انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
     before = data ?? [];
     if (!before.length) return NextResponse.json({ ok: false, message: "کمپینی با این نام پیدا نشد." }, { status: 404 });
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
   };
   let update = supabase.from("discount_codes").update(values);
   update = input.target === "campaign"
-    ? update.eq("campaign_name", input.campaignName.trim())
+    ? update.eq("campaign_name", campaignName.trim())
     : update.eq("id", input.codeId);
   const { data: updated, error } = await update.select("id");
   if (error) {
@@ -96,11 +97,11 @@ export async function POST(request: Request) {
       expires_at: row.expires_at,
       is_active: row.is_active
     })),
-    { ...values, target: input.target, campaign_name: input.campaignName.trim() || null },
+    { ...values, target: input.target, campaign_name: campaignName.trim() || null },
     requestMeta(request)
   );
 
-  const label = input.target === "campaign" ? `کمپین «${input.campaignName.trim()}»` : `کد «${before[0]?.code ?? ""}»`;
+  const label = input.target === "campaign" ? `کمپین «${campaignName.trim()}»` : `کد «${before[0]?.code ?? ""}»`;
   return NextResponse.json(
     { ok: true, message: `زمان‌بندی ${label} ذخیره شد.` },
     { headers: { "Cache-Control": "private, no-store" } }

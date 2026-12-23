@@ -62,13 +62,13 @@ export async function POST(_request: Request, { params }: { params: { id: string
         .in("product_id", productIds)
         .order("sort_order")
     : { data: [] };
-  const productById = new Map((products ?? []).map((product) => [product.id, product]));
+  const productById = new Map<string, any>((products ?? []).map((product) => [product.id, product]));
   const imageByProduct = new Map<string, string>();
   for (const image of images ?? []) {
     if (!imageByProduct.has(image.product_id) || image.is_cover) imageByProduct.set(image.product_id, image.url);
   }
 
-  const cartItems = [];
+  const cartItems: any[] = [];
   for (const [productId, requested] of requestedByProduct) {
     const product = productById.get(productId);
     if (!product) {

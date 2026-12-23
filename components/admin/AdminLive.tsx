@@ -113,7 +113,7 @@ export function useLiveData<T>(value: T): [T, Dispatch<SetStateAction<T>>] {
     last.current = signature;
     setState(value);
   }, [signature, value]);
-  return state;
+  return [state, setState];
 }
 
 export default function AdminLiveProvider({ children }: { children: ReactNode }) {

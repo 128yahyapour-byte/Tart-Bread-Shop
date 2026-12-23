@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ ok: false, message: "بررسی کدهای موجود انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
   }
-  const existing = new Set((existingRows ?? []).map((row: any) => String(row.code).toUpperCase()));
+  const existing = new Set<string>((existingRows ?? []).map((row: any) => String(row.code).toUpperCase()));
 
   try {
     const codes = generateDiscountCodes(prefix, parsed.data.count, parsed.data.length, existing);

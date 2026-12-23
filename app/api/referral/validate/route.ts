@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       { status: 409, headers: { "Cache-Control": "no-store" } }
     );
   }
-  const byId = new Map((products ?? []).map((product) => [product.id, product]));
+  const byId = new Map<string, any>((products ?? []).map((product) => [product.id, product]));
   let subtotal = 0;
   for (const [id, qty] of quantities) {
     const product = byId.get(id);

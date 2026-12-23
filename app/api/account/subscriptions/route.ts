@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     .select("id, name, is_active, price, min_order_qty, max_order_qty")
     .in("id", [...quantities.keys()]);
   if (productError) return NextResponse.json({ ok: false, message: "بررسی نان‌های انتخابی انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
-  const byId = new Map((products ?? []).map((product: any) => [product.id, product]));
+  const byId = new Map<string, any>((products ?? []).map((product: any) => [product.id, product]));
   for (const [productId, qty] of quantities) {
     const product = byId.get(productId);
     if (!product || !product.is_active) {

@@ -178,7 +178,7 @@ export default function PermissionPresetsManager({
               </div>
               <div className="mt-2 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-tart-charcoal/8 p-3">
                 {visibleGroups.map((group) => (
-                  <fieldset key={group.key}>
+                  <fieldset key={group.id}>
                     <legend className="text-[11px] font-bold text-tart-muted">{group.label}</legend>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {group.permissions.map((permission) => {

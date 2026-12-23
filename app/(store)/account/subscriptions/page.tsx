@@ -121,7 +121,7 @@ export default async function SubscriptionsPage() {
           .order("delivery_date", { ascending: false })
           .limit(8)
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] as any[] }, { data: [] as any[] }];
 
   const draftRows = (drafts ?? []) as { id: string; delivery_date: string; status: string; items: unknown; order_id: string | null; created_at: string }[];
   const itemRows = (subscriptionItems ?? []) as { product_id: string; qty: number }[];
@@ -140,8 +140,8 @@ export default async function SubscriptionsPage() {
       ])
     : [{ data: [] }, { data: [] }];
 
-  const productById = new Map((referencedProducts ?? []).map((product: any) => [product.id, product]));
-  const orderById = new Map((orders ?? []).map((order: any) => [order.id, order]));
+  const productById = new Map<string, any>((referencedProducts ?? []).map((product: any) => [product.id, product]));
+  const orderById = new Map<string, any>((orders ?? []).map((order: any) => [order.id, order]));
 
   const pendingDraft = draftRows.find((draft) => draft.status === "pending") ?? null;
   const nextDate = subscription

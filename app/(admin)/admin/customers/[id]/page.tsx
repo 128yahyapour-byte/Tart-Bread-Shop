@@ -87,9 +87,9 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
       .select("id, full_name, phone")
       .in("id", relatedCustomerIds)
   ]);
-  const relatedOrders = new Map((relatedOrdersResult.data ?? []).map((order: any) => [order.id, order]));
-  const relatedCustomers = new Map((relatedCustomersResult.data ?? []).map((row: any) => [row.id, row]));
-  const rewardEntriesByOrder = new Map(
+  const relatedOrders = new Map<string, any>((relatedOrdersResult.data ?? []).map((order: any) => [order.id, order]));
+  const relatedCustomers = new Map<string, any>((relatedCustomersResult.data ?? []).map((row: any) => [row.id, row]));
+  const rewardEntriesByOrder = new Map<string, any>(
     (walletLedger.data ?? [])
       .filter((entry: any) => entry.entry_type === "referral_reward")
       .map((entry: any) => [entry.order_id, entry])

@@ -9,7 +9,6 @@ import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { SUBSCRIPTION_WEEKDAYS } from "@/lib/subscriptions";
 import { loadBakeries } from "@/lib/bakeries";
 import {
-  b2bWeeklyItemsTotal,
   effectiveB2BWeeklyDraftStatus,
   loadApprovedB2BBuyer,
   parseB2BWeeklyDraftItems,
@@ -182,7 +181,7 @@ export default async function B2BWeeklyOrderPage() {
             weekday: Number(row.weekday) || 0,
             status,
             items,
-            total: Number(row.total ?? b2bWeeklyItemsTotal(items)) || 0,
+            total: Number(row.total ?? items.reduce((sum: number, item: any) => sum + item.wholesalePrice * item.qty, 0)) || 0,
             expiresAt,
             reminderSentAt: row.reminder_sent_at ? String(row.reminder_sent_at) : null,
             confirmedAt: row.confirmed_at ? String(row.confirmed_at) : null,

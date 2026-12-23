@@ -18,7 +18,7 @@ export default async function AdminSettingsPage() {
       ])
     : [{ data: [] }, { data: [] }];
 
-  let bakerySettings = null;
+  let bakerySettings = null as Awaited<ReturnType<typeof loadBakerySettings>> | null;
   let bakerySettingsError = "";
   try {
     bakerySettings = await loadBakerySettings();

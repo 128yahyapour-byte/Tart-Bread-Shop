@@ -58,7 +58,7 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
       : Promise.resolve({ data: null })
   ]);
 
-  const productById = new Map((products ?? []).map((product: any) => [product.id, product]));
+  const productById = new Map<string, any>((products ?? []).map((product: any) => [product.id, product]));
   const items: DraftReviewItem[] = draftItems.map((item) => {
     const product = productById.get(item.productId);
     return {

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     if (!fallback) return { title: "محصول پیدا نشد" };
     return {
       title: cleanBrandTitle(fallback.name) || fallback.name,
-      description: fallback.meta_description ?? fallback.short_description ?? undefined,
+      description: (fallback as any).meta_description ?? fallback.short_description ?? undefined,
       alternates: { canonical: `/products/${params.slug}` }
     };
   }

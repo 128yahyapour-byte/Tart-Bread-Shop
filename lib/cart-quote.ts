@@ -159,15 +159,9 @@ export async function buildCartQuote(
     }
   }
 
-  let customer: {
-    id: string;
-    is_vip: boolean;
-    total_orders: number;
-    loyalty_points_balance: number;
-    wallet_balance: number;
-  } | null = null;
+  let customer: any = null;
   if (session) {
-    let row: typeof customer = null;
+    let row: any = null;
     let customerError: { message: string } | null = null;
     /* اگر ستون کیف پول هنوز اعمال نشده باشد، همان مبلغ صفر فرض می‌شود */
     ({ data: row, error: customerError } = await supabase
@@ -184,7 +178,7 @@ export async function buildCartQuote(
       if (fallbackError) {
         return { ok: false, status: 503, message: "حساب مشتری در دسترس نیست." };
       }
-      row = { ...(fallbackRow ?? {}), wallet_balance: 0 } as typeof customer;
+      row = { ...(fallbackRow ?? {}), wallet_balance: 0 };
     }
     customer = row;
   }

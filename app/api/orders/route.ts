@@ -194,7 +194,7 @@ export async function POST(request: Request) {
           gift_access_code_hash: giftCodeHash
         })
         .eq("id", data.orderId);
-      if (!giftError) {
+      if (!giftError && input.gift.recipientPhone) {
         const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir").replace(/\/$/, "");
         await sendSms(
           input.gift.recipientPhone,

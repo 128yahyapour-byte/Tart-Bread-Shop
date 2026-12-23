@@ -219,6 +219,11 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
     this.filters.push({ column: columnName, op: "in", value: values });
     return this;
   }
+  /** منفی شرط؛ قالب PostgREST برای در: «(a,b)» */
+  not(columnName: string, op: string, value: unknown) {
+    this.filters.push({ column: columnName, op: `not-${op}`, value });
+    return this;
+  }
   /** قالب PostgREST: «a.ilike.%x%,b.eq.1» — شرط‌ها با OR به هم وصل می‌شوند. */
   or(expression: string) {
     this.orGroups.push(expression);
@@ -272,6 +277,12 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
           continue;
         }
         parts.push(`${target} in (${list.map((item) => param(item)).join(", ")})`);
+        continue;
+      }
+      if (filter.op === "not-in") {
+        const list = String(filter.value ?? "").replace(/^\(|\)$/g, "").split(",").map((item) => item.trim()).filter(Boolean);
+        if (!list.length) continue;
+        parts.push(`${target} not in (${list.map((item) => param(item)).join(", ")})`);
         continue;
       }
       parts.push(`${target} ${filter.op} ${param(filter.value)}`);

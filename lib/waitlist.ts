@@ -69,7 +69,7 @@ export async function notifyWaitingCustomers(
   const { data: customers } = customerIds.length
     ? await supabase.from("customers").select("id, phone").in("id", customerIds)
     : { data: [] };
-  const phoneById = new Map((customers ?? []).map((customer: any) => [customer.id, customer.phone as string]));
+  const phoneById = new Map<string, string>((customers ?? []).map((customer: any) => [customer.id, customer.phone as string]));
 
   const url = `${env.siteUrl.replace(/\/$/, "")}/products/${product.slug}`;
   let notified = 0;
