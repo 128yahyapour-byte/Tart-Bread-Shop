@@ -56,13 +56,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: subscription, error: subscriptionError } = await supabase
     .from("bread_subscriptions")
-    .select("id, customer_id, status, delivery_method, delivery_address, delivery_zone_id")
+    .select("id, customer_id, status, cadence, delivery_method, delivery_address, delivery_zone_id")
     .eq("id", draft.subscription_id)
     .maybeSingle();
   if (subscriptionError) return NextResponse.json({ ok: false, message: "خواندن اشتراک انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
   if (!subscription || subscription.customer_id !== session.customer.id) {
     return NextResponse.json({ ok: false, message: "پیش‌نویس اشتراک پیدا نشد." }, { status: 404 });
   }
+  const cadenceLabel = subscription.cadence === "monthly" ? "ماهانه" : "هفتگی";
 
   if (draft.status === "ordered" && draft.order_id) {
     const { data: existingOrder } = await supabase.from("orders").select("order_number").eq("id", draft.order_id).maybeSingle();
@@ -120,7 +121,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       delivery_city: "کاشمر",
       delivery_time_slot: input.slot,
       delivery_date: draft.delivery_date,
-      delivery_notes: "اشتراک هفتگی نان",
+      delivery_notes: `اشتراک ${cadenceLabel} نان`,
       delivery_zone_id: subscription.delivery_method === "courier" ? subscription.delivery_zone_id : null,
       payment_method: input.paymentMethod,
       discount_code: input.discountCode ?? "",
@@ -141,11 +142,11 @@ export async function POST(request: Request, { params }: { params: { id: string 
     return NextResponse.json({ ok: false, message }, { status, headers: noStore });
   }
 
-  // سفارش ساخته‌شده به اشتراک و پیش‌نویس گره می‌خورد و منبع آن «اشتراک هفتگی» می‌شود.
+  // سفارش ساخته‌شده به اشتراک و پیش‌نویس گره می‌خورد و منبع آن «اشتراک نان» می‌شود.
   await supabase.from("orders").update({ subscription_id: subscription.id, source: "subscription" }).eq("id", data.orderId);
   await supabase
     .from("order_status_history")
-    .update({ note: "ثبت سفارش از اشتراک هفتگی نان" })
+    .update({ note: `ثبت سفارش از اشتراک ${cadenceLabel} نان` })
     .eq("order_id", data.orderId)
     .eq("to_status", "new")
     .is("from_status", null);

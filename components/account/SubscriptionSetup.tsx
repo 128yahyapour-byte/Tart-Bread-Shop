@@ -3,6 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatToman, faNumber } from "@/lib/money";
+import {
+  SUBSCRIPTION_CADENCES,
+  SUBSCRIPTION_CADENCE_CHOICE_LABELS,
+  subscriptionCadenceLabel,
+  type SubscriptionCadence
+} from "@/lib/subscription-cadence";
 
 export interface SubscriptionProductOption {
   id: string;
@@ -27,22 +33,26 @@ const methodLabels: Record<"pickup" | "courier", string> = {
   courier: "ارسال با پیک در کاشمر"
 };
 
-/** فرم ساخت اشتراک هفتگی نان: روز هفته، بازه، روش تحویل و سبد نان با شمارندهٔ تعداد. */
+/** فرم ساخت اشتراک نان: دورهٔ هفتگی/ماهانه، روز، بازه، روش تحویل و سبد نان. */
 export default function SubscriptionSetup({
   weekdays,
   slots,
   products,
   zones,
-  defaultWeekday
+  defaultWeekday,
+  defaultDayOfMonth
 }: {
   weekdays: readonly string[];
   slots: readonly string[];
   products: SubscriptionProductOption[];
   zones: SubscriptionZoneOption[];
   defaultWeekday: number;
+  defaultDayOfMonth: number;
 }) {
   const router = useRouter();
+  const [cadence, setCadence] = useState<SubscriptionCadence>("weekly");
   const [weekday, setWeekday] = useState(defaultWeekday);
+  const [dayOfMonth, setDayOfMonth] = useState(Math.min(31, Math.max(1, defaultDayOfMonth)));
   const [slot, setSlot] = useState("");
   const [method, setMethod] = useState<"pickup" | "courier">("pickup");
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
@@ -65,7 +75,11 @@ export default function SubscriptionSetup({
   const shipping = method === "courier" && selectedZone
     ? selectedZone.freeDeliveryThreshold !== null && subtotal >= selectedZone.freeDeliveryThreshold ? 0 : selectedZone.baseCost
     : 0;
-  const weeklyTotal = subtotal + shipping;
+  const cycleTotal = subtotal + shipping;
+  const cadenceLabel = subscriptionCadenceLabel(cadence);
+  const daySummary = cadence === "monthly"
+    ? `روز ${faNumber(dayOfMonth)} ماه`
+    : (weekdays[weekday] ?? "—");
 
   function maxFor(product: SubscriptionProductOption): number {
     const stockCap = product.remaining >= 0 ? product.remaining : 99;
@@ -98,6 +112,10 @@ export default function SubscriptionSetup({
       setError("حداقل یک نان برای اشتراک انتخاب کنید.");
       return;
     }
+    if (cadence === "monthly" && (dayOfMonth < 1 || dayOfMonth > 31)) {
+      setError("روز ماه اشتراک را انتخاب کنید.");
+      return;
+    }
     if (!slot) {
       setError("بازهٔ تحویل را انتخاب کنید.");
       return;
@@ -117,7 +135,8 @@ export default function SubscriptionSetup({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          weekday,
+          cadence,
+          ...(cadence === "weekly" ? { weekday } : { dayOfMonth }),
           slot,
           method,
           zoneId: method === "courier" ? zoneId : "",
@@ -143,25 +162,71 @@ export default function SubscriptionSetup({
       <div className="space-y-5">
         <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="subscription-day-title">
           <div className="mb-4">
-            <p className="text-xs font-bold text-tart-red-dark">برنامهٔ هفتگی</p>
+            <p className="text-xs font-bold text-tart-red-dark">برنامهٔ {cadenceLabel}</p>
             <h2 id="subscription-day-title" className="mt-1 text-lg font-extrabold">روز و بازهٔ تحویل</h2>
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-xs font-bold">روز هفته</legend>
-            <div className="flex flex-wrap gap-2">
-              {weekdays.map((label, index) => (
+            <legend className="mb-2 text-xs font-bold">دورهٔ اشتراک</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {SUBSCRIPTION_CADENCES.map((value) => (
                 <button
-                  key={label}
+                  key={value}
                   type="button"
-                  aria-pressed={weekday === index}
-                  onClick={() => setWeekday(index)}
-                  className={`rounded-full border px-4 py-2 text-xs font-bold transition ${weekday === index ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/10 bg-tart-cream hover:border-tart-red/40"}`}
+                  aria-pressed={cadence === value}
+                  onClick={() => {
+                    setCadence(value);
+                    setError("");
+                  }}
+                  className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition ${cadence === value ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/10 bg-tart-cream hover:border-tart-red/40"}`}
                 >
-                  {label}
+                  {SUBSCRIPTION_CADENCE_CHOICE_LABELS[value]}
                 </button>
               ))}
             </div>
+            <p className="mt-2 text-[11px] leading-6 text-tart-muted">
+              {cadence === "monthly"
+                ? "هر ماه در همین روز تحویل می‌شود؛ اگر ماهی این روز را نداشته باشد، آن ماه سفارشی ندارد."
+                : "هر هفته در همین روز هفته تحویل می‌شود."}
+            </p>
+          </fieldset>
+
+          <fieldset className="mt-5">
+            <legend className="mb-2 text-xs font-bold">{cadence === "monthly" ? "روز ماه" : "روز هفته"}</legend>
+            {cadence === "monthly" ? (
+              <>
+                <div className="grid grid-cols-7 gap-2">
+                  {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={dayOfMonth === day}
+                      onClick={() => setDayOfMonth(day)}
+                      className={`rounded-xl border py-2 text-xs font-bold transition ${dayOfMonth === day ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/10 bg-tart-cream hover:border-tart-red/40"}`}
+                    >
+                      {faNumber(day)}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] leading-6 text-tart-muted">
+                  روزهای ۲۹ تا ۳۱ در ماه‌های کوتاه‌تر ممکن است در آن ماه نباشند؛ آن ماه سفارشی ساخته نمی‌شود.
+                </p>
+              </>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {weekdays.map((label, index) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={weekday === index}
+                    onClick={() => setWeekday(index)}
+                    className={`rounded-full border px-4 py-2 text-xs font-bold transition ${weekday === index ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/10 bg-tart-cream hover:border-tart-red/40"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </fieldset>
 
           <fieldset className="mt-5">

@@ -4,7 +4,8 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { tehranToday } from "@/lib/admin/tehran";
 import { formatJalali } from "@/lib/jalali";
-import { shiftDate, subscriptionWeekdayOfDate } from "@/lib/subscriptions";
+import { shiftDate, nextMonthlySubscriptionDate, subscriptionWeekdayOfDate } from "@/lib/subscriptions";
+import { subscriptionCadenceLabel, subscriptionCadencePeriodLabel } from "@/lib/subscription-cadence";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   const { data: subscription, error } = await supabase
     .from("bread_subscriptions")
-    .select("id, customer_id, status, weekday, skip_next_date")
+    .select("id, customer_id, status, cadence, weekday, day_of_month, skip_next_date")
     .eq("id", params.id)
     .maybeSingle();
   if (error) return NextResponse.json({ ok: false, message: "خواندن اشتراک انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
@@ -38,6 +39,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   const action = parsed.data.action;
   const today = tehranToday();
+  const monthly = subscription.cadence === "monthly";
+  const cadenceLabel = subscriptionCadenceLabel(subscription.cadence);
+  const period = subscriptionCadencePeriodLabel(subscription.cadence);
+  const nextPeriod = monthly ? "ماه بعد" : "هفتهٔ بعد";
+  const periodWithY = monthly ? "ماهی" : "هفته‌ای";
 
   if (action === "pause") {
     if (subscription.status !== "active") {
@@ -54,7 +60,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     }
     const { error: updateError } = await supabase.from("bread_subscriptions").update({ status: "active" }).eq("id", subscription.id);
     if (updateError) return NextResponse.json({ ok: false, message: "ادامهٔ اشتراک انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
-    return NextResponse.json({ ok: true, message: "اشتراک دوباره فعال شد؛ در روز انتخابی، پیش‌نویس سفارش بعدی ساخته می‌شود." }, { headers: noStore });
+    return NextResponse.json({ ok: true, message: `اشتراک دوباره فعال شد؛ در روز انتخابی ${monthly ? "هر ماه" : "هر هفته"}، پیش‌نویس سفارش بعدی ساخته می‌شود.` }, { headers: noStore });
   }
 
   if (action === "cancel") {
@@ -72,7 +78,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .update({ status: "cancelled" })
       .eq("subscription_id", subscription.id)
       .eq("status", "pending");
-    return NextResponse.json({ ok: true, message: "اشتراک هفتگی نان لغو شد؛ پیش‌نویس تأییدنشده هم لغو شد." }, { headers: noStore });
+    return NextResponse.json({ ok: true, message: `اشتراک ${cadenceLabel} نان لغو شد؛ پیش‌نویس تأییدنشده هم لغو شد.` }, { headers: noStore });
   }
 
   if (subscription.status === "cancelled") {
@@ -81,11 +87,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   if (action === "unskip") {
     if (!subscription.skip_next_date) {
-      return NextResponse.json({ ok: false, message: "هفته‌ای برای رد کردن ثبت نشده است." }, { status: 409 });
+      return NextResponse.json({ ok: false, message: `هیچ ${periodWithY} برای رد کردن ثبت نشده است.` }, { status: 409 });
     }
     const { error: updateError } = await supabase.from("bread_subscriptions").update({ skip_next_date: null }).eq("id", subscription.id);
-    if (updateError) return NextResponse.json({ ok: false, message: "لغو رد کردن هفته انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
-    return NextResponse.json({ ok: true, message: "رد کردن هفته لغو شد؛ سفارش آن هفته دوباره ساخته می‌شود." }, { headers: noStore });
+    if (updateError) return NextResponse.json({ ok: false, message: `لغو رد کردن ${period} انجام نشد؛ دوباره تلاش کنید.` }, { status: 503 });
+    return NextResponse.json({ ok: true, message: `رد کردن ${period} لغو شد؛ سفارش آن ${period} دوباره ساخته می‌شود.` }, { headers: noStore });
   }
 
   // action === "skip": نزدیک‌ترین تحویل پیش‌رو رد می‌شود
@@ -96,7 +102,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     .eq("delivery_date", today)
     .eq("status", "pending")
     .maybeSingle();
-  if (pendingError) return NextResponse.json({ ok: false, message: "بررسی پیش‌نویس این هفته انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
+  if (pendingError) return NextResponse.json({ ok: false, message: `بررسی پیش‌نویس این ${period} انجام نشد؛ دوباره تلاش کنید.` }, { status: 503 });
 
   if (pendingToday) {
     const { error: skipError } = await supabase
@@ -104,38 +110,45 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .update({ status: "skipped" })
       .eq("id", pendingToday.id)
       .eq("status", "pending");
-    if (skipError) return NextResponse.json({ ok: false, message: "رد کردن این هفته انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
+    if (skipError) return NextResponse.json({ ok: false, message: `رد کردن این ${period} انجام نشد؛ دوباره تلاش کنید.` }, { status: 503 });
     return NextResponse.json(
       {
         ok: true,
-        message: `سفارش ${formatJalali(`${today}T12:00:00+03:30`, true)} رد شد؛ هفتهٔ بعد طبق معمول پیش‌نویس ساخته می‌شود.`
+        message: `سفارش ${formatJalali(`${today}T12:00:00+03:30`, true)} رد شد؛ ${nextPeriod} طبق معمول پیش‌نویس ساخته می‌شود.`
       },
       { headers: noStore }
     );
   }
 
-  // نخستین روز همان روز هفته از فردا به بعد؛ اگر برایش پیش‌نویس ثبت شده باشد، هفتهٔ بعدش.
+  // نزدیک‌ترین تحویل پیش‌رو: هفتگی روز همان هفته، ماهانه روز همان ماه از فردا به بعد.
   let target = today;
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    target = shiftDate(target, 1);
-    if (subscriptionWeekdayOfDate(target) === subscription.weekday) break;
+  if (monthly) {
+    target = nextMonthlySubscriptionDate(Number(subscription.day_of_month ?? 1), shiftDate(today, 1));
+  } else {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      target = shiftDate(target, 1);
+      if (subscriptionWeekdayOfDate(target) === subscription.weekday) break;
+    }
   }
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  const maxAttempts = monthly ? 24 : 8;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const { data: existing, error: existingError } = await supabase
       .from("bread_subscription_drafts")
       .select("id")
       .eq("subscription_id", subscription.id)
       .eq("delivery_date", target)
       .maybeSingle();
-    if (existingError) return NextResponse.json({ ok: false, message: "بررسی هفتهٔ پیش‌رو انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
+    if (existingError) return NextResponse.json({ ok: false, message: `بررسی ${nextPeriod} انجام نشد؛ دوباره تلاش کنید.` }, { status: 503 });
     if (!existing) break;
-    target = shiftDate(target, 7);
+    target = monthly
+      ? nextMonthlySubscriptionDate(Number(subscription.day_of_month ?? 1), shiftDate(target, 1))
+      : shiftDate(target, 7);
   }
 
   const { error: updateError } = await supabase.from("bread_subscriptions").update({ skip_next_date: target }).eq("id", subscription.id);
-  if (updateError) return NextResponse.json({ ok: false, message: "رد کردن یک هفته انجام نشد؛ دوباره تلاش کنید." }, { status: 503 });
+  if (updateError) return NextResponse.json({ ok: false, message: `رد کردن یک ${period} انجام نشد؛ دوباره تلاش کنید.` }, { status: 503 });
   return NextResponse.json(
-    { ok: true, skipNextDate: target, message: `این هفته رد شد؛ سفارش ${formatJalali(`${target}T12:00:00+03:30`, true)} ساخته نمی‌شود.` },
+    { ok: true, skipNextDate: target, message: `این ${period} رد شد؛ سفارش ${formatJalali(`${target}T12:00:00+03:30`, true)} ساخته نمی‌شود.` },
     { headers: noStore }
   );
 }

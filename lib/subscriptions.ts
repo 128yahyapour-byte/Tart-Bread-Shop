@@ -3,6 +3,12 @@ import { sendSms } from "@/lib/auth/sms";
 import { sendWebPushToCustomer } from "@/lib/web-push";
 import { formatJalali } from "@/lib/jalali";
 import { tehranToday } from "@/lib/admin/tehran";
+import {
+  subscriptionCadenceOf,
+  subscriptionCadenceLabel,
+  subscriptionCadencePeriodLabel,
+  type SubscriptionCadence
+} from "@/lib/subscription-cadence";
 
 /**
  * اشتراک هفتگی نان: ابزارهای مشترک صفحه‌ها و APIها.
@@ -30,6 +36,12 @@ export const SUBSCRIPTION_DRAFT_STATUS_LABELS: Record<SubscriptionDraftStatus, s
   skipped: "این هفته رد شد",
   cancelled: "لغو شد"
 };
+
+/** برچسب وضعیت پیش‌نویس با توجه به دورهٔ اشتراک (هفته/ماه) */
+export function subscriptionDraftStatusLabel(status: string, cadence: unknown = "weekly"): string {
+  if (status === "skipped") return `این ${subscriptionCadencePeriodLabel(cadence)} رد شد`;
+  return SUBSCRIPTION_DRAFT_STATUS_LABELS[status as keyof typeof SUBSCRIPTION_DRAFT_STATUS_LABELS] ?? status;
+}
 
 export const WEEKDAY_SHORT_SLOTS: Record<string, string> = {
   "صبح (۶ تا ۱۱)": "صبح",
@@ -60,6 +72,26 @@ export function nextSubscriptionDate(weekday: number, fromDate: string): string 
   return fromDate;
 }
 
+/**
+ * نخستین تاریخ با این روز ماه از تاریخ داده‌شده به بعد؛ ماه‌هایی که این روز را
+ * ندارند (مثلاً ۳۱ در ماه ۳۰روزه) رد می‌شوند و سفارشی برایشان ساخته نمی‌شود.
+ */
+export function nextMonthlySubscriptionDate(dayOfMonth: number, fromDate: string): string {
+  const day = Math.max(1, Math.min(31, Math.floor(Number(dayOfMonth)) || 1));
+  const [year, month] = fromDate.split("-").map(Number);
+  if (!year || !month) return fromDate;
+  for (let offset = 0; offset < 24; offset += 1) {
+    const monthStart = new Date(Date.UTC(year, month - 1 + offset, 1, 12));
+    const targetYear = monthStart.getUTCFullYear();
+    const targetMonth = monthStart.getUTCMonth() + 1;
+    const daysInMonth = new Date(Date.UTC(targetYear, targetMonth, 0, 12)).getUTCDate();
+    if (day > daysInMonth) continue;
+    const candidate = `${targetYear}-${String(targetMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    if (candidate >= fromDate) return candidate;
+  }
+  return fromDate;
+}
+
 export function weekdayLabel(weekday: number): string {
   return SUBSCRIPTION_WEEKDAYS[weekday] ?? "—";
 }
@@ -68,9 +100,9 @@ export function subscriptionSlotLabel(slot: string): string {
   return WEEKDAY_SHORT_SLOTS[slot] ?? slot;
 }
 
-export function draftReminderMessage(deliveryDate: string, siteUrl: string): string {
+export function draftReminderMessage(deliveryDate: string, siteUrl: string, cadence: unknown = "weekly"): string {
   const dateLabel = formatJalali(`${deliveryDate}T12:00:00+03:30`, true);
-  return `سفارش اشتراک ${dateLabel} آمادهٔ تأیید است: ${siteUrl}/account/subscriptions`;
+  return `سفارش اشتراک ${subscriptionCadenceLabel(cadence)} ${dateLabel} آمادهٔ تأیید است: ${siteUrl}/account/subscriptions`;
 }
 
 export interface DailyDraftResult {
@@ -101,6 +133,7 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
     customerId?: string;
     status: string;
     deliveryDate: string;
+    cadence?: string;
     customerName?: string;
     phone?: string;
   }[];
@@ -113,15 +146,19 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
       continue;
     }
     created += 1;
+    const cadence = subscriptionCadenceOf(entry.cadence);
+    const cadenceLabel = subscriptionCadenceLabel(cadence);
     const dateLabel = formatJalali(`${entry.deliveryDate}T12:00:00+03:30`, true);
+    const title = `پیش‌نویس سفارش اشتراک ${cadenceLabel} آمادهٔ تأیید است`;
+    const body = `روز ${dateLabel}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`;
     if (entry.customerId) {
       try {
         await supabase.from("notifications").insert({
           user_type: "customer",
           user_id: entry.customerId,
           type: "bread_subscription",
-          title: "پیش‌نویس سفارش اشتراک هفتگی آمادهٔ تأیید است",
-          body: `روز ${dateLabel}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`,
+          title,
+          body,
           link: "/account/subscriptions",
           priority: "normal"
         });
@@ -132,8 +169,8 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
         await sendWebPushToCustomer(
           entry.customerId,
           {
-            title: "پیش‌نویس سفارش اشتراک هفتگی آمادهٔ تأیید است",
-            body: `روز ${dateLabel}؛ پیش از پرداخت آن را بازبینی یا تغییر دهید.`,
+            title,
+            body,
             link: "/account/subscriptions",
             tag: `subscription-draft-${entry.draftId}`
           },
@@ -145,7 +182,7 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
     }
     if (entry.phone) {
       try {
-        await sendSms(entry.phone, draftReminderMessage(entry.deliveryDate, siteUrl), "subscription");
+        await sendSms(entry.phone, draftReminderMessage(entry.deliveryDate, siteUrl, cadence), "subscription");
       } catch {
         // خطای پیامک نباید اعلان فشاری یا ساخت پیش‌نویس‌های دیگر را متوقف کند.
       }
@@ -156,7 +193,7 @@ export async function runDailySubscriptionDrafts(today = tehranToday()): Promise
     ok: true,
     created,
     skipped,
-    message: `پیش‌نویس‌های امروز: ${created.toLocaleString("fa-IR")} ساخته شد و ${skipped.toLocaleString("fa-IR")} هفته رد شد.`
+    message: `پیش‌نویس‌های امروز: ${created.toLocaleString("fa-IR")} ساخته شد و ${skipped.toLocaleString("fa-IR")} دوره رد شد.`
   };
 }
 

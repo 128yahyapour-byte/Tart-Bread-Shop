@@ -80,15 +80,48 @@ async function readSession(
   userType: "customer" | "admin",
   token: string
 ) {
-  const { data, error } = await supabase
+  const tokenHash = sha256(token);
+  const baseColumns = "id, user_id, expires_at, revoked_at, created_at";
+  let hasLastUsed = true;
+  let result = await supabase
     .from("sessions")
-    .select("id, user_id, expires_at, revoked_at")
-    .eq("token_hash", sha256(token))
+    .select(`${baseColumns}, last_used_at`)
+    .eq("token_hash", tokenHash)
     .eq("user_type", userType)
     .is("revoked_at", null)
     .maybeSingle();
-  if (error || !data) return null;
+  if (result.error && String(result.error.message ?? "").includes("last_used_at")) {
+    /* تا migration ستون آخرین استفاده اعمال نشود، بدون آن ادامه بده */
+    hasLastUsed = false;
+    result = await supabase
+      .from("sessions")
+      .select(baseColumns)
+      .eq("token_hash", tokenHash)
+      .eq("user_type", userType)
+      .is("revoked_at", null)
+      .maybeSingle();
+  }
+  const data = result.data as {
+    id: string;
+    user_id: string;
+    expires_at: string;
+    revoked_at: string | null;
+    created_at?: string | null;
+    last_used_at?: string | null;
+  } | null;
+  if (result.error || !data) return null;
   if (new Date(data.expires_at).getTime() < Date.now()) return null;
+
+  /* آخرین استفاده برای صفحهٔ امنیت حساب؛ حداکثر هر دقیقه یک‌بار نوشته می‌شود و خطایش مانع ورود نیست */
+  if (hasLastUsed) {
+    const lastUsed = data.last_used_at ? new Date(data.last_used_at).getTime() : 0;
+    if (!Number.isFinite(lastUsed) || !lastUsed || Date.now() - lastUsed > 60_000) {
+      await supabase
+        .from("sessions")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("id", data.id);
+    }
+  }
   return data;
 }
 

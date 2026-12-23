@@ -13,6 +13,7 @@ const accountNav = [
   { href: "/account", label: "حساب من" },
   { href: "/account/wallet", label: "کیف پول" },
   { href: "/account/profile", label: "پروفایل" },
+  { href: "/account/security", label: "امنیت حساب" },
   { href: "/account/addresses", label: "نشانی‌ها" },
   { href: "/account/orders", label: "سفارش‌ها" },
   { href: "/account/b2b", label: "سبد عمده‌فروشی" },

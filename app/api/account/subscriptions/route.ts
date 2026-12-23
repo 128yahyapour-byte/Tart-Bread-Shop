@@ -5,11 +5,14 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { DELIVERY_METHODS, DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { SUBSCRIPTION_WEEKDAYS } from "@/lib/subscriptions";
+import { SUBSCRIPTION_CADENCES } from "@/lib/subscription-cadence";
 
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
-  weekday: z.number().int().min(0).max(SUBSCRIPTION_WEEKDAYS.length - 1),
+  cadence: z.enum(SUBSCRIPTION_CADENCES).default("weekly"),
+  weekday: z.number().int().min(0).max(SUBSCRIPTION_WEEKDAYS.length - 1).optional(),
+  dayOfMonth: z.number().int().min(1).max(31).optional(),
   slot: z.enum(DELIVERY_SLOTS),
   method: z.enum(DELIVERY_METHODS),
   zoneId: z.string().uuid().optional().or(z.literal("")),
@@ -28,16 +31,25 @@ export async function POST(request: Request) {
   }
 
   const session = await getCustomerSession();
-  if (!session) return NextResponse.json({ ok: false, message: "برای ساخت اشتراک هفتگی ابتدا وارد حساب خود شوید." }, { status: 401 });
+  if (!session) return NextResponse.json({ ok: false, message: "برای ساخت اشتراک نان ابتدا وارد حساب خود شوید." }, { status: 401 });
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ ok: false, message: "پایگاه‌داده متصل نیست." }, { status: 503 });
 
   const body = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, message: parsed.error.issues[0]?.message ?? "روز، بازه یا سبد اشتراک معتبر نیست." }, { status: 400 });
+    return NextResponse.json({ ok: false, message: parsed.error.issues[0]?.message ?? "دوره، روز، بازه یا سبد اشتراک معتبر نیست." }, { status: 400 });
   }
   const input = parsed.data;
+  if (input.cadence === "weekly" && typeof input.weekday !== "number") {
+    return NextResponse.json({ ok: false, message: "روز هفتهٔ اشتراک را انتخاب کنید." }, { status: 400 });
+  }
+  if (input.cadence === "monthly" && typeof input.dayOfMonth !== "number") {
+    return NextResponse.json({ ok: false, message: "روز ماه اشتراک را انتخاب کنید." }, { status: 400 });
+  }
+  const weekly = input.cadence === "weekly";
+  const weekday = weekly ? Number(input.weekday) : null;
+  const dayOfMonth = weekly ? null : Number(input.dayOfMonth);
 
   const quantities = new Map<string, number>();
   for (const item of input.items) {
@@ -100,7 +112,9 @@ export async function POST(request: Request) {
     .insert({
       customer_id: session.customer.id,
       status: "active",
-      weekday: input.weekday,
+      cadence: input.cadence,
+      weekday,
+      day_of_month: dayOfMonth,
       delivery_method: input.method,
       delivery_time_slot: input.slot,
       delivery_address: input.method === "courier" ? (input.address ?? "").trim() : null,
@@ -128,7 +142,9 @@ export async function POST(request: Request) {
     {
       ok: true,
       subscriptionId: subscription.id,
-      message: "اشتراک هفتگی نان فعال شد؛ در روز انتخابی، پیش‌نویس سفارش ساخته و برایتان پیامک می‌شود."
+      message: weekly
+        ? "اشتراک هفتگی نان فعال شد؛ در روز انتخابی، پیش‌نویس سفارش ساخته و برایتان پیامک می‌شود."
+        : "اشتراک ماهانه نان فعال شد؛ در روز انتخابی هر ماه، پیش‌نویس سفارش ساخته و برایتان پیامک می‌شود."
     },
     { headers: { "Cache-Control": "private, no-store" } }
   );

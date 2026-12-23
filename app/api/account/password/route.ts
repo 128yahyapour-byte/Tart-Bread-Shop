@@ -42,5 +42,21 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ ok: false, message: "تغییر رمز ناموفق بود." }, { status: 500 });
 
   await revokeAllSessions(supabase, "customer", customer.id, session.session.id);
+
+  /* اعلان درون‌برنامه‌ای تغییر رمز؛ خطایش نباید ذخیرهٔ رمز را خراب کند */
+  try {
+    await supabase.from("notifications").insert({
+      user_type: "customer",
+      user_id: customer.id,
+      type: "security",
+      title: "رمز عبور تغییر کرد",
+      body: "نشست‌های دیگر بسته شدند؛ از این پس با رمز عبور تازه وارد شوید.",
+      link: "/account/security",
+      priority: "normal"
+    });
+  } catch {
+    // خطای ثبت اعلان نباید تغییر رمز را متوقف کند.
+  }
+
   return NextResponse.json({ ok: true, message: "رمز عبور ذخیره شد." });
 }
