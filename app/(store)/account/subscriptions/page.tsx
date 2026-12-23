@@ -124,7 +124,7 @@ export default async function SubscriptionsPage() {
     : [{ data: [] as any[] }, { data: [] as any[] }];
 
   const draftRows = ((drafts ?? []) as unknown as { id: string; delivery_date: string; status: string; items: unknown; order_id: string | null; created_at: string }[]);
-  const itemRows = (subscriptionItems ?? []) as { product_id: string; qty: number }[];
+  const itemRows = ((subscriptionItems ?? []) as unknown as { product_id: string; qty: number }[]);
   const orderIds = draftRows.map((draft) => draft.order_id).filter((value): value is string => Boolean(value));
   const referencedProductIds = new Set<string>([
     ...itemRows.map((item) => item.product_id),
