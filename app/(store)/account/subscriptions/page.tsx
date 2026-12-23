@@ -7,19 +7,25 @@ import { formatToman, faNumber } from "@/lib/money";
 import { formatJalali } from "@/lib/jalali";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import {
-  SUBSCRIPTION_DRAFT_STATUS_LABELS,
   SUBSCRIPTION_STATUS_LABELS,
   SUBSCRIPTION_WEEKDAYS,
+  nextMonthlySubscriptionDate,
   nextSubscriptionDate,
   shiftDate,
+  subscriptionDraftStatusLabel,
   subscriptionSlotLabel,
   subscriptionWeekdayOfDate
 } from "@/lib/subscriptions";
+import {
+  subscriptionCadenceOf,
+  subscriptionCadenceLabel,
+  subscriptionCadencePeriodLabel
+} from "@/lib/subscription-cadence";
 import SubscriptionSetup, { type SubscriptionProductOption, type SubscriptionZoneOption } from "@/components/account/SubscriptionSetup";
 import SubscriptionActions from "@/components/account/SubscriptionActions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "اشتراک هفتگی نان", robots: { index: false } };
+export const metadata = { title: "اشتراک نان", robots: { index: false } };
 
 const statusLabels: Record<string, string> = {
   new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
@@ -61,7 +67,7 @@ export default async function SubscriptionsPage() {
           .order("sort_order"),
         supabase
           .from("bread_subscriptions")
-          .select("id, status, weekday, delivery_method, delivery_time_slot, delivery_address, delivery_zone_id, skip_next_date, created_at")
+          .select("id, status, cadence, weekday, day_of_month, delivery_method, delivery_time_slot, delivery_address, delivery_zone_id, skip_next_date, created_at")
           .eq("customer_id", session!.customer.id)
           .neq("status", "cancelled")
           .order("created_at", { ascending: false })
@@ -144,21 +150,33 @@ export default async function SubscriptionsPage() {
   const productById = new Map<string, any>((referencedProducts ?? []).map((product: any) => [product.id, product]));
   const orderById = new Map<string, any>((orders ?? []).map((order: any) => [order.id, order]));
 
+  const cadence = subscriptionCadenceOf(subscription?.cadence);
+  const cadenceLabel = subscriptionCadenceLabel(cadence);
+  const cadencePeriod = subscriptionCadencePeriodLabel(cadence);
+  const defaultDayOfMonth = Math.min(31, Math.max(1, Number(today.slice(8, 10)) || 1));
+  const deliveryDayLabel = cadence === "monthly"
+    ? `روز ${faNumber(Number(subscription?.day_of_month ?? 1))} ماه`
+    : (SUBSCRIPTION_WEEKDAYS[Number(subscription?.weekday ?? 0)] ?? "—");
+
   const pendingDraft = draftRows.find((draft) => draft.status === "pending") ?? null;
   const nextDate = subscription
     ? (() => {
         if (pendingDraft) return pendingDraft.delivery_date;
-        let candidate = nextSubscriptionDate(subscription.weekday, today);
+        let candidate = cadence === "monthly"
+          ? nextMonthlySubscriptionDate(Number(subscription.day_of_month ?? 1), today)
+          : nextSubscriptionDate(Number(subscription.weekday ?? 0), today);
         for (let step = 0; step < 4; step += 1) {
           const clash = draftRows.some((draft) => draft.delivery_date === candidate && draft.status !== "cancelled");
           if (!clash) break;
-          candidate = shiftDate(candidate, 7);
+          candidate = cadence === "monthly"
+            ? nextMonthlySubscriptionDate(Number(subscription.day_of_month ?? 1), shiftDate(candidate, 1))
+            : shiftDate(candidate, 7);
         }
         return candidate;
       })()
     : today;
 
-  const weeklySubtotal = itemRows.reduce((sum, item) => {
+  const cycleSubtotal = itemRows.reduce((sum, item) => {
     const product = productById.get(item.product_id);
     return sum + (product ? Number(product.price ?? 0) * item.qty : 0);
   }, 0);
@@ -168,10 +186,10 @@ export default async function SubscriptionsPage() {
     <section className="space-y-6" aria-labelledby="subscriptions-title">
       <div>
         <p className="text-xs font-bold text-tart-red-dark">خرید همیشگی</p>
-        <h2 id="subscriptions-title" className="mt-1 text-2xl font-extrabold">اشتراک هفتگی نان</h2>
+        <h2 id="subscriptions-title" className="mt-1 text-2xl font-extrabold">اشتراک نان</h2>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">
-          سبد نان، روز هفته و بازهٔ تحویل را یک‌بار انتخاب کنید؛ در هر هفته روز انتخابی، پیش‌نویس سفارش ساخته می‌شود و با پیامک
-          یادآوری می‌شویم تا آن را تأیید یا تغییر دهید و سپس پرداخت کنید.
+          سبد نان، دورهٔ هفتگی یا ماهانه، روز تحویل و بازهٔ تحویل را یک‌بار انتخاب کنید؛ در هر دوره پیش‌نویس سفارش ساخته
+          می‌شود و با پیامک یادآوری می‌شویم تا آن را تأیید یا تغییر دهید و سپس پرداخت کنید.
         </p>
       </div>
 
@@ -182,15 +200,16 @@ export default async function SubscriptionsPage() {
           products={productOptions}
           zones={zoneOptions}
           defaultWeekday={subscriptionWeekdayOfDate(today)}
+          defaultDayOfMonth={defaultDayOfMonth}
         />
       ) : (
         <div className="space-y-5">
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="active-subscription-title">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-tart-red-dark">اشتراک من</p>
+                <p className="text-xs font-bold text-tart-red-dark">اشتراک من · {cadenceLabel}</p>
                 <h3 id="active-subscription-title" className="mt-1 text-lg font-extrabold">
-                  {SUBSCRIPTION_WEEKDAYS[subscription.weekday] ?? "—"} · {subscriptionSlotLabel(subscription.delivery_time_slot)}
+                  {deliveryDayLabel} · {subscriptionSlotLabel(subscription.delivery_time_slot)}
                 </h3>
               </div>
               <span
@@ -204,8 +223,8 @@ export default async function SubscriptionsPage() {
 
             <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl bg-tart-cream p-3">
-                <dt className="text-tart-muted">روز و بازه</dt>
-                <dd className="mt-1 font-bold">{SUBSCRIPTION_WEEKDAYS[subscription.weekday] ?? "—"} · {subscription.delivery_time_slot}</dd>
+                <dt className="text-tart-muted">دوره و روز</dt>
+                <dd className="mt-1 font-bold">{cadenceLabel} — {deliveryDayLabel}</dd>
               </div>
               <div className="rounded-xl bg-tart-cream p-3">
                 <dt className="text-tart-muted">روش تحویل</dt>
@@ -219,8 +238,8 @@ export default async function SubscriptionsPage() {
                 <dd className="mt-1 font-bold">{pendingDraft ? `${formatJalali(`${nextDate}T12:00:00+03:30`, true)} (در انتظار تأیید)` : formatJalali(`${nextDate}T12:00:00+03:30`, true)}</dd>
               </div>
               <div className="rounded-xl bg-tart-cream p-3">
-                <dt className="text-tart-muted">جمع هفتگی نان‌ها</dt>
-                <dd className="mt-1 font-nums font-bold text-tart-red-dark">{formatToman(weeklySubtotal)}</dd>
+                <dt className="text-tart-muted">جمع {cadenceLabel} نان‌ها</dt>
+                <dd className="mt-1 font-nums font-bold text-tart-red-dark">{formatToman(cycleSubtotal)}</dd>
                 {hasUnpricedItem && <dd className="mt-1 text-[11px] text-tart-muted">قیمت برخی نان‌ها روز تماس است.</dd>}
               </div>
             </dl>
@@ -232,12 +251,12 @@ export default async function SubscriptionsPage() {
             )}
             {subscription.skip_next_date && (
               <p className="mt-4 rounded-xl bg-tart-cream px-4 py-3 text-xs leading-6 text-tart-muted">
-                هفتهٔ {formatJalali(`${subscription.skip_next_date}T12:00:00+03:30`, true)} رد شده است؛ آن هفته سفارشی ساخته نمی‌شود.
+                {subscriptionCadencePeriodLabel(cadence) === "ماه" ? "ماهِ" : "هفتهٔ"} {formatJalali(`${subscription.skip_next_date}T12:00:00+03:30`, true)} رد شده است؛ آن دوره سفارشی ساخته نمی‌شود.
               </p>
             )}
 
             <div className="mt-4 border-t border-tart-charcoal/8 pt-4">
-              <h4 className="mb-2 text-sm font-extrabold">سبد هفتگی</h4>
+              <h4 className="mb-2 text-sm font-extrabold">سبد {cadenceLabel}</h4>
               <ul className="space-y-1.5 text-sm">
                 {itemRows.map((item) => {
                   const product = productById.get(item.product_id);
@@ -263,6 +282,7 @@ export default async function SubscriptionsPage() {
               <SubscriptionActions
                 subscriptionId={subscription.id}
                 status={subscription.status === "paused" ? "paused" : "active"}
+                cadence={cadence}
                 skipNextDateLabel={subscription.skip_next_date ? formatJalali(`${subscription.skip_next_date}T12:00:00+03:30`, true) : null}
               />
             </div>
@@ -270,14 +290,14 @@ export default async function SubscriptionsPage() {
 
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="subscription-drafts-title">
             <div className="mb-4">
-              <p className="text-xs font-bold text-tart-red-dark">سفارش‌های هفتگی</p>
+              <p className="text-xs font-bold text-tart-red-dark">سفارش‌های اشتراک</p>
               <h3 id="subscription-drafts-title" className="mt-1 text-lg font-extrabold">پیش‌نویس‌ها و سفارش‌ها</h3>
-              <p className="mt-1 text-xs leading-6 text-tart-muted">در روز انتخابی، پیش‌نویس سفارش از همین سبد ساخته می‌شود؛ بازبینی، تغییر یا تأیید آن با شماست.</p>
+              <p className="mt-1 text-xs leading-6 text-tart-muted">در روز انتخابی هر دوره، پیش‌نویس سفارش از همین سبد ساخته می‌شود؛ بازبینی، تغییر یا تأیید آن با شماست.</p>
             </div>
 
             {draftRows.length === 0 ? (
               <p className="rounded-xl border border-dashed border-tart-charcoal/15 bg-tart-cream/50 p-6 text-center text-sm leading-7 text-tart-muted">
-                هنوز پیش‌نویسی ساخته نشده است؛ در روز «{SUBSCRIPTION_WEEKDAYS[subscription.weekday]}» پیش‌نویس هفتهٔ شما همین‌جا ظاهر می‌شود.
+                هنوز پیش‌نویسی ساخته نشده است؛ در روز «{deliveryDayLabel}» پیش‌نویس دورهٔ شما همین‌جا ظاهر می‌شود.
               </p>
             ) : (
               <ul className="space-y-3">
@@ -299,7 +319,7 @@ export default async function SubscriptionsPage() {
                                 : "bg-tart-charcoal/6 text-tart-muted"
                           }`}
                         >
-                          {SUBSCRIPTION_DRAFT_STATUS_LABELS[draft.status as keyof typeof SUBSCRIPTION_DRAFT_STATUS_LABELS] ?? draft.status}
+                          {subscriptionDraftStatusLabel(draft.status, cadence)}
                         </span>
                       </div>
                       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tart-muted">

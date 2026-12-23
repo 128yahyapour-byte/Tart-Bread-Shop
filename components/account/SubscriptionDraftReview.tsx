@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatToman, faNumber } from "@/lib/money";
+import { subscriptionCadenceLabel, type SubscriptionCadence } from "@/lib/subscription-cadence";
 
 export interface DraftReviewItem {
   productId: string;
@@ -28,11 +29,12 @@ const paymentOptions: { id: "card_to_card" | "cash_on_delivery"; title: string; 
   { id: "cash_on_delivery", title: "پرداخت در محل", sub: "هزینهٔ سفارش را هنگام تحویل با پیک بپردازید." }
 ];
 
-/** بازبینی، تغییر و تأیید پیش‌نویس سفارش اشتراک هفتگی پیش از پرداخت. */
+/** بازبینی، تغییر و تأیید پیش‌نویس سفارش اشتراک نان پیش از پرداخت. */
 export default function SubscriptionDraftReview({
   draftId,
   deliveryDateLabel,
   deliveryDate,
+  cadence,
   method,
   address,
   defaultSlot,
@@ -43,6 +45,7 @@ export default function SubscriptionDraftReview({
   draftId: string;
   deliveryDateLabel: string;
   deliveryDate: string;
+  cadence: SubscriptionCadence;
   method: string;
   address: string | null;
   defaultSlot: string;
@@ -51,6 +54,8 @@ export default function SubscriptionDraftReview({
   zone: DraftReviewZone | null;
 }) {
   const router = useRouter();
+  const cadenceLabel = subscriptionCadenceLabel(cadence);
+  const period = cadence === "monthly" ? "ماه" : "هفته";
   const [quantities, setQuantities] = useState<Record<string, number>>(() =>
     Object.fromEntries(items.map((item) => [item.productId, item.qty]))
   );
@@ -192,7 +197,11 @@ export default function SubscriptionDraftReview({
       <div className="space-y-5">
         <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="draft-delivery-title">
           <h2 id="draft-delivery-title" className="text-base font-extrabold">روز و روش تحویل</h2>
-          <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+          <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-3">
+            <div className="rounded-xl bg-tart-cream p-3">
+              <dt className="text-tart-muted">دوره</dt>
+              <dd className="mt-1 font-bold">{cadenceLabel}</dd>
+            </div>
             <div className="rounded-xl bg-tart-cream p-3">
               <dt className="text-tart-muted">روز تحویل</dt>
               <dd className="mt-1 font-bold">{deliveryDateLabel}</dd>
@@ -239,7 +248,7 @@ export default function SubscriptionDraftReview({
         <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="draft-items-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-tart-red-dark">سبد این هفته</p>
+              <p className="text-xs font-bold text-tart-red-dark">سبد این {period}</p>
               <h2 id="draft-items-title" className="mt-1 text-base font-extrabold">نان‌ها و تعداد</h2>
               <p className="mt-1 text-xs leading-6 text-tart-muted">پیش از تأیید می‌توانید تعداد هر نان را کم یا زیاد کنید؛ برای حذف، تعداد را به صفر برسانید.</p>
             </div>

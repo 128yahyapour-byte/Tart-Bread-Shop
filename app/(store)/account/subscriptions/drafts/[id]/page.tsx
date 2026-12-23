@@ -5,9 +5,10 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import SubscriptionDraftReview, { type DraftReviewItem, type DraftReviewZone } from "@/components/account/SubscriptionDraftReview";
+import { subscriptionCadenceOf, subscriptionCadenceLabel } from "@/lib/subscription-cadence";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "تأیید سفارش اشتراک هفتگی", robots: { index: false } };
+export const metadata = { title: "تأیید سفارش اشتراک نان", robots: { index: false } };
 
 interface DraftItem {
   productId: string;
@@ -37,11 +38,13 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
 
   const { data: subscription } = await supabase
     .from("bread_subscriptions")
-    .select("id, customer_id, status, delivery_method, delivery_address, delivery_zone_id, delivery_time_slot")
+    .select("id, customer_id, status, cadence, delivery_method, delivery_address, delivery_zone_id, delivery_time_slot")
     .eq("id", draft.subscription_id)
     .maybeSingle();
   if (!subscription || subscription.customer_id !== session.customer.id) notFound();
   if (draft.status !== "pending") redirect("/account/subscriptions");
+  const cadence = subscriptionCadenceOf(subscription.cadence);
+  const cadenceLabel = subscriptionCadenceLabel(cadence);
 
   const draftItems = parseDraftItems(draft.items);
   const productIds = draftItems.map((item) => item.productId);
@@ -85,8 +88,8 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
   return (
     <section className="space-y-5" aria-labelledby="draft-review-title">
       <div>
-        <Link href="/account/subscriptions" className="text-xs font-bold text-tart-red-dark">← بازگشت به اشتراک هفتگی</Link>
-        <p className="mt-2 text-xs font-bold text-tart-red-dark">پیش‌نویس اشتراک هفتگی</p>
+        <Link href="/account/subscriptions" className="text-xs font-bold text-tart-red-dark">← بازگشت به اشتراک نان</Link>
+        <p className="mt-2 text-xs font-bold text-tart-red-dark">پیش‌نویس اشتراک {cadenceLabel}</p>
         <h2 id="draft-review-title" className="mt-1 text-2xl font-extrabold">بازبینی و تأیید سفارش</h2>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">
           روز {formatJalali(`${draft.delivery_date}T12:00:00+03:30`, true)}؛ سبد و بازهٔ تحویل را بررسی کنید، در صورت نیاز تغییر دهید
@@ -98,6 +101,7 @@ export default async function SubscriptionDraftPage({ params }: { params: { id: 
         draftId={draft.id}
         deliveryDate={draft.delivery_date}
         deliveryDateLabel={formatJalali(`${draft.delivery_date}T12:00:00+03:30`, true)}
+        cadence={cadence}
         method={subscription.delivery_method}
         address={subscription.delivery_address ?? null}
         defaultSlot={subscription.delivery_time_slot}

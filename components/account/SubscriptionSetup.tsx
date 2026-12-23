@@ -315,7 +315,7 @@ export default function SubscriptionSetup({
         <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="subscription-basket-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-tart-red-dark">سبد هفتگی</p>
+              <p className="text-xs font-bold text-tart-red-dark">سبد {cadenceLabel}</p>
               <h2 id="subscription-basket-title" className="mt-1 text-lg font-extrabold">نان‌های اشتراک</h2>
             </div>
             <span className="rounded-full bg-tart-cream px-3 py-1 text-[11px] font-bold text-tart-muted">
@@ -371,8 +371,12 @@ export default function SubscriptionSetup({
           <h2 id="subscription-summary-title" className="text-base font-extrabold">خلاصهٔ اشتراک</h2>
           <dl className="mt-4 space-y-2 text-xs">
             <div className="flex justify-between gap-3">
-              <dt className="text-tart-muted">روز تحویل</dt>
-              <dd className="font-bold">{weekdays[weekday]}</dd>
+              <dt className="text-tart-muted">دوره</dt>
+              <dd className="font-bold">{cadenceLabel}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-tart-muted">{cadence === "monthly" ? "روز ماه" : "روز هفته"}</dt>
+              <dd className="font-bold">{daySummary}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-tart-muted">بازه</dt>
@@ -391,8 +395,8 @@ export default function SubscriptionSetup({
               <dd className="font-nums">{method === "courier" ? (selectedZone ? formatToman(shipping, false) : "—") : "بدون هزینه"}</dd>
             </div>
             <div className="flex justify-between gap-3 border-t border-tart-charcoal/8 pt-2 text-sm font-extrabold">
-              <dt>جمع هفتگی</dt>
-              <dd className="font-nums text-tart-red">{formatToman(weeklyTotal, false)}</dd>
+              <dt>جمع {cadenceLabel}</dt>
+              <dd className="font-nums text-tart-red">{formatToman(cycleTotal, false)}</dd>
             </div>
           </dl>
           <p className="mt-3 text-[11px] leading-6 text-tart-muted">

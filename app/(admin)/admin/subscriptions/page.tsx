@@ -8,9 +8,10 @@ import {
   SUBSCRIPTION_STATUS_LABELS,
   SUBSCRIPTION_WEEKDAYS
 } from "@/lib/subscriptions";
+import { subscriptionCadenceOf, subscriptionCadenceLabel } from "@/lib/subscription-cadence";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "اشتراک هفتگی نان | پنل مدیریت نان تارت" };
+export const metadata = { title: "اشتراک نان | پنل مدیریت نان تارت" };
 
 interface DraftItem {
   productId: string;
@@ -36,7 +37,7 @@ export default async function AdminSubscriptionsPage() {
   const [{ data: subscriptions }, { data: drafts }] = await Promise.all([
     supabase
       .from("bread_subscriptions")
-      .select("id, customer_id, status, weekday, delivery_method, delivery_time_slot, delivery_address, skip_next_date, created_at, cancelled_at")
+      .select("id, customer_id, status, cadence, weekday, day_of_month, delivery_method, delivery_time_slot, delivery_address, skip_next_date, created_at, cancelled_at")
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -51,7 +52,9 @@ export default async function AdminSubscriptionsPage() {
     id: string;
     customer_id: string;
     status: string;
-    weekday: number;
+    cadence: string | null;
+    weekday: number | null;
+    day_of_month: number | null;
     delivery_method: string;
     delivery_time_slot: string;
     delivery_address: string | null;
@@ -129,16 +132,26 @@ export default async function AdminSubscriptionsPage() {
         ? "bg-tart-gold/15 text-tart-brown"
         : "bg-tart-charcoal/6 text-tart-muted";
 
+  const cadenceBadge = (cadence: string | null) =>
+    subscriptionCadenceOf(cadence) === "monthly"
+      ? "bg-tart-gold/15 text-tart-brown"
+      : "bg-tart-charcoal/6 text-tart-muted";
+
+  const dayLabelFor = (row: { cadence: string | null; weekday: number | null; day_of_month: number | null }) =>
+    subscriptionCadenceOf(row.cadence) === "monthly"
+      ? `روز ${faNumber(Number(row.day_of_month ?? 1))} ماه`
+      : (SUBSCRIPTION_WEEKDAYS[Number(row.weekday ?? 0)] ?? "—");
+
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-extrabold">اشتراک هفتگی نان</h1>
+        <h1 className="text-2xl font-extrabold">اشتراک نان</h1>
         <p className="mt-1 text-sm leading-6 text-tart-muted">
-          هر مشتری می‌تواند یک اشتراک فعال داشته باشد؛ در روز انتخابی برایش پیش‌نویس سفارش ساخته می‌شود و پس از تأیید، سفارش واقعی
-          با بررسی موجودی، ظرفیت بازه و کد تخفیف ثبت می‌شود.
+          هر مشتری می‌تواند یک اشتراک فعال داشته باشد؛ اشتراک‌ها هفتگی (روز هفته) یا ماهانه (روز ماه) هستند. در روز انتخابی برای
+          مشتری پیش‌نویس سفارش ساخته می‌شود و پس از تأیید، سفارش واقعی با بررسی موجودی، ظرفیت بازه و کد تخفیف ثبت می‌شود.
         </p>
         <p className="mt-2 text-xs text-tart-muted">
-          {faNumber(subscriptionRows.length)} اشتراک · {faNumber(draftRows.length)} پیش‌نویس/سفارش هفتگی
+          {faNumber(subscriptionRows.length)} اشتراک · {faNumber(draftRows.length)} پیش‌نویس/سفارش
         </p>
       </header>
 
@@ -147,13 +160,14 @@ export default async function AdminSubscriptionsPage() {
           <h2 id="admin-subscriptions-title" className="text-base font-extrabold">اشتراک‌های مشتریان</h2>
           <span className="rounded-full bg-tart-cream px-3 py-1 text-xs font-bold text-tart-muted">{faNumber(subscriptionRows.length)} مورد</span>
         </div>
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[920px] text-sm">
           <thead>
             <tr className="border-b border-tart-charcoal/8 text-xs text-tart-muted">
               <th className="p-3 text-right font-bold">مشتری</th>
+              <th className="p-3 text-right font-bold">دوره</th>
               <th className="p-3 text-right font-bold">روز و بازه</th>
               <th className="p-3 text-right font-bold">روش تحویل</th>
-              <th className="p-3 text-right font-bold">سبد هفتگی</th>
+              <th className="p-3 text-right font-bold">سبد اشتراک</th>
               <th className="p-3 text-right font-bold">وضعیت</th>
               <th className="p-3 text-right font-bold">تاریخ ثبت</th>
             </tr>
@@ -168,8 +182,13 @@ export default async function AdminSubscriptionsPage() {
                     <strong className="block text-sm">{customer?.full_name ?? "—"}</strong>
                     <span dir="ltr" className="font-nums text-[10px] text-tart-muted">{customer?.phone ?? ""}</span>
                   </td>
+                  <td className="p-3">
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${cadenceBadge(row.cadence)}`}>
+                      {subscriptionCadenceLabel(row.cadence)}
+                    </span>
+                  </td>
                   <td className="p-3 text-xs">
-                    <strong>{SUBSCRIPTION_WEEKDAYS[row.weekday] ?? "—"}</strong>
+                    <strong>{dayLabelFor(row)}</strong>
                     <span className="mt-1 block text-[10px] text-tart-muted">{row.delivery_time_slot}</span>
                     {row.skip_next_date && (
                       <span className="mt-1 block text-[10px] text-tart-brown">ردشده: {formatJalali(`${row.skip_next_date}T12:00:00+03:30`, true)}</span>
@@ -207,7 +226,7 @@ export default async function AdminSubscriptionsPage() {
               );
             })}
             {subscriptionRows.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-sm text-tart-muted">هنوز مشتری‌ای اشتراک هفتگی نساخته است.</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-sm text-tart-muted">هنوز مشتری‌ای اشتراک نساخته است.</td></tr>
             )}
           </tbody>
         </table>
@@ -215,7 +234,7 @@ export default async function AdminSubscriptionsPage() {
 
       <section className="overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white shadow-[0_4px_24px_rgba(26,26,26,.05)]" aria-labelledby="admin-subscription-drafts-title">
         <div className="flex items-center justify-between gap-3 border-b border-tart-charcoal/8 p-4">
-          <h2 id="admin-subscription-drafts-title" className="text-base font-extrabold">پیش‌نویس‌ها و سفارش‌های هفتگی</h2>
+          <h2 id="admin-subscription-drafts-title" className="text-base font-extrabold">پیش‌نویس‌ها و سفارش‌های اشتراک</h2>
           <span className="rounded-full bg-tart-cream px-3 py-1 text-xs font-bold text-tart-muted">{faNumber(draftRows.length)} مورد</span>
         </div>
         <table className="w-full min-w-[860px] text-sm">
@@ -274,7 +293,7 @@ export default async function AdminSubscriptionsPage() {
               );
             })}
             {draftRows.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-sm text-tart-muted">هنوز پیش‌نویس یا سفارش هفتگی ساخته نشده است.</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-sm text-tart-muted">هنوز پیش‌نویس یا سفارشی برای اشتراک‌ها ساخته نشده است.</td></tr>
             )}
           </tbody>
         </table>

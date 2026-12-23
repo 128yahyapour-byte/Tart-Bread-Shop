@@ -2,28 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { subscriptionCadenceLabel, type SubscriptionCadence } from "@/lib/subscription-cadence";
 
 type Action = "pause" | "resume" | "skip" | "unskip" | "cancel";
 
-/** دکمه‌های مدیریت اشتراک: توقف، ادامه، رد کردن یک هفته و لغو اشتراک. */
+/** دکمه‌های مدیریت اشتراک: توقف، ادامه، رد کردن یک دوره و لغو اشتراک. */
 export default function SubscriptionActions({
   subscriptionId,
   status,
+  cadence,
   skipNextDateLabel
 }: {
   subscriptionId: string;
   status: "active" | "paused";
+  cadence: SubscriptionCadence;
   skipNextDateLabel: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<Action | null>(null);
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const cadenceLabel = subscriptionCadenceLabel(cadence);
+  const period = cadence === "monthly" ? "ماه" : "هفته";
 
   async function run(action: Action) {
     if (busy) return;
     if (
       action === "cancel" &&
-      !window.confirm("اشتراک هفتگی نان لغو شود؟ پیش‌نویس تأییدنشده هم لغو می‌شود و برای ادامه باید اشتراک تازه بسازید.")
+      !window.confirm(`اشتراک ${cadenceLabel} نان لغو شود؟ پیش‌نویس تأییدنشده هم لغو می‌شود و برای ادامه باید اشتراک تازه بسازید.`)
     ) {
       return;
     }
@@ -68,7 +73,7 @@ export default function SubscriptionActions({
           </button>
         ) : status === "active" ? (
           <button type="button" disabled={busy !== null} onClick={() => void run("skip")} className={ghostClass}>
-            {busy === "skip" ? "در حال رد کردن…" : "رد کردن یک هفته"}
+            {busy === "skip" ? "در حال رد کردن…" : `رد کردن یک ${period}`}
           </button>
         ) : null}
 
