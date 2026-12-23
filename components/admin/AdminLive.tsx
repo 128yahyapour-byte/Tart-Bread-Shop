@@ -9,7 +9,9 @@ import {
   useRef,
   useState,
   useTransition,
-  type ReactNode
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction
 } from "react";
 import { useRouter } from "next/navigation";
 
@@ -96,8 +98,8 @@ export function useAdminLiveEffect(callback: () => void) {
  * حالت محلی (مثل تغییرات کاربر) دست‌نخورده می‌ماند و با رسیدن دادهٔ تازه
  * (پس از تازه‌سازی زنده) مقدار جدید جایگزین می‌شود.
  */
-export function useLiveData<T>(value: T): T {
-  const [state, setState] = useState(value);
+export function useLiveData<T>(value: T): [T, Dispatch<SetStateAction<T>>] {
+  const [state, setState] = useState<T>(value);
   const signature = useMemo(() => {
     try {
       return JSON.stringify(value);
