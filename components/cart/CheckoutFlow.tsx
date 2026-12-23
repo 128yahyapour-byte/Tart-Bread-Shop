@@ -200,6 +200,8 @@ export default function CheckoutFlow({
         }
       });
     return () => controller.abort();
+    // محاسبه فقط با تغییر کلید اقلام (شناسه:تعداد) تکرار می‌شود تا تغییر تصویر یا متادیتا درخواست اضافه نسازد.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey, appliedDiscountCode, appliedReferralCode, contact.phone, pointsToRedeem, walletToUse, delivery.method, delivery.zoneId]);
 
   const slotAvailabilityKey = `${delivery.date}|${delivery.method}`;

@@ -113,6 +113,8 @@ export default function OrderTrackingClient({
     if (!order) return;
     setRescheduleDate(order.delivery_date && order.delivery_date >= today ? order.delivery_date : today);
     setRescheduleSlot(order.delivery_time_slot ?? "");
+    // بازنشانی فقط با تغییر فیلدهای مؤثر سفارش، نه با هر تازه‌سازی بی‌صدا که شیء تازه می‌سازد.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.id, order?.delivery_date, order?.delivery_time_slot, today]);
 
   useEffect(() => {
@@ -140,6 +142,8 @@ export default function OrderTrackingClient({
         }
       });
     return () => controller.abort();
+    // ظرفیت بازه‌ها فقط با تغییر روش/روز/وضعیت خوانده می‌شود تا هر تازه‌سازی بی‌صدای سفارش درخواست اضافه نسازد.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.delivery_method, rescheduleDate, canReschedule]);
 
   function rescheduleSlotAvailable(value: string): boolean {

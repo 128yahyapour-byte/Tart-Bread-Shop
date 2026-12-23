@@ -81,6 +81,8 @@ export default function CartView() {
         }
       });
     return () => controller.abort();
+    // سبد فقط با تغییر کلید اقلام (شناسه:تعداد) دوباره قیمت می‌گیرد، نه با هر تغییر هویت آیتم.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, canQuote, itemsKey, appliedCode]);
 
   function applyCode() {

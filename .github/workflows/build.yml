@@ -31,7 +31,7 @@ jobs:
         run: npx vitest run --exclude "e2e/**" --exclude "tests/e2e/**"
 
   lint:
-    # تا پاک‌سازی کامل، فقط گزارش می‌دهد و سبز می‌ماند؛ خطاها را در لاگ ببینید.
+    # lint از این پس مانع است؛ هشدار و خطا باید صفر بماند.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,8 +41,7 @@ jobs:
           node-version: "20"
       - name: نصب وابستگی‌ها
         run: npm install --no-audit --no-fund
-      - name: بررسی lint (گزارش، مانع نیست)
-        continue-on-error: true
+      - name: بررسی lint
         run: npx next lint
 
   e2e:

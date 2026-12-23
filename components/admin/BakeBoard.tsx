@@ -27,7 +27,7 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
     } catch {
       // خطای تازه‌سازی خودکار نباید تختهٔ فعلی را پاک کند؛ دقیقهٔ بعد دوباره تلاش می‌شود.
     }
-  }, []);
+  }, [setBoard]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {

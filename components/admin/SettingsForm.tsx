@@ -140,7 +140,7 @@ export default function SettingsForm({ settings, deliveryZones }: { settings: Se
         )}
       </section>
       <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-3 text-xs leading-6 text-tart-muted">
-        مقدار هر تنظیم یک شیء JSON است (مثلاً {"{"}"phoneDisplay":"۰۵۱-۵۵۲۵۳۵۱۰"{ "}"}). برای مقصد کارت‌به‌کارت، در تنظیم «payment» فیلدهای bankName، cardNumber و cardHolder را وارد کنید؛ برای واتساپ، mobile معتبر را در «social.whatsapp» ثبت کنید. تغییرات در تاریخچهٔ Audit Log ثبت می‌شود.
+        مقدار هر تنظیم یک شیء JSON است (مثلاً {'{"phoneDisplay":"۰۵۱-۵۵۲۵۳۵۱۰"}'}). برای مقصد کارت‌به‌کارت، در تنظیم «payment» فیلدهای bankName، cardNumber و cardHolder را وارد کنید؛ برای واتساپ، mobile معتبر را در «social.whatsapp» ثبت کنید. تغییرات در تاریخچهٔ Audit Log ثبت می‌شود.
       </p>
     </div>
   );

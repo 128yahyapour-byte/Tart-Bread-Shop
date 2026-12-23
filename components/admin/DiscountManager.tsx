@@ -224,7 +224,7 @@ export default function DiscountManager({
     }
     void run();
     return () => controller.abort();
-  }, [reloadKey, today]);
+  }, [reloadKey, today, setCodes, setSummary, setProducts, setCategories, setLoading, setLoadError]);
 
   const filtered = useMemo(() => {
     const term = q.trim().toUpperCase();
