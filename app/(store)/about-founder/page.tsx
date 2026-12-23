@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
-import { getStaticPageRecord } from "@/lib/static-pages";
+import { getStaticPageRecordCached } from "@/lib/static-pages";
 import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getStaticPageRecord("about-founder");
+  const page = await getStaticPageRecordCached("about-founder");
   if (!page) return { title: "محمد یحیی‌پور" };
   return {
     title: cleanBrandTitle(page.meta_title || page.title),
@@ -32,7 +32,7 @@ const timeline: [string, string, string][] = [
 ];
 
 export default async function FounderPage() {
-  const page = await getStaticPageRecord("about-founder");
+  const page = await getStaticPageRecordCached("about-founder");
   if (!page) notFound();
 
   const jsonLd = {

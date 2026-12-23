@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
 import HonorsGallery, { type GalleryItem } from "@/components/content/HonorsGallery";
-import { getStaticPageRecord } from "@/lib/static-pages";
+import { getStaticPageRecordCached } from "@/lib/static-pages";
 import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getStaticPageRecord("honors");
+  const page = await getStaticPageRecordCached("honors");
   if (!page) return { title: "افتخارات نان تارت" };
   return {
     title: cleanBrandTitle(page.meta_title || page.title),
@@ -49,7 +49,7 @@ const festivalTimeline: [string, string, string][] = [
 ];
 
 export default async function HonorsPage() {
-  const page = await getStaticPageRecord("honors");
+  const page = await getStaticPageRecordCached("honors");
   if (!page) notFound();
 
   const jsonLd = {

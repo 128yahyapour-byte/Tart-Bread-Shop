@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
-import { getStaticPageRecord } from "@/lib/static-pages";
+import { getStaticPageRecordCached } from "@/lib/static-pages";
 import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getStaticPageRecord("about");
+  const page = await getStaticPageRecordCached("about");
   if (!page) return { title: "مجتمع نان تارت" };
   return {
     title: cleanBrandTitle(page.meta_title || page.title),
@@ -37,7 +37,7 @@ const processSteps: [string, string, string][] = [
 ];
 
 export default async function AboutPage() {
-  const page = await getStaticPageRecord("about");
+  const page = await getStaticPageRecordCached("about");
   if (!page) notFound();
 
   const jsonLd = {
