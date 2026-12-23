@@ -130,7 +130,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
   /* پیامک در صورت تنظیم کلید */
   if (order.customer_phone) {
     try {
-      await sendSms(order.customer_phone, orderCancelledSmsMessage(order.order_number, refunded, siteUrl), "order-cancelled");
+      await sendSms(order.customer_phone, orderCancelledSmsMessage(order.order_number, refunded, siteUrl), "order_status");
     } catch {
       // خطای پیامک نباید جریان لغو را ببندد.
     }

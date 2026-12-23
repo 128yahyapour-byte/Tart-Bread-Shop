@@ -665,11 +665,11 @@ export default function OrderTrackingClient({
                 </>
               )}
             </div>
-          ) : (
+          ) : order.status === "baking" || order.status === "ready" || order.status === "out_for_delivery" ? (
             <p className="mt-4 rounded-xl bg-tart-cream p-3 text-xs leading-6 text-tart-muted">
-              برای لغو یا تغییر این سفارش با مجتمع تماس بگیرید: <a href="tel:+985155253510" className="font-bold text-tart-red-dark">۰۵۱-۵۵۲۵۳۵۱۰</a>
+              برای لغو این سفارش با مجتمع تماس بگیرید: <a href="tel:+985155253510" className="font-bold text-tart-red-dark">۰۵۱-۵۵۲۵۳۵۱۰</a>
             </p>
-          )
+          ) : null
         )}
 
         <div className="mt-6 border-t border-tart-charcoal/8 pt-4">
