@@ -6,11 +6,16 @@
  */
 const zarinpalMerchantId = process.env.ZARINPAL_MERCHANT_ID ?? "";
 const paymentTestModeFlag = (process.env.PAYMENT_TEST_MODE ?? "").trim().toLowerCase();
-/* پرداخت آزمایشی: با PAYMENT_TEST_MODE=true اجباری، با false خاموش، و در نبود پذیرندهٔ زرین‌پال به‌طور خودکار روشن */
+/* پرداخت آزمایشی: با PAYMENT_TEST_MODE=true اجباری، با false خاموش. بدون این
+   متغیر فقط بیرون از production و در نبود پذیرندهٔ زرین‌پال خودکار روشن می‌شود؛
+   در سرور واقعی هرگز خودکار روشن نمی‌شود تا درگاه شبیه‌سازی‌شده راه پرداخت
+   بدون پول باز نکند. */
 const paymentTestMode =
   paymentTestModeFlag === "true" ||
   paymentTestModeFlag === "1" ||
-  (!["false", "0"].includes(paymentTestModeFlag) && !zarinpalMerchantId);
+  (!["false", "0"].includes(paymentTestModeFlag) &&
+    process.env.NODE_ENV !== "production" &&
+    !zarinpalMerchantId);
 
 export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "",
