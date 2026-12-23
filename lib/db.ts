@@ -441,7 +441,7 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
   then<R1 = DbResult<T>, R2 = never>(
     onfulfilled?: ((value: DbResult<T>) => R1 | PromiseLike<R1>) | null,
     onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null
-  ): PromiseLike<R1 | R2> {
+  ): Promise<R1 | R2> {
     return this.run().then(onfulfilled, onrejected);
   }
 }
