@@ -107,7 +107,8 @@ export default async function SubscriptionsPage() {
     freeDeliveryThreshold: zone.free_delivery_threshold === null ? null : Number(zone.free_delivery_threshold)
   }));
 
-  const [subscriptionItems, drafts] = subscription
+  /* نتیجهٔ Promise.all دو شیء نتیجهٔ کوئری است؛ آرایهٔ داده از داخل .data خوانده می‌شود */
+  const [subscriptionItemsResult, draftsResult] = subscription
     ? await Promise.all([
         supabase!
           .from("bread_subscription_items")
@@ -123,8 +124,8 @@ export default async function SubscriptionsPage() {
       ])
     : [{ data: [] as any[] }, { data: [] as any[] }];
 
-  const draftRows = ((drafts ?? []) as unknown as { id: string; delivery_date: string; status: string; items: unknown; order_id: string | null; created_at: string }[]);
-  const itemRows = ((subscriptionItems ?? []) as unknown as { product_id: string; qty: number }[]);
+  const draftRows = ((draftsResult?.data ?? []) as unknown as { id: string; delivery_date: string; status: string; items: unknown; order_id: string | null; created_at: string }[]);
+  const itemRows = ((subscriptionItemsResult?.data ?? []) as unknown as { product_id: string; qty: number }[]);
   const orderIds = draftRows.map((draft) => draft.order_id).filter((value): value is string => Boolean(value));
   const referencedProductIds = new Set<string>([
     ...itemRows.map((item) => item.product_id),
