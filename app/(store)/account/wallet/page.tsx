@@ -4,6 +4,8 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
+import { isOnlinePaymentAvailable } from "@/lib/env";
+import WalletTopupForm from "@/components/account/WalletTopupForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "کیف پول", robots: { index: false } };
@@ -16,7 +18,7 @@ const entryLabels: Record<string, string> = {
   redeem: "مصرف در سفارش"
 };
 
-export default async function WalletPage() {
+export default async function WalletPage({ searchParams }: { searchParams?: { topup?: string } }) {
   const session = await getCustomerSession();
   if (!session) redirect("/login?next=/account/wallet");
   const supabase = getSupabaseAdmin();
@@ -47,9 +49,21 @@ export default async function WalletPage() {
     ? await supabase.from("orders").select("id, order_number").in("id", orderIds)
     : { data: [] };
   const orderNumbers = new Map<string, string>((relatedOrders ?? []).map((order: any) => [order.id, order.order_number]));
+  const topupResult = searchParams?.topup === "success" ? "success" : searchParams?.topup === "failed" ? "failed" : null;
 
   return (
     <div className="space-y-5">
+      {topupResult && (
+        <p
+          role={topupResult === "success" ? "status" : "alert"}
+          className={`rounded-2xl px-4 py-3 text-sm leading-7 ${topupResult === "success" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}
+        >
+          {topupResult === "success"
+            ? "کیف پول شما با موفقیت شارژ شد؛ ماندهٔ تازه در همین صفحه دیده می‌شود."
+            : "شارژ کیف پول انجام نشد یا از درگاه برگشت داده شد؛ می‌توانید دوباره تلاش کنید."}
+        </p>
+      )}
+
       <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="text-lg font-extrabold">کیف پول</h2>
         <p className="mt-1 text-xs leading-6 text-tart-muted">
@@ -63,6 +77,8 @@ export default async function WalletPage() {
           نان‌های امروز را ببینید
         </Link>
       </div>
+
+      <WalletTopupForm available={isOnlinePaymentAvailable()} />
 
       <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="text-lg font-extrabold">دفتر تراکنش‌ها</h2>

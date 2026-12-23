@@ -21,6 +21,57 @@ export function paymentUrlForAuthority(authority: string): string {
     : `https://payment.zarinpal.com/pg/StartPay/${encodeURIComponent(authority)}`;
 }
 
+/**
+ * درخواست شناسهٔ پرداخت از زرین‌پال برای هر پرداخت آنلاین (سفارش یا شارژ کیف پول).
+ * در حالت آزمایشی بدون تماس با درگاه، شناسهٔ TEST- ساخته می‌شود.
+ */
+export async function requestZarinpalAuthority(input: {
+  amount: number;
+  callbackUrl: string;
+  description: string;
+  mobile: string;
+  email?: string | null;
+  metadata?: Record<string, string>;
+}): Promise<{ ok: true; authority: string } | { ok: false; message: string }> {
+  if (!env.zarinpalMerchantId && !env.paymentTestMode) {
+    return { ok: false, message: "درگاه زرین‌پال پیکربندی نشده است؛ شناسهٔ پذیرندهٔ ZARINPAL_MERCHANT_ID را تنظیم کنید." };
+  }
+  if (!Number.isSafeInteger(input.amount) || input.amount < 1) {
+    return { ok: false, message: "مبلغ پرداخت آنلاین معتبر نیست." };
+  }
+  if (env.paymentTestMode) {
+    return { ok: true, authority: `${TEST_AUTHORITY_PREFIX}${randomUUID().replace(/-/g, "")}` };
+  }
+
+  try {
+    const response = await fetch(`${apiBase}/request.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        merchant_id: env.zarinpalMerchantId,
+        amount: input.amount,
+        currency: "IRT",
+        callback_url: input.callbackUrl,
+        description: input.description,
+        metadata: {
+          mobile: input.mobile,
+          ...(input.email ? { email: input.email } : {}),
+          ...(input.metadata ?? {})
+        }
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const result = (await response.json().catch(() => null)) as ZarinpalResponse | null;
+    const gatewayAuthority = result?.data?.authority;
+    if (!response.ok || result?.data?.code !== 100 || !gatewayAuthority) {
+      return { ok: false, message: `درخواست پرداخت زرین‌پال ناموفق بود: ${gatewayError(result)}` };
+    }
+    return { ok: true, authority: gatewayAuthority };
+  } catch {
+    return { ok: false, message: "ارتباط با زرین‌پال برقرار نشد؛ تنظیمات درگاه و اتصال سرور را بررسی کنید." };
+  }
+}
+
 const apiBase = "https://payment.zarinpal.com/pg/v4/payment";
 
 type ZarinpalResponse = {

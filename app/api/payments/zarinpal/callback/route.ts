@@ -2,19 +2,96 @@ import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { isTestPaymentAuthority, verifyZarinpalPayment } from "@/lib/payments/zarinpal";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { logAdminAction } from "@/lib/auth/audit";
+import { requestMeta } from "@/lib/auth/request";
+import type { DbClient } from "@/lib/db-client";
 
 export const dynamic = "force-dynamic";
+
+function redirectBase(request: Request): string {
+  try {
+    return new URL(request.url).origin;
+  } catch {
+    return env.siteUrl;
+  }
+}
 
 /** بازگشت به صفحهٔ سفارش در همان میزبان فعلی (پیش‌نمایش یا دامنهٔ اصلی). */
 function orderRedirect(request: Request, orderNumber: string, result: "success" | "failed") {
   const path = `/orders/${encodeURIComponent(orderNumber)}?payment=${result}`;
-  let base = env.siteUrl;
-  try {
-    base = new URL(request.url).origin;
-  } catch {
-    // اگر نشانی درخواست خوانده نشد، به نشانی سایت برمی‌گردیم.
+  return NextResponse.redirect(new URL(path, redirectBase(request)));
+}
+
+/** بازگشت به همان بخش شارژ کیف پول با نتیجهٔ موفق یا ناموفق */
+function walletRedirect(request: Request, result: "success" | "failed") {
+  const path = `/account/wallet?topup=${result}`;
+  return NextResponse.redirect(new URL(path, redirectBase(request)));
+}
+
+interface WalletTopupRow {
+  id: string;
+  customer_id: string;
+  amount: number;
+  status: string;
+  authority: string | null;
+}
+
+async function handleWalletTopup(
+  request: Request,
+  supabase: DbClient,
+  topup: WalletTopupRow,
+  status: string,
+  authority: string
+) {
+  if (topup.status === "paid") return walletRedirect(request, "success");
+  if (topup.status !== "pending") return walletRedirect(request, "failed");
+
+  const fail = async () => {
+    await supabase
+      .from("customer_wallet_topups")
+      .update({ status: "failed" })
+      .eq("id", topup.id)
+      .eq("status", "pending");
+    return walletRedirect(request, "failed");
+  };
+
+  if (status !== "OK") return fail();
+  if (!isTestPaymentAuthority(authority) && !env.zarinpalMerchantId) return fail();
+
+  const verification = await verifyZarinpalPayment(authority, Number(topup.amount));
+  if (!verification.ok) return fail();
+
+  const { data: before } = await supabase
+    .from("customers")
+    .select("wallet_balance")
+    .eq("id", topup.customer_id)
+    .maybeSingle();
+
+  const { data: completion, error } = await supabase.rpc("complete_wallet_topup", {
+    p_authority: authority,
+    p_ref_id: verification.refId
+  });
+  if (error || !completion?.ok) return walletRedirect(request, "failed");
+
+  if (!completion.reused) {
+    await logAdminAction(
+      null,
+      "wallet_topup",
+      "customer",
+      topup.customer_id,
+      { wallet_balance: Number(before?.wallet_balance ?? 0) },
+      {
+        amount: Number(topup.amount),
+        entry_type: "charge",
+        wallet_balance: Number(completion.balance ?? 0),
+        ref_id: verification.refId,
+        authority
+      },
+      requestMeta(request)
+    );
   }
-  return NextResponse.redirect(new URL(path, base));
+
+  return walletRedirect(request, "success");
 }
 
 export async function GET(request: Request) {
@@ -33,7 +110,15 @@ export async function GET(request: Request) {
     .eq("payment_authority", authority)
     .in("payment_method", ["online", "wholesale_credit", "card_to_card", "bank_transfer"])
     .maybeSingle();
-  if (!order) return NextResponse.json({ ok: false, message: "سفارش متناظر با این پرداخت پیدا نشد." }, { status: 404 });
+  if (!order) {
+    const { data: topup } = await supabase
+      .from("customer_wallet_topups")
+      .select("id, customer_id, amount, status, authority")
+      .eq("authority", authority)
+      .maybeSingle();
+    if (topup) return handleWalletTopup(request, supabase, topup as WalletTopupRow, status, authority);
+    return NextResponse.json({ ok: false, message: "سفارش متناظر با این پرداخت پیدا نشد." }, { status: 404 });
+  }
   const isTestPayment = isTestPaymentAuthority(authority);
   if (order.payment_status === "paid") return orderRedirect(request, order.order_number, "success");
   if (status !== "OK") {

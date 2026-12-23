@@ -40,6 +40,10 @@ const actionLabels: Record<string, string> = {
   mark_order_paid: "تأیید پرداخت",
   send_order_sms: "ارسال پیامک",
   update_customer: "ویرایش مشتری",
+  customer_wallet_charge: "شارژ دستی کیف پول",
+  customer_wallet_refund: "ثبت بازگشت وجه کیف پول",
+  wallet_topup: "شارژ آنلاین کیف پول",
+  subscription_basket_update: "ویرایش سبد اشتراک",
   update_setting: "تغییر تنظیمات"
 };
 

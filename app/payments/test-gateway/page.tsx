@@ -24,6 +24,13 @@ export default async function TestGatewayPage({ searchParams }: { searchParams: 
         .eq("payment_authority", authority)
         .maybeSingle()
     : { data: null };
+  const { data: topup } = !order && supabase && authority.startsWith("TEST-")
+    ? await supabase
+        .from("customer_wallet_topups")
+        .select("amount, status")
+        .eq("authority", authority)
+        .maybeSingle()
+    : { data: null };
 
   const callbackUrl = `/api/payments/zarinpal/callback?Authority=${encodeURIComponent(authority)}`;
 
@@ -37,7 +44,7 @@ export default async function TestGatewayPage({ searchParams }: { searchParams: 
       </header>
       <main className="grid flex-1 place-items-center px-5 py-10">
         <div className="w-full max-w-md rounded-3xl border border-tart-charcoal/8 bg-white p-7 shadow-[0_8px_32px_rgba(26,26,26,.08)]">
-          {!order ? (
+          {!order && !topup ? (
             <div className="text-center">
               <p className="text-xs font-bold text-tart-red-dark">درگاه آزمایشی</p>
               <h1 className="mt-1 text-xl font-extrabold">این پرداخت پیدا نشد</h1>
@@ -51,6 +58,69 @@ export default async function TestGatewayPage({ searchParams }: { searchParams: 
                 بازگشت به نان‌های تارت
               </Link>
             </div>
+          ) : topup ? (
+            <>
+              <div className="text-center">
+                <p className="text-xs font-bold text-tart-red-dark">درگاه پرداخت آزمایشی نان تارت</p>
+                <h1 className="mt-1 text-2xl font-extrabold">پرداخت فرضی شارژ کیف پول</h1>
+                <p className="mt-2 text-xs leading-6 text-tart-muted">
+                  هیچ پولی جابه‌جا نمی‌شود؛ با انتخاب هر دکمه، نتیجهٔ شارژ روی کیف پول ثبت می‌شود.
+                </p>
+              </div>
+
+              <div className="mt-6 space-y-2 rounded-2xl bg-tart-cream p-4 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-tart-muted">مبلغ شارژ</span>
+                  <strong className="font-nums text-tart-red">{formatToman(Number(topup.amount))}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-tart-muted">وضعیت شارژ</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${topup.status === "paid" ? "bg-tart-green/10 text-tart-green" : topup.status === "failed" ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
+                    {topup.status === "paid" ? "شارژشده" : topup.status === "failed" ? "ناموفق" : "در انتظار پرداخت"}
+                  </span>
+                </div>
+              </div>
+
+              {topup.status === "paid" ? (
+                <div className="mt-6 text-center">
+                  <p className="rounded-2xl bg-tart-green/10 p-3 text-sm font-bold text-tart-green">این کیف پول قبلاً شارژ شده است.</p>
+                  <Link
+                    href="/account/wallet"
+                    className="mt-4 inline-flex min-h-12 items-center rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark"
+                  >
+                    بازگشت به کیف پول
+                  </Link>
+                </div>
+              ) : topup.status === "failed" ? (
+                <div className="mt-6 text-center">
+                  <p className="rounded-2xl bg-tart-red/8 p-3 text-sm font-bold text-tart-red-dark">این شارژ ناموفق ثبت شده است؛ از صفحهٔ کیف پول دوباره تلاش کنید.</p>
+                  <Link
+                    href="/account/wallet"
+                    className="mt-4 inline-flex min-h-12 items-center rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark"
+                  >
+                    بازگشت به کیف پول
+                  </Link>
+                </div>
+              ) : (
+                <div className="mt-6 space-y-3">
+                  <a
+                    href={`${callbackUrl}&Status=OK`}
+                    className="flex min-h-12 w-full items-center justify-center rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark"
+                  >
+                    پرداخت موفق (فرضی)
+                  </a>
+                  <a
+                    href={`${callbackUrl}&Status=NOK`}
+                    className="flex min-h-12 w-full items-center justify-center rounded-full border border-tart-charcoal/12 bg-white px-6 py-3 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40"
+                  >
+                    انصراف و بازگشت بدون پرداخت
+                  </a>
+                  <p className="pt-1 text-center text-[11px] leading-6 text-tart-muted">
+                    با انصراف، وضعیت شارژ «ناموفق» ثبت می‌شود و می‌توانید دوباره تلاش کنید.
+                  </p>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div className="text-center">
