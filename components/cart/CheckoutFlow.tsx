@@ -557,6 +557,7 @@ export default function CheckoutFlow({
                   value={delivery.date}
                   onChange={(date) => setDelivery({ ...delivery, date })}
                   min={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
+                  showClosures
                   className={`${inputClass} text-left`}
                   ariaLabel="انتخاب روز تحویل"
                 />

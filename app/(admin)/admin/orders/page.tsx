@@ -6,6 +6,7 @@ import { hasAdminPermission } from "@/lib/auth/permissions";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import { tehranDateNDaysAgo, tehranToday } from "@/lib/admin/tehran";
+import { isDeliveryDate } from "@/lib/delivery-slots";
 import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 import AdminPagination from "@/components/admin/AdminPagination";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
@@ -34,7 +35,7 @@ const paymentLabels: Record<string, string> = {
 export default async function AdminOrdersPage({
   searchParams
 }: {
-  searchParams: { q?: string; status?: string; payment?: string; day?: string; page?: string };
+  searchParams: { q?: string; status?: string; payment?: string; day?: string; date?: string; page?: string };
 }) {
   const admin = await requireAdmin("accountant");
   const canSendReminders = hasAdminPermission(admin, "orders.sms");
@@ -45,6 +46,7 @@ export default async function AdminOrdersPage({
   const status = searchParams.status ?? "";
   const payment = searchParams.payment ?? "";
   const day = searchParams.day === "today" ? "today" : "";
+  const date = isDeliveryDate(searchParams.date ?? "") ? (searchParams.date ?? "") : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
 
   let count = 0;
@@ -57,6 +59,7 @@ export default async function AdminOrdersPage({
     if (status) query = query.eq("status", status);
     if (payment) query = query.eq("payment_status", payment);
     if (day === "today") query = query.eq("delivery_date", tehranToday());
+    if (date) query = query.eq("delivery_date", date);
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
       .order("created_at", { ascending: false })
@@ -87,34 +90,35 @@ export default async function AdminOrdersPage({
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, day, page: String(page), ...over });
+    const params = new URLSearchParams({ q, status, payment, day, date, page: String(page), ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/orders?${params.toString()}`;
   };
   /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
   const viewUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, day, page: "1", ...over });
+    const params = new URLSearchParams({ q, status, payment, day, date, page: "1", ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/orders?${params.toString()}`;
   };
-  const exportParams = new URLSearchParams({ q, status, payment, day });
+  const exportParams = new URLSearchParams({ q, status, payment, day, date });
   for (const [key, value] of [...exportParams.entries()]) if (!value) exportParams.delete(key);
   const exportUrl = `/api/admin/orders/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
 
   /* میان‌برهای دیدِ آماده زیر فیلترها: همان فیلترهای پرکاربرد با یک لمس، همه در نشانی صفحه */
   const shortcuts = [
-    { label: "امروز", href: viewUrl({ day: "today" }), active: day === "today" },
-    { label: "در انتظار تأیید", href: viewUrl({ status: "new", day: "today" }), active: status === "new" && day === "today" },
-    { label: "تحویل‌شدهٔ امروز", href: viewUrl({ status: "delivered", day: "today" }), active: status === "delivered" && day === "today" }
+    { label: "امروز", href: viewUrl({ day: "today", date: "" }), active: day === "today" && !date },
+    { label: "در انتظار تأیید", href: viewUrl({ status: "new", day: "today", date: "" }), active: status === "new" && day === "today" && !date },
+    { label: "تحویل‌شدهٔ امروز", href: viewUrl({ status: "delivered", day: "today", date: "" }), active: status === "delivered" && day === "today" && !date }
   ];
   /* چیپ فیلترهای فعال بالای جدول */
   const activeFilters: ActiveFilterChip[] = [
     ...(q ? [{ key: "q", label: "جست‌وجو", value: q, removeHref: viewUrl({ q: "" }) }] : []),
     ...(status ? [{ key: "status", label: "وضعیت", value: statusLabels[status] ?? status, removeHref: viewUrl({ status: "" }) }] : []),
     ...(payment ? [{ key: "payment", label: "پرداخت", value: paymentLabels[payment] ?? payment, removeHref: viewUrl({ payment: "" }) }] : []),
-    ...(day ? [{ key: "day", label: "تحویل", value: "امروز", removeHref: viewUrl({ day: "" }) }] : [])
+    ...(day ? [{ key: "day", label: "تحویل", value: "امروز", removeHref: viewUrl({ day: "" }) }] : []),
+    ...(date ? [{ key: "date", label: "روز تحویل", value: formatJalali(`${date}T12:00:00+03:30`, true), removeHref: viewUrl({ date: "" }) }] : [])
   ];
-  const hasActiveFilters = Boolean(q || status || payment || day);
+  const hasActiveFilters = Boolean(q || status || payment || day || date);
 
   return (
     <div className="space-y-5">
@@ -139,6 +143,13 @@ export default async function AdminOrdersPage({
                 خروجی CSV
               </button>
             )}
+            <Link href="/admin/orders/calendar" className="inline-flex items-center gap-2 rounded-full border border-tart-charcoal/10 bg-white px-5 py-3 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                <path d="M8 3v4M16 3v4M3 10h18" />
+              </svg>
+              تقویم سفارش‌ها
+            </Link>
             <Link href="/admin/orders/phone" className="inline-flex items-center gap-2 rounded-full bg-tart-red px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
                 <path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" />
@@ -163,6 +174,7 @@ export default async function AdminOrdersPage({
         }
       >
         <AdminLiveFilters className="flex flex-wrap items-center gap-2">
+          {date && <input type="hidden" name="date" value={date} />}
           <input
             name="q"
             defaultValue={q}

@@ -360,6 +360,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/delivery-capacity": return "delivery_capacity.view";
     case "/admin/delivery-blackouts": return "delivery_blackouts.view";
     case "/admin/orders": return "orders.view";
+    case "/admin/orders/calendar": return "orders.view";
     case "/admin/sms/inbox": return "orders.view";
     case "/admin/sms": return "orders.view";
     case "/admin/cash-drawer": return "cash_drawer.view";

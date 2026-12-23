@@ -509,6 +509,7 @@ export default function OrderTrackingClient({
                   setRescheduleError("");
                 }}
                 min={today}
+                showClosures
                 className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tart-red"
                 ariaLabel="انتخاب روز تحویل جدید"
               />

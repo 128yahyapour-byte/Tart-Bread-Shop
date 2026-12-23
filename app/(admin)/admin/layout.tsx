@@ -22,6 +22,7 @@ const fullNav: { group: string; items: { href: string; label: string; icon: stri
     group: "فروش و سفارش",
     items: [
       { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
+      { href: "/admin/orders/calendar", label: "تقویم سفارش‌ها", icon: "▦" },
       { href: "/admin/subscriptions", label: "اشتراک هفتگی", icon: "↻" },
       { href: "/admin/customers", label: "مشتریان", icon: "◉" },
       { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "➤" },

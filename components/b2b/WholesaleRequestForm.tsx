@@ -217,6 +217,7 @@ export default function WholesaleRequestForm({
             value={date}
             onChange={setDate}
             min={minDate}
+            showClosures
             className={`${inputClass} text-left`}
             ariaLabel="انتخاب تاریخ تحویل"
           />

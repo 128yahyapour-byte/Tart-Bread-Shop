@@ -448,6 +448,7 @@ export default function PhoneOrderForm({
                   value={date}
                   onChange={setDate}
                   min={today}
+                  showClosures
                   className={`${inputClass} text-left font-nums`}
                   ariaLabel="انتخاب روز تحویل سفارش تلفنی"
                 />

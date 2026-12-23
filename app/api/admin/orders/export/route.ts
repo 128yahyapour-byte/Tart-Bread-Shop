@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
 import { tehranToday } from "@/lib/admin/tehran";
+import { isDeliveryDate } from "@/lib/delivery-slots";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
   const status = params.get("status") ?? "";
   const payment = params.get("payment") ?? "";
   const day = params.get("day") === "today" ? "today" : "";
+  const date = isDeliveryDate(params.get("date") ?? "") ? (params.get("date") ?? "") : "";
 
   let query = supabase
     .from("orders")
@@ -67,6 +69,7 @@ export async function GET(request: Request) {
   if (status) query = query.eq("status", status);
   if (payment) query = query.eq("payment_status", payment);
   if (day === "today") query = query.eq("delivery_date", tehranToday());
+  if (date) query = query.eq("delivery_date", date);
   const { data, error } = await query
     .order("created_at", { ascending: false })
     .range(0, EXPORT_LIMIT - 1);
