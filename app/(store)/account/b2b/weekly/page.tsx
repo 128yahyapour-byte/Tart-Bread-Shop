@@ -9,6 +9,7 @@ import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { SUBSCRIPTION_WEEKDAYS } from "@/lib/subscriptions";
 import { loadBakeries } from "@/lib/bakeries";
 import {
+  b2bWeeklyItemsTotal,
   effectiveB2BWeeklyDraftStatus,
   loadApprovedB2BBuyer,
   parseB2BWeeklyDraftItems,

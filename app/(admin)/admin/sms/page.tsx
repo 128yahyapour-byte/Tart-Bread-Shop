@@ -5,6 +5,7 @@ import { hasAdminPermission } from "@/lib/auth/permissions";
 import { isSmsReady } from "@/lib/auth/sms";
 import AdminPagination from "@/components/admin/AdminPagination";
 import { formatJalali } from "@/lib/jalali";
+import { faNumber } from "@/lib/money";
 import SmsRowActions from "@/components/admin/SmsRowActions";
 import SmsConnectionCard from "@/components/admin/SmsConnectionCard";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";

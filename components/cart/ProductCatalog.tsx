@@ -359,7 +359,7 @@ export default function ProductCatalog({
               </span>
               <h3>نانی با این مشخصات پیدا نشد</h3>
               <p>دسته یا فیلتر قیمت را عوض کنید تا انتخاب‌های بیشتری ببینید.</p>
-              <button type="button" onClick={() => { setSearch(""); setMinPrice(""); setMaxPrice(""); navigate({ category: "", q: "", min: "", max: "", availability: "", page: 1 }); }}>پاک کردن فیلترها</button>
+              <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); navigate({ category: "", q: "", min: "", max: "", availability: "", page: 1 }); }}>پاک کردن فیلترها</button>
             </div>
           )}
         </div>
