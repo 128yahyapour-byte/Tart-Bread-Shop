@@ -1,5 +1,6 @@
 import { getAdminSession } from "@/lib/auth/session";
 import { hasAdminPermission, navPermissionForHref } from "@/lib/auth/permissions";
+import { roleCan } from "@/lib/auth/admin";
 import LogoutButton from "@/components/auth/LogoutButton";
 import AdminNav, { AdminMobileNav, type AdminNavGroup } from "@/components/admin/AdminNav";
 import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
@@ -24,6 +25,7 @@ const fullNav: { group: string; items: { href: string; label: string; icon: stri
       { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
       { href: "/admin/orders/calendar", label: "تقویم سفارش‌ها", icon: "▦" },
       { href: "/admin/subscriptions", label: "اشتراک نان", icon: "↻" },
+      { href: "/admin/subscription-calendar", label: "تقویم اشتراک‌ها", icon: "◧" },
       { href: "/admin/customers", label: "مشتریان", icon: "◉" },
       { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "➤" },
       { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی", icon: "✉" }
@@ -83,6 +85,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .map((group) => ({
       label: group.group,
       items: group.items.filter((item) => {
+        /* تقویم اشتراک‌ها فقط برای کارمند و بالاتر دیده می‌شود */
+        if (item.href === "/admin/subscription-calendar") return roleCan(session.admin.role, "staff");
         const permission = navPermissionForHref(item.href);
         return !permission || hasAdminPermission(session.admin, permission);
       })
