@@ -15,6 +15,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: نصب وابستگی‌ها
+        run: npm install --no-audit --no-fund
+      - name: بررسی تایپ (گزارش؛ تا پاک‌سازی کامل، مانع نیست)
+        continue-on-error: true
+        run: npx tsc --noEmit
+      - name: تست‌های واحد
+        run: npx vitest run
+
+  lint:
+    # تا پاک‌سازی کامل، فقط گزارش می‌دهد و سبز می‌ماند؛ خطاها را در لاگ ببینید.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: نصب وابستگی‌ها
+        run: npm install --no-audit --no-fund
+      - name: بررسی lint
+        run: npx next lint
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: نصب وابستگی‌ها
+        run: npm install --no-audit --no-fund
+      - name: نصب Chromium برای Playwright
+        run: npx playwright install --with-deps chromium
+      - name: تست‌های E2E روی نسخهٔ production (بدون دیتابیس، با دادهٔ پیش‌فرض)
+        run: npx playwright test
+        env:
+          CI: "true"
+
   docker-build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
