@@ -248,7 +248,7 @@ export default function ProductCatalog({
               <span>انتخابی ساده از تنور نان تارت</span>
             </div>
           )}
-          {categories.slice(0, 7).map((category, index) => (
+          {categories.map((category, index) => (
             <button
               key={category.id}
               type="button"
