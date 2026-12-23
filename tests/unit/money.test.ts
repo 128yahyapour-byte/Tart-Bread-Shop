@@ -23,6 +23,6 @@ describe("formatToman", () => {
 describe("faNumber", () => {
   it("ارقام فارسی بدون جداکنندهٔ هزارگان", () => {
     expect(faNumber(1234)).toBe("۱۲۳۴");
-    expect(faNumber("۹")).toBe("۹");
+    expect(faNumber(9)).toBe("۹");
   });
 });
