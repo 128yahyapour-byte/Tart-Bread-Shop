@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
-import { getStaticPageRecord } from "@/lib/static-pages";
+import { getStaticPageRecordCached } from "@/lib/static-pages";
 import { cleanBrandTitle } from "@/lib/seo";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -11,7 +11,7 @@ type PageProps = { params: { slug: string } };
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const page = await getStaticPageRecord(params.slug);
+  const page = await getStaticPageRecordCached(params.slug);
   if (!page) return { title: "صفحه پیدا نشد" };
   return {
     title: cleanBrandTitle(page.meta_title || page.title),
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function StaticContentPage({ params }: PageProps) {
-  const page = await getStaticPageRecord(params.slug);
+  const page = await getStaticPageRecordCached(params.slug);
   if (!page) notFound();
   const whatsappUrl = params.slug === "contact"
     ? await getWhatsAppUrl("سلام، برای سفارش یا اطلاعات محصولات نان تارت پیام می‌دهم.")

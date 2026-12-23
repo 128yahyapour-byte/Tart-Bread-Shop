@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MarkdownContent from "@/components/content/MarkdownContent";
-import { fallbackArticles, type ContentArticle } from "@/lib/content";
+import { loadArticleBySlugCached, fallbackArticles, type ContentArticle } from "@/lib/content";
 import { formatJalali } from "@/lib/jalali";
 import { SITE_ORIGIN, cleanBrandTitle, safeJsonLd } from "@/lib/seo";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -15,13 +15,11 @@ async function getArticle(slug: string): Promise<ContentArticle | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return fallbackArticles.find((article) => article.slug === slug) ?? null;
 
-  const { data } = await supabase
-    .from("blog_posts")
-    .select("title, slug, excerpt, content, category, tags, cover_image, cover_image_alt, published_at, reading_time_minutes, meta_title, meta_description")
-    .eq("slug", slug)
-    .eq("status", "published")
-    .maybeSingle();
-  return data as ContentArticle | null;
+  try {
+    return await loadArticleBySlugCached(slug);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

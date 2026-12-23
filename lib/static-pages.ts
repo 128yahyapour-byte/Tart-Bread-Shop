@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { staticPageDefaults } from "@/lib/content";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -51,3 +52,10 @@ export async function getStaticPageRecord(slug: string): Promise<StaticPageRecor
     description: fallback.description
   };
 }
+
+/** نسخهٔ کش‌دار پنج دقیقه‌ای برای صفحه‌های عمومی؛ خطاها را از میان می‌گذارد تا کش نشوند. */
+export const getStaticPageRecordCached = unstable_cache(
+  async (slug: string): Promise<StaticPageRecord | null> => getStaticPageRecord(slug),
+  ["tart-static-page", "v1"],
+  { revalidate: 300, tags: ["content"] }
+);

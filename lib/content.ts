@@ -402,3 +402,87 @@ export const staticPageDefaults: Record<string, {
 > این متن جایگزین مشاورهٔ حقوقی نیست و باید پیش از انتشار تجاری بازبینی شود.`
   }
 };
+
+// ─── کش دادهٔ عمومی محتوا (unstable_cache) ───────────────────────────────────
+// صفحه‌های محتوایی که برای همهٔ بازدیدکننده‌ها یکسان‌اند، با کش پنج دقیقه‌ای
+// از Data Cache خوانده می‌شوند تا هر درخواست دو سه کوئری متوالی پایگاه‌داده
+// را تکرار نکند. صفحه‌ها همچنان force-dynamic می‌مانند تا در زمان build
+// (بدون DATABASE_URL) محتوای فال‌بک در حافظه پرچین نشود. خطای پایگاه‌داده
+// پرتاب می‌شود و کش نمی‌شود تا ریکاوری فوری بماند.
+
+import { unstable_cache } from "next/cache";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+
+const ARTICLE_FIELDS =
+  "title, slug, excerpt, content, category, tags, cover_image, cover_image_alt, published_at, reading_time_minutes, meta_title, meta_description";
+
+/** مقاله‌های منتشرشدهٔ مجله؛ بدون دیتابیس null می‌دهد (فراخوان به فال‌بک می‌رود)، خطای دیتابیس پرتاب می‌شود. */
+export const loadPublishedArticlesCached = unstable_cache(
+  async (): Promise<ContentArticle[] | null> => {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return null;
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select(ARTICLE_FIELDS)
+      .eq("status", "published")
+      .order("published_at", { ascending: false });
+    if (error) throw new Error("خواندن نوشته‌های مجله انجام نشد.");
+    return (data ?? []) as ContentArticle[];
+  },
+  ["tart-blog-articles", "v1"],
+  { revalidate: 300, tags: ["content"] }
+);
+
+/** یک مقاله با شناسهٔ نشانی؛ خطای دیتابیس پرتاب می‌شود، نبود ردیف null می‌دهد (و کش می‌شود). */
+export const loadArticleBySlugCached = unstable_cache(
+  async (slug: string): Promise<ContentArticle | null> => {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return null;
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select(ARTICLE_FIELDS)
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (error) throw new Error("خواندن نوشته انجام نشد.");
+    return (data as ContentArticle | null) ?? null;
+  },
+  ["tart-blog-article", "v1"],
+  { revalidate: 300, tags: ["content"] }
+);
+
+/** پرسش‌های فعال برای صفحهٔ پرسش‌های متداول؛ خطا کش نمی‌شود. */
+export const loadActiveFaqsCached = unstable_cache(
+  async (): Promise<ContentFaq[] | null> => {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return null;
+    const { data, error } = await supabase
+      .from("faqs")
+      .select("id, question, answer, category")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+    if (error) throw new Error("خواندن پرسش‌ها انجام نشد.");
+    return (data ?? []) as ContentFaq[];
+  },
+  ["tart-faqs", "v1"],
+  { revalidate: 300, tags: ["content"] }
+);
+
+/** بازخوردهای تأییدشده برای صفحهٔ بازخورد؛ خطا کش نمی‌شود. */
+export const loadApprovedTestimonialsCached = unstable_cache(
+  async (): Promise<ContentTestimonial[] | null> => {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return null;
+    const { data, error } = await supabase
+      .from("testimonials")
+      .select("id, customer_name, rating, content, created_at")
+      .eq("status", "approved")
+      .order("is_featured", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+    if (error) throw new Error("خواندن بازخوردها انجام نشد.");
+    return (data ?? []) as ContentTestimonial[];
+  },
+  ["tart-testimonials", "v1"],
+  { revalidate: 300, tags: ["content"] }
+);

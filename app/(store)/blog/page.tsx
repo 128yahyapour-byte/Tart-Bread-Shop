@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { formatJalali } from "@/lib/jalali";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { fallbackArticles, type ContentArticle } from "@/lib/content";
+import { loadPublishedArticlesCached, fallbackArticles, type ContentArticle } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -13,20 +12,13 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  const supabase = getSupabaseAdmin();
   let articles: ContentArticle[] = [];
   let hasError = false;
 
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("title, slug, excerpt, content, category, tags, cover_image, cover_image_alt, published_at, reading_time_minutes, meta_title, meta_description")
-      .eq("status", "published")
-      .order("published_at", { ascending: false });
-    hasError = Boolean(error);
-    articles = (data ?? []) as ContentArticle[];
-  } else {
-    articles = fallbackArticles;
+  try {
+    articles = (await loadPublishedArticlesCached()) ?? fallbackArticles;
+  } catch {
+    hasError = true;
   }
 
   const [lead, ...rest] = articles;

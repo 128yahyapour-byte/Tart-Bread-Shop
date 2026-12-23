@@ -48,7 +48,7 @@ export function discountTiers(discount: DiscountRuleInfo | null | undefined): { 
     const minQty = Number(row.minQty);
     const percent = Number(row.percent);
     if (!Number.isFinite(minQty) || !Number.isFinite(percent)) continue;
-    if (minQty < 1 || percent <= 0) continue;
+    if (!Number.isInteger(minQty) || minQty < 1 || percent <= 0) continue;
     tiers.push({ minQty: Math.trunc(minQty), percent });
   }
   return tiers.sort((a, b) => a.minQty - b.minQty);

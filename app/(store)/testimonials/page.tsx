@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import TestimonialsForm from "@/components/content/TestimonialsForm";
 import { formatJalali } from "@/lib/jalali";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { loadApprovedTestimonialsCached } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -14,19 +14,12 @@ export const metadata: Metadata = {
 type Testimonial = { id: string; customer_name: string; rating: number; content: string; created_at: string };
 
 export default async function TestimonialsPage() {
-  const supabase = getSupabaseAdmin();
   let testimonials: Testimonial[] = [];
   let hasError = false;
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("testimonials")
-      .select("id, customer_name, rating, content, created_at")
-      .eq("status", "approved")
-      .order("is_featured", { ascending: false })
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false });
-    testimonials = (data ?? []) as Testimonial[];
-    hasError = Boolean(error);
+  try {
+    testimonials = (await loadApprovedTestimonialsCached()) ?? [];
+  } catch {
+    hasError = true;
   }
 
   return (

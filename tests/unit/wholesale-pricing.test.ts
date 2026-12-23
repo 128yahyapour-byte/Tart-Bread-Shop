@@ -47,7 +47,7 @@ describe("پلکان قیمت عمده", () => {
   });
 
   it("پله‌های نامعتبر فیلتر می‌شوند", () => {
-    const tiers = wholesaleTiersFor({ wholesalePrice: 30_000, wholesaleTiers: [{ minQty: 0, price: 10 }, { minQty: 10, price: -5 }, { minQty: 4, price: 29_000 }] });
+    const tiers = wholesaleTiersFor({ wholesalePrice: 30_000, wholesaleTiers: [{ minQty: 0, price: 10 }, { minQty: 10, price: -5 }, { minQty: 2.5, price: 29_000 }] });
     expect(tiers).toEqual([{ minQty: 1, price: 30_000 }]);
   });
 });

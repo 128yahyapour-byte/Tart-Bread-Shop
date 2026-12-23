@@ -71,7 +71,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${spaceGrotesk.variable}`}>
+    // data-theme پیش از آب‌گذاری توسط ThemeInit روی html گذاشته می‌شود؛ این اختلاف عمدی است.
+    <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
       <body className="font-sans">
         <ThemeInit />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(businessJsonLd()) }} />

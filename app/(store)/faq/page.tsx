@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { fallbackFaqs, type ContentFaq } from "@/lib/content";
+import { loadActiveFaqsCached, fallbackFaqs, type ContentFaq } from "@/lib/content";
 import { safeJsonLd } from "@/lib/seo";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,19 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default async function FaqPage() {
-  const supabase = getSupabaseAdmin();
   let faqs: ContentFaq[] = [];
   let hasError = false;
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("faqs")
-      .select("id, question, answer, category")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-    faqs = (data ?? []) as ContentFaq[];
-    hasError = Boolean(error);
-  } else {
-    faqs = fallbackFaqs;
+  try {
+    faqs = (await loadActiveFaqsCached()) ?? fallbackFaqs;
+  } catch {
+    hasError = true;
   }
 
   const grouped = faqs.reduce<Record<string, ContentFaq[]>>((result, faq) => {
