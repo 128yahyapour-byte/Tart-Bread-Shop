@@ -35,6 +35,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "این پیامک قبلاً با موفقیت ارسال شده است." }, { status: 409 });
   }
   const template = typeof row.template === "string" ? row.template : "manual";
+  if (template === "otp") {
+    /* متن ردیف‌های کد ورود در گزارش پوشیده ذخیره می‌شود؛ ارسال دوبارهٔ همان متن بی‌معنی است */
+    return NextResponse.json({ ok: false, message: "کد ورود پیامکی تاریخ گذشته است؛ مشتری باید کد تازه بگیرد." }, { status: 409 });
+  }
 
   const result = await sendSms(row.phone, row.message, template as never);
   await logAdminAction(

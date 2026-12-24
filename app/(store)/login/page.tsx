@@ -1,10 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
+import { getCustomerSession } from "@/lib/auth/session";
 import { normalizeReferralCode } from "@/lib/referrals";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "ورود" };
 
-export default function LoginPage({ searchParams }: { searchParams?: { ref?: string } }) {
+/** مقصد بازگشت پس از ورود؛ فقط مسیر داخلی خود سایت پذیرفته می‌شود */
+function safeNext(value: string | undefined): string {
+  const next = (value ?? "").trim();
+  if (!next.startsWith("/") || next.startsWith("//")) return "/account";
+  return next;
+}
+
+export default async function LoginPage({ searchParams }: { searchParams?: { ref?: string; next?: string } }) {
+  /* مشتری واردشده دوباره فرم ورود نمی‌بیند؛ مستقیم به مقصدش می‌رود */
+  const session = await getCustomerSession();
+  if (session) redirect(safeNext(searchParams?.next));
   const referralCode = normalizeReferralCode(searchParams?.ref ?? "");
   return (
     <div className="mx-auto grid min-h-[70vh] max-w-6xl place-items-center px-5 py-12">

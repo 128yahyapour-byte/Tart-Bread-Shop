@@ -8,6 +8,7 @@ import { formatJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
 import SmsRowActions from "@/components/admin/SmsRowActions";
 import SmsConnectionCard from "@/components/admin/SmsConnectionCard";
+import SmsFailedResendButton from "@/components/admin/SmsFailedResendButton";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import {
   AdminFilterBar,
@@ -88,6 +89,17 @@ export default async function AdminSmsPage({
   const canManage = hasAdminPermission(admin, "orders.view");
   const hasActiveFilters = Boolean(q || template || status);
 
+  /* تعداد پیامک‌های ناموفق قابل ارسال دوباره (کد ورود متن پوشیده دارد و دوباره فرستاده نمی‌شود) */
+  let failedCount = 0;
+  if (supabase && configured && canManage) {
+    const { count: failedTotal } = await supabase
+      .from("sms_log")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["failed", "rejected"])
+      .or("template.is.null,template.neq.otp");
+    failedCount = failedTotal ?? 0;
+  }
+
   return (
     <div className="space-y-5">
       <AdminPageHeader
@@ -105,6 +117,8 @@ export default async function AdminSmsPage({
             <span className="rounded-full bg-tart-gold/15 px-4 py-2 text-xs font-bold text-tart-brown">
               پیکربندی فراپیامک کامل نیست؛ ارسال و استعلام غیرفعال است.
             </span>
+          ) : failedCount > 0 && canManage ? (
+            <SmsFailedResendButton count={failedCount} />
           ) : undefined
         }
       />

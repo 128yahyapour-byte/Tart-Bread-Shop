@@ -21,6 +21,7 @@ export const contentSubmenu = [
 
 /** فهرست کامل ماژول اطلاعات (/info) */
 export const contentHubItems = [
+  { href: "/track", label: "پیگیری سفارش", description: "با شمارهٔ سفارش، وضعیت آماده‌سازی و تحویل را ببینید" },
   { href: "/about", label: "درباره ما", description: "مجتمع نان تارت، مجوزهای بهداشتی و مسیر روزانهٔ تولید نان" },
   { href: "/about-founder", label: "دربارهٔ بنیان‌گذار", description: "قصه و گاه‌شمار محمد یحیی‌پور، بنیان‌گذار مجتمع" },
   { href: "/honors", label: "افتخارات", description: "جشنوارهٔ ملی نان کرمان، گالری و فعالیت صنفی" },

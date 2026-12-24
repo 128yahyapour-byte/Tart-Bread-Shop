@@ -7,9 +7,18 @@ export const phoneSchema = z
   .transform(normalizePhone)
   .refine(isValidPhone, "شمارهٔ موبایل معتبر نیست؛ با ۰۹ شروع شود و ۱۱ رقم باشد.");
 
+/* ارقام فارسی/عربی هم پذیرفته می‌شوند تا کد پیامکی با صفحه‌کلید فارسی هم تأیید شود */
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
 export const otpSchema = z
   .string()
-  .transform((v) => v.replace(/[^0-9]/g, ""))
+  .transform((v) =>
+    v
+      .replace(/[۰-۹]/g, (digit) => String(PERSIAN_DIGITS.indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
+      .replace(/[^0-9]/g, "")
+  )
   .refine((v) => /^\d{6}$/.test(v), "کد ۶ رقمی را کامل وارد کنید.");
 
 /** سیاست رمز مدیر: حداقل ۱۰ نویسه، یک حرف بزرگ، یک کوچک، یک رقم، یک نماد */

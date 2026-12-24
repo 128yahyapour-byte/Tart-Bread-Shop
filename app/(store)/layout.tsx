@@ -103,10 +103,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 ۰۵۱-۵۵۲۵۳۵۱۰
               </a>
               <Link
-                href="/account"
-                className="hidden min-h-12 items-center justify-center rounded-control border border-tart-line bg-tart-surface px-4 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong sm:inline-flex"
+                href={session ? "/account" : "/login"}
+                aria-label={session ? "حساب من" : "ورود به حساب"}
+                className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-control border border-tart-line bg-tart-surface px-3 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong sm:px-4"
               >
-                حساب من
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 sm:hidden">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4.5 20c1.2-3.5 4-5.5 7.5-5.5s6.3 2 7.5 5.5" />
+                </svg>
+                <span className="hidden sm:inline">{session ? "حساب من" : "ورود"}</span>
               </Link>
               <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 min-w-12 flex-none items-center justify-center gap-2 rounded-control bg-tart-accent px-3 py-2.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-tart-accent-strong sm:px-4 sm:text-sm">
                 <span className="hidden sm:inline">سبد خرید</span>
@@ -166,6 +171,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <h2 className="mb-3 text-sm font-semibold text-tart-on-dark">دسترسی سریع و اطلاعات</h2>
               <ul className="space-y-2 text-sm text-tart-on-dark-muted">
                 <li><Link href="/products" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">نان‌های تارت</Link></li>
+                <li><Link href="/track" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">پیگیری سفارش</Link></li>
                 <li><Link href="/b2b" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">فروش عمده و نانوایی‌های کاشمر</Link></li>
                 <li><Link href="/faq" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">پرسش‌های متداول</Link></li>
                 <li><Link href="/testimonials" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">بازخورد مشتریان</Link></li>
@@ -209,7 +215,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="19.5" r="1.2" /><circle cx="18" cy="19.5" r="1.2" /></svg>
             <span className="flex items-center gap-1">سبد <CartBadge /></span>
           </Link>
-          <Link href="/info" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+          <Link href={session ? "/account" : "/login"} aria-label={session ? "حساب من" : "ورود به حساب"} className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><circle cx="12" cy="8" r="4" /><path d="M4.5 20c1.2-3.5 4-5.5 7.5-5.5s6.3 2 7.5 5.5" /></svg>
+            {session ? "حساب" : "ورود"}
+          </Link>
+          <Link href="/info" className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-tart-charcoal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><path d="M12 7.5h.01" /></svg>
             اطلاعات
           </Link>

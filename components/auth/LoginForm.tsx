@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Mode = "otp" | "password";
@@ -24,6 +24,14 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   const [stage, setStage] = useState<"input" | "code">("input");
   const [status, setStatus] = useState<{ type: "ok" | "err" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const counting = resendIn > 0;
+
+  useEffect(() => {
+    if (!counting) return;
+    const timer = window.setInterval(() => setResendIn((value) => (value > 1 ? value - 1 : 0)), 1000);
+    return () => window.clearInterval(timer);
+  }, [counting]);
 
   const post = async (url: string, body: unknown) => {
     const response = await fetch(url, {
@@ -35,43 +43,62 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   };
 
   async function requestOtp() {
+    if (busy) return;
     setBusy(true);
     setStatus(null);
-    const result = await post("/api/auth/otp/request", { phone });
-    setBusy(false);
-    if (!result.ok) {
-      setStatus({ type: "err", text: result.message ?? "خطا در ارسال کد." });
-      return;
+    try {
+      const result = await post("/api/auth/otp/request", { phone });
+      if (!result.ok) {
+        setStatus({ type: "err", text: result.message ?? "خطا در ارسال کد." });
+        return;
+      }
+      setStage("code");
+      setResendIn(60);
+      const text = result.devCode ? `${result.message} کد توسعه: ${result.devCode}` : result.message ?? "";
+      setStatus({ type: "info", text });
+    } catch {
+      setStatus({ type: "err", text: "ارتباط برقرار نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
     }
-    setStage("code");
-    const text = result.devCode ? `${result.message} کد توسعه: ${result.devCode}` : result.message ?? "";
-    setStatus({ type: "info", text });
   }
 
   async function verifyOtp() {
+    if (busy) return;
     setBusy(true);
     setStatus(null);
-    const result = await post("/api/auth/otp/verify", { phone, code, name, referralCode });
-    setBusy(false);
-    if (!result.ok) {
-      setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
-      return;
+    try {
+      const result = await post("/api/auth/otp/verify", { phone, code, name, referralCode });
+      if (!result.ok) {
+        setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
+        return;
+      }
+      router.push(getLoginDestination());
+      router.refresh();
+    } catch {
+      setStatus({ type: "err", text: "ارتباط برقرار نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
     }
-    router.push(getLoginDestination());
-    router.refresh();
   }
 
   async function loginPassword() {
+    if (busy) return;
     setBusy(true);
     setStatus(null);
-    const result = await post("/api/auth/login-password", { phone, password });
-    setBusy(false);
-    if (!result.ok) {
-      setStatus({ type: "err", text: result.message ?? "ورود ناموفق بود." });
-      return;
+    try {
+      const result = await post("/api/auth/login-password", { phone, password });
+      if (!result.ok) {
+        setStatus({ type: "err", text: result.message ?? "ورود ناموفق بود." });
+        return;
+      }
+      router.push(getLoginDestination());
+      router.refresh();
+    } catch {
+      setStatus({ type: "err", text: "ارتباط برقرار نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
     }
-    router.push(getLoginDestination());
-    router.refresh();
   }
 
   return (
@@ -143,10 +170,13 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
                 <input
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
                   dir="ltr"
                   maxLength={6}
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
+                  placeholder="۱۲۳۴۵۶"
                   className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-center font-nums text-lg tracking-[0.4em]"
                   required
                 />
@@ -175,9 +205,19 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
                   اگر دوست‌تان کد معرف دارد، همین‌جا وارد کنید تا تخفیف اولین سفارش برای حساب جدید شما ثبت شود.
                 </small>
               </label>
-              <button type="button" onClick={() => { setStage("input"); setCode(""); setStatus(null); }} className="text-xs font-bold text-tart-red-dark">
-                تغییر شماره / کد جدید
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => void requestOtp()}
+                  disabled={busy || counting}
+                  className="min-h-11 text-xs font-bold text-tart-red-dark disabled:text-tart-muted"
+                >
+                  {counting ? `ارسال دوبارهٔ کد تا ${resendIn.toLocaleString("fa-IR")} ثانیه` : "ارسال دوبارهٔ کد پیامکی"}
+                </button>
+                <button type="button" onClick={() => { setStage("input"); setCode(""); setStatus(null); }} className="min-h-11 text-xs font-bold text-tart-muted">
+                  تغییر شماره
+                </button>
+              </div>
             </>
           )}
           <button
