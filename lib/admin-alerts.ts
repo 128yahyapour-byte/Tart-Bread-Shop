@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin/tehran";
 import { faNumber } from "@/lib/money";
 import { getSmsConfig, getSmsCredit, getSmsPanelSettings, SMS_CREDIT_THRESHOLD, DEFAULT_COST_PER_SMS } from "@/lib/auth/sms";
+import { countAbandonedCartsAwaiting } from "@/lib/abandoned-cart";
 
 /**
  * مرکز هشدارهای امروز مدیر: همهٔ شمارش‌ها روی سرور از داده‌های موجود
@@ -200,6 +201,24 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
       count: waitPending,
       href: "/admin/inventory"
     });
+  }
+
+  /* سبدهای رهاشده در انتظار یادآوری: سبد ذخیره‌شده دارد و آستانهٔ ساعت از آخرین
+     سفارشش گذشته، ولی هنوز یادآوری نگرفته است (محتوای سبد هم عوض نشده). */
+  try {
+    const abandoned = await countAbandonedCartsAwaiting(supabase);
+    rows.push({
+      key: "abandoned_carts",
+      title: "سبدهای رهاشده در انتظار یادآوری",
+      detail:
+        abandoned.count > 0
+          ? `${faNumber(abandoned.count)} مشتری سبد ذخیره‌شده دارد و ${faNumber(abandoned.hours)} ساعت سفارشی ثبت نکرده؛ یادآوری خودکار ساعتی می‌فرستد.`
+          : "سبد رهاشده‌ای در انتظار یادآوری نیست.",
+      count: abandoned.count,
+      href: "/admin/customers"
+    });
+  } catch (error) {
+    addError(error instanceof Error ? error.message : "خواندن سبدهای رهاشده انجام نشد؛ دوباره تلاش کنید.");
   }
 
   if (!yesterdayOrdersRes.error && !closeRes.error) {

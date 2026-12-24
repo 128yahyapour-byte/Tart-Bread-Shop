@@ -7,12 +7,14 @@ import { startSubscriptionScheduler } from "./subscription-scheduler.mjs";
 import { startWholesaleReminderScheduler } from "./wholesale-reminder-scheduler.mjs";
 import { startSmsInboxScheduler } from "./sms-inbox-scheduler.mjs";
 import { startSmsDeliveryScheduler } from "./sms-delivery-scheduler.mjs";
+import { startAbandonedCartScheduler } from "./abandoned-cart-reminder-scheduler.mjs";
 
 const stopScheduler = startBackupScheduler();
 const stopSubscriptions = startSubscriptionScheduler();
 const stopWholesaleReminders = startWholesaleReminderScheduler();
 const stopSmsInbox = startSmsInboxScheduler();
 const stopSmsDelivery = startSmsDeliveryScheduler();
+const stopAbandonedCart = startAbandonedCartScheduler();
 
 function stopAll() {
   stopScheduler();
@@ -20,6 +22,7 @@ function stopAll() {
   stopWholesaleReminders();
   stopSmsInbox();
   stopSmsDelivery();
+  stopAbandonedCart();
 }
 
 const server = spawn(process.execPath, ["server.js"], { stdio: "inherit", env: process.env });
