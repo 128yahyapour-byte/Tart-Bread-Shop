@@ -20,8 +20,8 @@ export default function ProductGallery({
 
   if (ordered.length === 0) {
     return (
-      <div style={transitionStyle} className="grid aspect-square place-items-center rounded-3xl bg-gradient-to-br from-tart-wheat to-[#efd9be]">
-        <span className="font-latin text-sm font-bold text-tart-brown/70">TART BREAD</span>
+      <div style={transitionStyle} className="grid aspect-square place-items-center rounded-panel bg-tart-surface-sunken">
+        <span className="font-latin text-sm font-medium text-tart-brown">TART BREAD</span>
       </div>
     );
   }
@@ -31,7 +31,15 @@ export default function ProductGallery({
   return (
     <div className="space-y-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img style={transitionStyle} src={current.url} srcSet={breadSrcSet(current.url)} sizes="(min-width: 768px) 50vw, 100vw" alt={current.alt_text ?? name} className="aspect-square w-full rounded-3xl bg-white object-contain p-3 shadow-[0_22px_60px_rgba(139,90,43,.14)]" decoding="async" />
+      <img
+        style={transitionStyle}
+        src={current.url}
+        srcSet={breadSrcSet(current.url)}
+        sizes="(min-width: 768px) 50vw, 100vw"
+        alt={current.alt_text ?? name}
+        className="aspect-square w-full rounded-panel border border-tart-line bg-tart-surface object-contain p-4 shadow-soft"
+        decoding="async"
+      />
       {ordered.length > 1 && (
         <div className="flex justify-center gap-2">
           {ordered.map((image, dot) => (
@@ -40,9 +48,16 @@ export default function ProductGallery({
               type="button"
               onClick={() => setIndex(dot)}
               aria-label={`تصویر ${dot + 1}`}
-              className={`h-2.5 rounded-full transition-all ${dot === index ? "w-8 bg-tart-red" : "w-2.5 bg-tart-charcoal/15"}`}
+              className="grid h-11 w-8 place-items-center rounded-lg"
               aria-pressed={dot === index}
-            />
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-2.5 w-2.5 rounded-full transition-colors ${
+                  dot === index ? "bg-tart-accent" : "bg-tart-charcoal/20"
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

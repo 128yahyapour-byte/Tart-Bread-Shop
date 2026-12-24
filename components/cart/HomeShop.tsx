@@ -6,6 +6,7 @@ import { breadSrcSet } from "@/lib/images";
 import { shopHomeCopy } from "@/lib/shop-content";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import { useCart } from "@/components/cart/CartProvider";
+import HairlineFigure from "@/components/system/HairlineFigure";
 import styles from "./HomeShop.module.css";
 
 export interface HomeProduct {
@@ -54,7 +55,7 @@ function HomeProductCard({ product }: { product: HomeProduct }) {
               decoding="async"
             />
           ) : (
-            <span className={styles.imageFallback}>TART BREAD</span>
+            <span className={styles.imageFallback}>نان تارت</span>
           )}
         </span>
         <h3 className={styles.productName}>{product.name}</h3>
@@ -157,7 +158,7 @@ export default function HomeShop({
   return (
     <div className={`${styles.homeRoot} home-shop-root`}>
       <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-5">
-        <h1 className="text-[clamp(1.125rem,3.2vw,1.375rem)] font-extrabold">{shopHomeCopy.title}</h1>
+        <h1 className="text-[clamp(1.25rem,3.2vw,1.5rem)] font-semibold">{shopHomeCopy.title}</h1>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-2 pt-3 sm:px-5">
@@ -186,6 +187,7 @@ export default function HomeShop({
 
         {visibleProducts.length === 0 ? (
           <div id="home-products" className={styles.emptyState}>
+            <HairlineFigure figure="terrain" label="قفسه‌های خالی نان" intensity={0.55} />
             <p>{shopHomeCopy.empty}</p>
           </div>
         ) : (

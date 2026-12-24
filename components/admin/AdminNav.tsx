@@ -59,7 +59,7 @@ export function NavLinks({ groups }: { groups: AdminNavGroup[] }) {
   );
 }
 
-/** کشوی منوی موبایل با دکمهٔ ☰ در هدر؛ بستن با Escape و کلیک بیرون */
+/** کشوی منوی موبایل با دکمهٔ همبرگری در هدر؛ بستن با Escape و کلیک بیرون */
 export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -84,9 +84,20 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="admin-mobile-nav"
-        className="rounded-full border border-tart-charcoal/10 bg-white px-3.5 py-2 text-xs font-bold text-tart-charcoal lg:hidden"
+        className="inline-flex items-center gap-1.5 rounded-full border border-tart-charcoal/10 bg-white px-3.5 py-2 text-xs font-bold text-tart-charcoal lg:hidden"
       >
-        ☰ منو
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        منو
       </button>
       {open && (
         <div

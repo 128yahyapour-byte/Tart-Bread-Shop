@@ -166,7 +166,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
               {product.is_featured && <span className="rounded-full bg-tart-gold/15 px-3 py-1 text-tart-brown">ویژهٔ تارت</span>}
             </div>
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-[clamp(1.875rem,4.2vw,2rem)] font-extrabold">{product.name}</h1>
+              <h1 className="text-[clamp(1.75rem,4.2vw,2rem)] font-semibold">{product.name}</h1>
               <FavoriteButton
                 productId={product.id}
                 isSignedIn={Boolean(session)}
@@ -174,10 +174,10 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                 returnTo={`/products/${product.slug}`}
               />
             </div>
-            {product.short_description && <p className="mt-3 text-sm leading-7 text-[#3d3d3d]">{product.short_description}</p>}
+            {product.short_description && <p className="mt-3 text-sm leading-7 text-tart-ink-soft">{product.short_description}</p>}
           </div>
 
-          <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
             {product.health_id && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-tart-green/10 px-3 py-1.5 text-tart-green">
                 ✓ {product.health_id}
@@ -191,9 +191,9 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
             {product.weight_grams && <span className="rounded-full bg-tart-cream px-3 py-1.5 font-nums text-tart-brown">{product.weight_grams.toLocaleString("fa-IR")} گرم</span>}
           </div>
 
-          {product.description && <p className="text-sm leading-8 text-[#3a3a3a]">{product.description}</p>}
+          {product.description && <p className="text-sm leading-8 text-tart-ink-soft">{product.description}</p>}
 
-          <ul className="divide-y divide-tart-charcoal/8 overflow-hidden rounded-2xl border border-tart-charcoal/6 bg-white text-sm">
+          <ul className="divide-y divide-tart-line overflow-hidden rounded-card border border-tart-line bg-tart-surface text-sm">
             <li className="flex items-start justify-between gap-4 px-4 py-3">
               <span className="text-tart-muted">وزن</span>
               <strong className="font-nums text-left">{product.weight_grams ? `${product.weight_grams.toLocaleString("fa-IR")} گرم` : "پس از تأیید مجتمع"}</strong>
@@ -262,20 +262,20 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
 
       {relatedProducts.length > 0 && (
         <section className="mt-14" aria-labelledby="related-title">
-          <h2 id="related-title" className="mb-4 text-xl font-extrabold">نان‌های مرتبط</h2>
+          <h2 id="related-title" className="mb-4 text-lg font-semibold">نان‌های مرتبط</h2>
           <div className="grid gap-5 sm:grid-cols-3">
             {relatedProducts.map((related: any) => {
               const relatedRemaining = !related.is_available_today ? 0 : dailyStockRemaining(related.daily_stock, dailyStockUsedToday(related));
               const relatedCover = related.product_images?.find((image: any) => image.is_cover) ?? related.product_images?.[0];
               return (
-                <div key={related.id} className="scroll-reveal rounded-3xl border border-tart-charcoal/6 bg-white p-4">
+                <div key={related.id} className="scroll-reveal rounded-card border border-tart-line bg-tart-surface p-4 shadow-soft">
                   <div className="relative mb-3">
-                    <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-white">
+                    <Link href={`/products/${related.slug}`} className="grid aspect-square place-items-center overflow-hidden rounded-inner bg-tart-surface-sunken">
                       {relatedCover ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={relatedCover.url} srcSet={breadSrcSet(relatedCover.url)} sizes="(min-width: 640px) 33vw, 100vw" alt={relatedCover.alt_text ?? related.name} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                       ) : (
-                        <span className="font-latin text-[10px] text-tart-brown/60">TART BREAD</span>
+                        <span className="text-xs text-tart-brown">نان تارت</span>
                       )}
                     </Link>
                     <FavoriteButton
@@ -286,8 +286,8 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                       className="absolute left-3 top-3 z-10"
                     />
                   </div>
-                  <h3 className="text-sm font-extrabold"><Link href={`/products/${related.slug}`} className="hover:text-tart-red">{related.name}</Link></h3>
-                  <p className="mt-1 font-nums text-xs text-tart-red-dark">{related.price > 0 ? formatToman(related.price, false) : "قیمت روز"}</p>
+                  <h3 className="text-sm font-semibold"><Link href={`/products/${related.slug}`} className="hover:text-tart-accent-strong">{related.name}</Link></h3>
+                  <p className="mt-1 font-nums text-sm font-semibold text-tart-accent-strong">{related.price > 0 ? formatToman(related.price, false) : "قیمت روز"}</p>
                   <AddToCartButton
                     productId={related.id}
                     slug={related.slug}

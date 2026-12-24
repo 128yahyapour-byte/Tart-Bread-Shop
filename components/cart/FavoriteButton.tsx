@@ -22,7 +22,7 @@ export default function FavoriteButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const positioned = className.includes("absolute");
-  const buttonClass = "grid h-10 w-10 place-items-center rounded-full border border-tart-charcoal/8 bg-white text-tart-red shadow-[0_4px_14px_rgba(26,26,26,.12)] transition hover:scale-105 hover:bg-tart-red/5";
+  const buttonClass = "grid h-10 w-10 place-items-center rounded-control border border-tart-line bg-tart-surface text-tart-accent shadow-soft transition-colors hover:border-tart-accent/40 hover:bg-tart-accent-soft";
   const label = saved ? "حذف از نان‌های محبوب" : "افزودن به نان‌های محبوب";
   const heart = (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

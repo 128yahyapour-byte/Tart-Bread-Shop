@@ -32,7 +32,21 @@ const config: Config = {
           muted: "var(--tart-muted)",
           green: "var(--tart-green)",
           warning: "var(--tart-warning)",
-          info: "var(--tart-info)"
+          info: "var(--tart-info)",
+          /* نقش‌های معنایی فروشگاه (هم‌راستا با توکن‌های Astryx) */
+          surface: "var(--tart-surface)",
+          "surface-raised": "var(--tart-surface-raised)",
+          "surface-sunken": "var(--tart-surface-sunken)",
+          line: "var(--tart-line)",
+          "line-strong": "var(--tart-line-strong)",
+          ink: "var(--tart-ink)",
+          "ink-soft": "var(--tart-ink-soft)",
+          accent: "var(--tart-accent)",
+          "accent-strong": "var(--tart-accent-strong)",
+          "accent-soft": "var(--tart-accent-soft)",
+          "on-dark": "var(--tart-on-dark)",
+          "on-dark-muted": "var(--tart-on-dark-muted)",
+          "on-dark-accent": "var(--tart-on-dark-accent)"
         },
         /* متغیرهای معنایی پنل مدیریت — فقط در محدودهٔ admin-shell تعریف می‌شوند */
         admin: {
@@ -89,6 +103,10 @@ const config: Config = {
         md: "16px",
         lg: "24px",
         xl: "32px",
+        control: "var(--tart-radius-control)",
+        inner: "var(--tart-radius-inner)",
+        card: "var(--tart-radius-card)",
+        panel: "var(--tart-radius-panel)",
         /* شعاع‌های توکن پوستهٔ تازه */
         "m3-sm": "var(--m3-radius-sm)",
         "m3-md": "var(--m3-radius-md)",
@@ -97,9 +115,9 @@ const config: Config = {
         "m3-full": "var(--m3-radius-full)"
       },
       boxShadow: {
-        soft: "0 4px 24px rgba(26,26,26,.06)",
-        hover: "0 12px 40px rgba(217,38,38,.18)",
-        card: "0 24px 60px rgba(26,26,26,.14)",
+        soft: "var(--tart-shadow-sm)",
+        hover: "var(--tart-shadow-md)",
+        card: "var(--tart-shadow-md)",
         /* سایه‌های نرم توکنی */
         "m3-1": "var(--m3-elev-1)",
         "m3-2": "var(--m3-elev-2)",

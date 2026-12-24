@@ -33,7 +33,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <CartProvider>
       <ViewTransitions />
-      <div className="flex min-h-dvh flex-col pb-[calc(108px+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="store-scope flex min-h-dvh flex-col pb-[calc(108px+env(safe-area-inset-bottom))] md:pb-0">
         <a href="#main" className="fixed -top-16 left-1/2 z-50 -translate-x-1/2 rounded-b-2xl bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(217,38,38,.35)] focus:top-0 focus:outline-none focus:ring-2 focus:ring-tart-charcoal/40">
           رفتن به محتوای اصلی
         </a>
@@ -58,7 +58,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                  className="inline-flex min-h-12 items-center justify-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
                 >
                   {item.label}
                 </Link>
@@ -75,7 +75,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 <Link
                   href="/info"
                   aria-haspopup="true"
-                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                  className="inline-flex min-h-12 items-center justify-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
                 >
                   اطلاعات
                 </Link>
@@ -85,7 +85,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="flex min-h-12 items-center rounded-xl px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                        className="flex min-h-12 items-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
                       >
                         {item.label}
                       </Link>
@@ -98,17 +98,17 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <StoreSearch />
               <a
                 href="tel:+985155253510"
-                className="hidden min-h-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red xl:inline-flex"
+                className="hidden min-h-12 items-center justify-center rounded-control border border-tart-line bg-tart-surface px-4 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong xl:inline-flex"
               >
                 ۰۵۱-۵۵۲۵۳۵۱۰
               </a>
               <Link
                 href="/account"
-                className="hidden min-h-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red sm:inline-flex"
+                className="hidden min-h-12 items-center justify-center rounded-control border border-tart-line bg-tart-surface px-4 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong sm:inline-flex"
               >
                 حساب من
               </Link>
-              <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 min-w-12 flex-none items-center justify-center gap-1.5 rounded-full bg-tart-red px-3 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark sm:gap-2 sm:px-4 sm:text-sm">
+              <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 min-w-12 flex-none items-center justify-center gap-2 rounded-control bg-tart-accent px-3 py-2.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-tart-accent-strong sm:px-4 sm:text-sm">
                 <span className="hidden sm:inline">سبد خرید</span>
                 <span className="sm:hidden">سبد</span>
                 <CartBadge />
@@ -120,7 +120,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-control px-3 py-2 text-xs font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
               >
                 {item.label}
               </Link>
@@ -135,7 +135,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             )}
             <Link
               href="/info"
-              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-control px-3 py-2 text-xs font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
             >
               اطلاعات
             </Link>
@@ -143,57 +143,57 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </header>
         {announcement && <AnnouncementBar announcement={announcement} />}
         <main id="main" className="flex-1">{children}</main>
-        <footer data-print-hide className="mt-16 bg-tart-charcoal pb-[calc(92px+env(safe-area-inset-bottom))] pt-14 text-[#efe6d8] md:pb-8">
+        <footer data-print-hide className="mt-16 bg-tart-charcoal pb-[calc(92px+env(safe-area-inset-bottom))] pt-14 text-tart-on-dark md:pb-8">
           <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 lg:grid-cols-4">
             <div>
-              <strong className="text-white">مجتمع نان تارت</strong>
-              <p className="mt-3 max-w-xs text-sm leading-8 text-[#cabfb0]">
+              <strong className="text-tart-on-dark">مجتمع نان تارت</strong>
+              <p className="mt-3 max-w-xs text-sm leading-8 text-tart-on-dark-muted">
                 ما نام کاشمر را با نان کاشمر پرآوازه می‌کنیم. پخت با عشق از سال ۱۳۸۹؛ نخستین واحد تولیدی
                 کاشمر با مجوز بهداشتی دانشگاه علوم پزشکی و آزمایشگاه کنترل کیفیت.
               </p>
-              <p className="mt-4 text-sm font-bold text-[#f2b0b0]">پخت با عشق · کاشمر · از ۱۳۸۹</p>
+              <p className="mt-4 text-sm font-medium text-tart-on-dark-accent">پخت با عشق در کاشمر، از سال ۱۳۸۹</p>
             </div>
             <div>
-              <h2 className="mb-3 text-sm font-extrabold text-white">مجتمع</h2>
-              <ul className="space-y-2 text-sm text-[#cabfb0]">
-                <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">مجتمع نان تارت</Link></li>
-                <li><Link href="/about-founder" className="inline-flex min-h-11 items-center hover:text-white">محمد یحیی‌پور</Link></li>
-                <li><Link href="/honors" className="inline-flex min-h-11 items-center hover:text-white">افتخارات و فعالیت صنفی</Link></li>
-                <li><Link href="/schedule" className="inline-flex min-h-11 items-center hover:text-white">برنامهٔ پخت روزانه</Link></li>
+              <h2 className="mb-3 text-sm font-semibold text-tart-on-dark">مجتمع</h2>
+              <ul className="space-y-2 text-sm text-tart-on-dark-muted">
+                <li><Link href="/about" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">مجتمع نان تارت</Link></li>
+                <li><Link href="/about-founder" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">محمد یحیی‌پور</Link></li>
+                <li><Link href="/honors" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">افتخارات و فعالیت صنفی</Link></li>
+                <li><Link href="/schedule" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">برنامهٔ پخت روزانه</Link></li>
               </ul>
             </div>
             <div>
-              <h2 className="mb-3 text-sm font-extrabold text-white">دسترسی سریع و اطلاعات</h2>
-              <ul className="space-y-2 text-sm text-[#cabfb0]">
-                <li><Link href="/products" className="inline-flex min-h-11 items-center hover:text-white">نان‌های تارت</Link></li>
-                <li><Link href="/b2b" className="inline-flex min-h-11 items-center hover:text-white">فروش عمده و نانوایی‌های کاشمر</Link></li>
-                <li><Link href="/faq" className="inline-flex min-h-11 items-center hover:text-white">پرسش‌های متداول</Link></li>
-                <li><Link href="/testimonials" className="inline-flex min-h-11 items-center hover:text-white">بازخورد مشتریان</Link></li>
-                <li><Link href="/blog" className="inline-flex min-h-11 items-center hover:text-white">مجلهٔ نان تارت</Link></li>
-                <li><Link href="/shipping" className="inline-flex min-h-11 items-center hover:text-white">ارسال و بازگشت</Link></li>
-                <li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">حریم خصوصی</Link></li>
-                <li><Link href="/terms" className="inline-flex min-h-11 items-center hover:text-white">قوانین استفاده و خرید</Link></li>
+              <h2 className="mb-3 text-sm font-semibold text-tart-on-dark">دسترسی سریع و اطلاعات</h2>
+              <ul className="space-y-2 text-sm text-tart-on-dark-muted">
+                <li><Link href="/products" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">نان‌های تارت</Link></li>
+                <li><Link href="/b2b" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">فروش عمده و نانوایی‌های کاشمر</Link></li>
+                <li><Link href="/faq" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">پرسش‌های متداول</Link></li>
+                <li><Link href="/testimonials" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">بازخورد مشتریان</Link></li>
+                <li><Link href="/blog" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">مجلهٔ نان تارت</Link></li>
+                <li><Link href="/shipping" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">ارسال و بازگشت</Link></li>
+                <li><Link href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">حریم خصوصی</Link></li>
+                <li><Link href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">قوانین استفاده و خرید</Link></li>
               </ul>
             </div>
             <div>
-              <h2 className="mb-3 text-sm font-extrabold text-white">تماس</h2>
-              <ul className="space-y-2 text-sm text-[#cabfb0]">
-                <li><a href="tel:+985155253510" className="font-bold text-[#f2b0b0]">۰۵۱-۵۵۲۵۳۵۱۰</a></li>
+              <h2 className="mb-3 text-sm font-semibold text-tart-on-dark">تماس</h2>
+              <ul className="space-y-2 text-sm text-tart-on-dark-muted">
+                <li><a href="tel:+985155253510" className="inline-flex min-h-11 items-center font-semibold text-tart-on-dark-accent">۰۵۱-۵۵۲۵۳۵۱۰</a></li>
                 <li>کاشمر، بلوار سید مرتضی، انتهای میلان، سازمان تعاون روستایی</li>
                 <li>هر روز، از ۶:۰۰ تا ۲۲:۰۰</li>
-                <li className="flex gap-3 pt-1">
-                  <a href="https://instagram.com/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-white">اینستاگرام</a>
-                  <a href="https://t.me/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-white">تلگرام</a>
-                  <Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">صفحهٔ تماس</Link>
+                <li className="flex gap-4 pt-1">
+                  <a href="https://instagram.com/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">اینستاگرام</a>
+                  <a href="https://t.me/nantart" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">تلگرام</a>
+                  <Link href="/contact" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">صفحهٔ تماس</Link>
                 </li>
-                <li className="font-latin text-xs tracking-[0.18em] text-[#a99e90]">TART BREAD · KASHMAR</li>
+                <li className="text-xs text-tart-on-dark-muted">نان تارت کاشمر</li>
               </ul>
             </div>
           </div>
-          <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
-            <span>© {jalaliYear} مجتمع نان تارت · کاشمر</span>
-            <span>طراحی شده توسط <a href="https://128y.ir" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold hover:text-white">۱۲۸Y</a></span>
-            <a href="#main" className="inline-flex min-h-11 items-center hover:text-white">بازگشت به بالا ↑</a>
+          <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-tart-on-dark-muted">
+            <span>© {jalaliYear} مجتمع نان تارت، کاشمر</span>
+            <span>طراحی شده توسط <a href="https://128y.ir" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold transition-colors hover:text-tart-on-dark">۱۲۸Y</a></span>
+            <a href="#main" className="inline-flex min-h-11 items-center transition-colors hover:text-tart-on-dark">بازگشت به بالا ↑</a>
           </div>
         </footer>
         <nav aria-label="نوار سریع سفارش" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">

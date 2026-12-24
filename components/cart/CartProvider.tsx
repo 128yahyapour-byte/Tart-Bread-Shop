@@ -191,7 +191,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       </div>
       {toast && (
         <div key={toast.id} className="tart-toast" aria-hidden="true">
-          <span className="tart-toast-icon" aria-hidden="true">✓</span>
+          <span className="tart-toast-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+              <path d="m5 12 4.5 4.5L19 7" />
+            </svg>
+          </span>
           <span>{toast.text}</span>
         </div>
       )}

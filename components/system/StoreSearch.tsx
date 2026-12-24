@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import HairlineFigure from "@/components/system/HairlineFigure";
 
 interface CatalogProduct {
   id: string;
@@ -24,12 +26,12 @@ function BreadMark({ product }: { product: CatalogProduct }) {
   if (product.image) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-10 w-10 flex-none rounded-full border border-tart-charcoal/10 bg-white object-cover" />
+      <img src={product.image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-10 w-10 flex-none rounded-control border border-tart-line bg-tart-surface object-cover" />
     );
   }
   return (
-    <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-full border border-tart-charcoal/10 bg-tart-cream">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-tart-brown">
+    <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-control border border-tart-line bg-tart-surface-sunken">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-tart-brown">
         <path d="M6 11c0-4 2.7-6 6-6s6 2 6 6c0 2-.8 3-1.5 3.5V19a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-4.5C6.8 14 6 13 6 11Z" />
         <path d="M9.5 10v2M12 9.5V12M14.5 10v2" />
       </svg>
@@ -39,24 +41,27 @@ function BreadMark({ product }: { product: CatalogProduct }) {
 
 function SkeletonRow() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white px-3 py-3" aria-hidden="true">
-      <span className="shimmer h-10 w-10 rounded-full bg-tart-charcoal/8" />
-      <span className="shimmer h-4 w-40 rounded-full bg-tart-charcoal/8" />
+    <div className="flex items-center gap-3 rounded-2xl bg-tart-surface px-3 py-3" aria-hidden="true">
+      <span className="h-10 w-10 rounded-control bg-tart-surface-sunken" />
+      <span className="h-4 w-40 rounded-md bg-tart-surface-sunken" />
     </div>
   );
 }
 
 /**
- * جست‌وجوی سربرگ: روی دکمهٔ ذره‌بین در هدر باز می‌شود، یک‌بار فهرست نان‌ها را
- * می‌گیرد و همان‌جا بر اساس نام و دسته فیلتر می‌کند. بستن با Escape، دکمه یا
- * کلیک بیرون؛ فوکوس به دکمهٔ آغازگر برمی‌گردد و داخل لایه حبس می‌ماند.
+ * جست‌وجوی فرمان فروشگاه (الهام‌گرفته از command-menu در 21st):
+ * با ⌘K / Ctrl+K یا دکمهٔ ذره‌بین باز می‌شود، فهرست نان‌ها را یک‌بار می‌گیرد،
+ * با نام و دسته فیلتر می‌کند و با کلیدهای بالا/پایین و Enter قابل استفاده است.
+ * بستن با Escape، دکمه یا کلیک بیرون؛ فوکوس به دکمهٔ آغازگر برمی‌گردد و داخل لایه حبس می‌ماند.
  */
 export default function StoreSearch() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -65,14 +70,18 @@ export default function StoreSearch() {
   const close = useCallback(() => {
     setOpen(false);
     setQuery("");
+    setActiveIndex(0);
     openerRef.current?.focus();
   }, []);
 
   const openOverlay = useCallback(() => {
     setOpen(true);
+    setQuery("");
+    setActiveIndex(0);
     if (!loadedRef.current) {
       loadedRef.current = true;
       setLoading(true);
+      setLoadError(false);
       fetch("/api/catalog", { headers: { "Cache-Control": "no-store" } })
         .then((response) => response.json())
         .then((payload) => {
@@ -84,6 +93,26 @@ export default function StoreSearch() {
     }
   }, []);
 
+  const normalizedQuery = query.trim();
+  const results = useMemo(
+    () => products.filter((product) => matches(product, normalizedQuery)),
+    [products, normalizedQuery]
+  );
+  const visibleResults = normalizedQuery ? results : results.slice(0, 8);
+  const active = visibleResults.length ? Math.min(activeIndex, visibleResults.length - 1) : -1;
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (open) close();
+        else openOverlay();
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, [open, close, openOverlay]);
+
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
@@ -91,6 +120,23 @@ export default function StoreSearch() {
       if (event.key === "Escape") {
         event.preventDefault();
         close();
+        return;
+      }
+      if (event.key === "ArrowDown" && visibleResults.length) {
+        event.preventDefault();
+        setActiveIndex((index) => (Math.min(index, visibleResults.length - 1) + 1) % visibleResults.length);
+        return;
+      }
+      if (event.key === "ArrowUp" && visibleResults.length) {
+        event.preventDefault();
+        setActiveIndex((index) => (Math.min(index, visibleResults.length - 1) - 1 + visibleResults.length) % visibleResults.length);
+        return;
+      }
+      if (event.key === "Enter" && active >= 0 && visibleResults[active]) {
+        event.preventDefault();
+        const target = visibleResults[active];
+        close();
+        router.push(`/products/${target.slug}`);
         return;
       }
       if (event.key === "Tab" && sheetRef.current) {
@@ -114,10 +160,12 @@ export default function StoreSearch() {
       window.clearTimeout(timer);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, close]);
+  }, [open, close, visibleResults, active, router]);
 
-  const normalizedQuery = query.trim();
-  const results = products.filter((product) => matches(product, normalizedQuery));
+  useEffect(() => {
+    if (!open || active < 0) return;
+    document.getElementById(`store-search-option-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   return (
     <>
@@ -127,10 +175,12 @@ export default function StoreSearch() {
         onClick={openOverlay}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-tart-charcoal/10 bg-white text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red"
+        aria-keyshortcuts="Meta+K Control+K"
+        title="جست‌وجوی نان‌ها (⌘K)"
+        className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-control border border-tart-line bg-tart-surface text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong"
       >
         <span className="sr-only">جست‌وجوی نان‌ها</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
           <circle cx="11" cy="11" r="6.5" />
           <path d="m20 20-3.4-3.4" />
         </svg>
@@ -146,11 +196,11 @@ export default function StoreSearch() {
           />
           <div
             ref={sheetRef}
-            className="absolute inset-x-0 inset-y-0 mx-auto flex max-w-3xl flex-col bg-tart-cream shadow-[0_24px_80px_rgba(26,26,26,.28)] motion-reduce:transition-none"
+            className="absolute inset-x-0 inset-y-0 mx-auto flex max-w-3xl flex-col bg-tart-cream shadow-card"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-tart-charcoal/8 px-5 pb-4 pt-5">
+            <div className="flex items-start justify-between gap-3 border-b border-tart-line px-5 pb-4 pt-5">
               <div className="relative w-full">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-tart-muted">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-tart-muted">
                   <circle cx="11" cy="11" r="6.5" />
                   <path d="m20 20-3.4-3.4" />
                 </svg>
@@ -158,17 +208,23 @@ export default function StoreSearch() {
                   ref={inputRef}
                   type="search"
                   inputMode="search"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="store-search-results"
+                  aria-autocomplete="list"
+                  aria-activedescendant={active >= 0 ? `store-search-option-${active}` : undefined}
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="جست‌وجوی نان یا دسته… مثل تنوری"
+                  onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }}
+                  placeholder="جست‌وجوی نان یا دسته؛ مثلاً تنوری"
                   aria-label="جست‌وجوی نان‌ها"
-                  className="w-full rounded-full border border-tart-charcoal/10 bg-white py-3.5 pr-12 pl-5 text-base font-semibold text-tart-charcoal outline-none placeholder:text-sm placeholder:font-normal placeholder:text-tart-muted focus:border-tart-red/50 focus:ring-2 focus:ring-tart-red/20"
+                  className="w-full rounded-control border border-tart-line-strong bg-tart-surface py-3.5 pr-12 pl-16 text-base font-medium text-tart-ink outline-none placeholder:text-sm placeholder:font-normal placeholder:text-tart-muted focus:border-tart-accent focus:ring-2 focus:ring-tart-accent/15"
                 />
+                <kbd className="pointer-events-none absolute left-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-tart-line bg-tart-cream px-1.5 py-0.5 font-latin text-[11px] text-tart-muted sm:block">Esc</kbd>
               </div>
               <button
                 type="button"
                 onClick={close}
-                className="mt-1 grid h-10 w-10 flex-none place-items-center rounded-full border border-tart-charcoal/10 bg-white text-lg font-bold text-tart-muted transition hover:border-tart-red/40 hover:text-tart-red"
+                className="mt-1 grid h-12 w-12 flex-none place-items-center rounded-control border border-tart-line bg-tart-surface text-lg font-medium text-tart-muted transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong"
               >
                 <span aria-hidden="true">×</span>
                 <span className="sr-only">بستن</span>
@@ -185,33 +241,29 @@ export default function StoreSearch() {
               )}
 
               {!loading && loadError && (
-                <div className="rounded-2xl bg-white p-6 text-center text-sm leading-7 text-tart-muted" role="alert">
+                <div className="rounded-2xl border border-tart-line bg-tart-surface p-6 text-center text-sm leading-7 text-tart-muted" role="alert">
                   خواندن نان‌ها انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.
                 </div>
               )}
 
-              {!loading && !loadError && results.length === 0 && (
-                <div className="rounded-2xl bg-white p-8 text-center">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mx-auto h-10 w-10 text-tart-brown/50">
-                    <circle cx="11" cy="11" r="6.5" />
-                    <path d="m20 20-3.4-3.4" />
-                    <path d="M8.5 11h5" />
-                  </svg>
+              {!loading && !loadError && visibleResults.length === 0 && (
+                <div className="rounded-panel border border-tart-line bg-tart-surface p-8 text-center">
+                  <HairlineFigure figure="terrain" label="نتیجه‌ای پیدا نشد" intensity={0.6} style={{ maxWidth: 180 }} />
                   <p className="mt-3 text-sm leading-7 text-tart-muted">
                     نانی با این نام یا دسته پیدا نشد. عبارت کوتاه‌تری بنویسید یا فهرست کامل نان‌ها را ببینید.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setQuery("")}
-                      className="rounded-full border border-tart-charcoal/10 bg-tart-cream px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40"
+                      onClick={() => { setQuery(""); setActiveIndex(0); inputRef.current?.focus(); }}
+                      className="min-h-12 rounded-control border border-tart-line bg-tart-cream px-4 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40"
                     >
                       پاک کردن
                     </button>
                     <button
                       type="button"
                       onClick={close}
-                      className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2.5 text-sm font-bold text-tart-charcoal transition hover:border-tart-red/40"
+                      className="min-h-12 rounded-control border border-tart-line bg-tart-surface px-4 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40"
                     >
                       بستن
                     </button>
@@ -219,35 +271,52 @@ export default function StoreSearch() {
                 </div>
               )}
 
-              {!loading && !loadError && results.length > 0 && (
-                <ul className="space-y-2">
-                  {results.map((product) => (
-                    <li key={product.id}>
-                      <Link
-                        href={`/products/${product.slug}`}
-                        onClick={close}
-                        className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3 py-2.5 transition hover:bg-tart-cream"
+              {!loading && !loadError && visibleResults.length > 0 && (
+                <>
+                  <p className="mb-2 px-1 text-xs text-tart-muted" aria-live="polite">
+                    {normalizedQuery ? `${visibleResults.length.toLocaleString("fa-IR")} نتیجه` : "نان‌های تارت"}
+                  </p>
+                  <ul id="store-search-results" role="listbox" aria-label="نتایج جست‌وجو" className="space-y-2">
+                    {visibleResults.map((product, index) => (
+                      <li
+                        key={product.id}
+                        id={`store-search-option-${index}`}
+                        role="option"
+                        aria-selected={index === active}
+                        onMouseEnter={() => setActiveIndex(index)}
                       >
-                        <BreadMark product={product} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-extrabold text-tart-charcoal">{product.name}</span>
-                          {product.category && (
-                            <span className="mt-1 inline-flex rounded-full bg-tart-red/8 px-2.5 py-0.5 text-[11px] font-bold text-tart-red-dark">
-                              {product.category}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                            product.availableToday ? "bg-tart-green/10 text-tart-green" : "bg-tart-charcoal/6 text-tart-muted"
+                        <Link
+                          href={`/products/${product.slug}`}
+                          onClick={close}
+                          tabIndex={-1}
+                          className={`flex min-h-14 items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${
+                            index === active
+                              ? "border-tart-accent/40 bg-tart-accent-soft"
+                              : "border-transparent bg-tart-surface hover:bg-tart-cream"
                           }`}
                         >
-                          {product.availableToday ? "موجود امروز" : "امروز پخت نمی‌شود"}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                          <BreadMark product={product} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-tart-ink">{product.name}</span>
+                            {product.category && (
+                              <span className="mt-1 inline-flex rounded-md bg-tart-accent-soft px-2 py-0.5 text-xs font-medium text-tart-accent-strong">
+                                {product.category}
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className={`flex flex-none items-center gap-1.5 text-xs font-medium ${
+                              product.availableToday ? "text-tart-green" : "text-tart-muted"
+                            }`}
+                          >
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                            {product.availableToday ? "موجود امروز" : "امروز پخت نمی‌شود"}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
           </div>

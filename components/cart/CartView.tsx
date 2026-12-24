@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import RelatedBreads from "@/components/cart/RelatedBreads";
+import HairlineFigure from "@/components/system/HairlineFigure";
 import { formatToman } from "@/lib/money";
 import type { CartQuotePayload } from "@/lib/cart-quote";
 import { breadSrcSet } from "@/lib/images";
@@ -96,10 +97,11 @@ export default function CartView() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-3xl border border-tart-charcoal/8 bg-white p-10 text-center">
-        <h2 className="text-xl font-extrabold">سبدتان خالی است.</h2>
+      <div className="rounded-panel border border-tart-line bg-tart-surface p-8 text-center">
+        <HairlineFigure figure="basket" label="سبد خرید خالی" intensity={0.6} />
+        <h2 className="text-xl font-semibold">سبدتان خالی است</h2>
         <p className="mt-2 text-sm text-tart-muted">از میان نان‌های تازهٔ تارت انتخاب کنید.</p>
-        <Link href="/products" className="mt-5 inline-block rounded-full bg-tart-red px-7 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
+        <Link href="/products" className="mt-5 inline-flex min-h-12 items-center rounded-control bg-tart-accent px-6 text-sm font-semibold text-white transition-colors hover:bg-tart-accent-strong">
           دیدن نان‌ها
         </Link>
       </div>
@@ -131,8 +133,8 @@ export default function CartView() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/products/${item.slug}`} data-view-transition="product-cart" className="min-w-0 break-words text-sm font-extrabold leading-6 hover:text-tart-red">{item.name}</Link>
-                    <button type="button" onClick={() => remove(item.productId)} aria-label={`حذف ${item.name} از سبد`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-tart-red/30 px-3.5 py-1.5 text-xs font-bold text-tart-red transition hover:bg-tart-red/8">
+                    <Link href={`/products/${item.slug}`} data-view-transition="product-cart" className="min-w-0 break-words text-sm font-semibold leading-6 hover:text-tart-red">{item.name}</Link>
+                    <button type="button" onClick={() => remove(item.productId)} aria-label={`حذف ${item.name} از سبد`} className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-tart-red/30 px-3 py-1.5 text-xs font-semibold text-tart-red transition-colors hover:bg-tart-red/8">
                       حذف
                     </button>
                   </div>
@@ -159,14 +161,14 @@ export default function CartView() {
             </div>
           );
         })}
-        <button type="button" onClick={() => clear()} className="inline-flex min-h-11 items-center rounded-full px-1 text-xs font-bold text-tart-red-dark">
+        <button type="button" onClick={() => clear()} className="inline-flex min-h-11 items-center rounded-control px-2 text-xs font-semibold text-tart-red-dark">
           خالی‌کردن سبد
         </button>
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-          <h2 className="mb-3 text-base font-extrabold">کد تخفیف</h2>
+        <div className="rounded-2xl border border-tart-line bg-tart-surface p-5 shadow-soft">
+          <h2 className="mb-3 text-base font-semibold">کد تخفیف</h2>
           <div className="flex gap-2">
             <input
               value={code}
@@ -197,7 +199,7 @@ export default function CartView() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+        <div className="rounded-2xl border border-tart-line bg-tart-surface p-5 shadow-soft">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><strong className="font-nums">{formatToman(subtotal, false)}</strong></div>
             {appliedDiscounts.length > 0 ? appliedDiscounts.map((entry) => (
@@ -216,7 +218,7 @@ export default function CartView() {
           </div>
           <Link
             href="/checkout"
-            className="mt-4 block rounded-full bg-tart-red py-3.5 text-center font-bold text-white shadow-[0_8px_24px_rgba(217,38,38,.28)] transition hover:bg-tart-red-dark"
+            className="mt-4 flex min-h-12 items-center justify-center rounded-control bg-tart-accent px-4 text-center font-semibold text-white shadow-soft transition-colors hover:bg-tart-accent-strong"
           >
             ادامه به تسویه
           </Link>

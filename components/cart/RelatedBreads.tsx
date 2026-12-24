@@ -61,27 +61,27 @@ export default function RelatedBreads({
 
   return (
     <section className={`${className}`} aria-labelledby="related-breads-title">
-      <h2 id="related-breads-title" className="mb-4 text-xl font-extrabold">همراه با این نان</h2>
+      <h2 id="related-breads-title" className="mb-4 text-lg font-semibold">همراه با این نان</h2>
       <div className="grid gap-4 sm:grid-cols-3">
         {visible.map((bread) => (
-          <article key={bread.id} className="flex flex-col rounded-2xl border border-tart-charcoal/6 bg-white p-3">
+          <article key={bread.id} className="flex flex-col rounded-card border border-tart-line bg-tart-surface p-3 shadow-soft">
             <div className="flex items-start gap-3">
-              <Link href={`/products/${bread.slug}`} className="grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-xl bg-tart-cream" aria-label={`مشاهدهٔ ${bread.name}`}>
+              <Link href={`/products/${bread.slug}`} className="grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-inner bg-tart-surface-sunken" aria-label={`مشاهدهٔ ${bread.name}`}>
                 {bread.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={bread.image} srcSet={breadSrcSet(bread.image)} sizes="64px" alt={bread.name} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                 ) : (
-                  <span className="font-latin text-[8px] text-tart-brown/60">TART</span>
+                  <span className="text-[11px] text-tart-brown">نان تارت</span>
                 )}
               </Link>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-extrabold leading-6">
-                  <Link href={`/products/${bread.slug}`} className="break-words hover:text-tart-red">{bread.name}</Link>
+                <h3 className="text-sm font-semibold leading-6">
+                  <Link href={`/products/${bread.slug}`} className="break-words hover:text-tart-accent-strong">{bread.name}</Link>
                 </h3>
-                <p className="mt-1 font-nums text-[11px] text-tart-muted">
+                <p className="mt-1 font-nums text-xs text-tart-muted">
                   {bread.weightGrams ? `${bread.weightGrams.toLocaleString("fa-IR")} گرم` : "وزن پس از تأیید"}
                 </p>
-                <p className="mt-1 font-nums text-xs font-bold text-tart-red-dark">
+                <p className="mt-1 font-nums text-sm font-semibold text-tart-accent-strong">
                   {bread.price > 0 ? formatToman(bread.price) : "قیمت روز تماس"}
                 </p>
               </div>

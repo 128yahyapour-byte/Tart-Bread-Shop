@@ -373,12 +373,12 @@ export default function OrderTrackingClient({
       {order.is_gift && (
         <section className="hidden print:block" aria-label="فاکتور هدیه">
           <div className="p-6 text-center">
-            <strong className="text-2xl font-black text-tart-red">نان تارت</strong>
-            <p className="mt-1 font-latin text-[10px] font-bold tracking-[0.22em] text-tart-charcoal/60">TART BREAD</p>
+            <strong className="text-2xl font-semibold text-tart-accent">نان تارت</strong>
+            <p className="mt-1 font-latin text-xs font-medium text-tart-ink-soft">TART BREAD</p>
           </div>
           <div className="mx-auto max-w-md p-6 text-right">
             <h1 className="text-lg font-extrabold">فاکتور هدیه</h1>
-            <p className="mt-1 text-xs text-tart-muted">شمارهٔ سفارش: {order.order_number} · {order.delivery_date ? formatJalali(order.delivery_date, true) : "—"}</p>
+            <p className="mt-1 text-xs text-tart-muted">شمارهٔ سفارش: {order.order_number}، {order.delivery_date ? formatJalali(order.delivery_date, true) : "—"}</p>
             {order.gift_message && (
               <div className="mt-4 rounded-2xl border border-tart-red/25 bg-tart-red/5 p-4 text-center">
                 <p className="text-sm font-bold">پیام روی کارت هدیه</p>
@@ -394,7 +394,7 @@ export default function OrderTrackingClient({
               ))}
             </ul>
             <div className="mt-5 border-t border-tart-charcoal/10 pt-4 text-xs leading-7 text-tart-muted">
-              <p>روز و بازهٔ تحویل: {order.delivery_time_slot ?? "—"} {order.delivery_date ? `· ${formatJalali(order.delivery_date, true)}` : ""}</p>
+              <p>روز و بازهٔ تحویل: {order.delivery_time_slot ?? "—"} {order.delivery_date ? `، ${formatJalali(order.delivery_date, true)}` : ""}</p>
               <p>{order.delivery_method === "pickup" ? "دریافت حضوری از مجتمع نان تارت — کاشمر، بلوار سید مرتضی" : "ارسال با پیک در کاشمر"}</p>
               <p className="mt-3 text-center text-sm font-bold text-tart-red">با آرزوی لحظه‌های خوش</p>
             </div>
@@ -404,7 +404,7 @@ export default function OrderTrackingClient({
       <div className="mx-auto max-w-3xl px-5 py-10 print:hidden">
       {justCreated && (
         <div className="mb-6 rounded-3xl border border-tart-green/30 bg-tart-green/8 p-6 text-center">
-          <h1 className="text-2xl font-extrabold text-tart-green">سفارش شما ثبت شد!</h1>
+          <h1 className="text-2xl font-semibold text-tart-green">سفارش شما ثبت شد</h1>
           <p className="mt-2 text-sm leading-7">شمارهٔ پیگیری را نگه دارید و وضعیت را در همین صفحه دنبال کنید.</p>
         </div>
       )}
@@ -496,13 +496,13 @@ export default function OrderTrackingClient({
           <div>
             <p className="text-xs text-tart-muted">تحویل</p>
             <p>{order.delivery_method === "pickup" ? "حضوری از مجتمع (بلوار سید مرتضی)" : `پیک — ${order.delivery_address ?? ""}`}</p>
-            <p className="text-xs text-tart-muted">{order.delivery_time_slot ?? ""} {order.delivery_date ? `· ${formatJalali(order.delivery_date, true)}` : ""}</p>
+            <p className="text-xs text-tart-muted">{order.delivery_time_slot ?? ""} {order.delivery_date ? `، ${formatJalali(order.delivery_date, true)}` : ""}</p>
           </div>
           {!viewerIsGiftRecipient && (
           <div>
             <p className="text-xs text-tart-muted">پرداخت</p>
             <p>{order.payment_method === "card_to_card" ? "کارت‌به‌کارت" : order.payment_method === "bank_transfer" ? "حواله / واریز بانکی" : order.payment_method === "wholesale_credit" ? "اعتباری عمده" : order.payment_method === "online" ? (isTestPayment ? "زرین‌پال آنلاین (آزمایشی)" : "زرین‌پال آنلاین") : "پرداخت در محل"}</p>
-            <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده ✓" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : order.payment_method === "wholesale_credit" ? "در انتظار تسویهٔ فاکتور" : "در انتظار پرداخت"}</p>
+            <p className="text-xs text-tart-muted">{order.payment_status === "paid" ? "پرداخت‌شده" : order.payment_status === "refunded" ? "بازپرداخت‌شده" : order.payment_status === "failed" ? "پرداخت ناموفق" : order.payment_method === "cash_on_delivery" ? "پرداخت هنگام تحویل" : order.payment_method === "wholesale_credit" ? "در انتظار تسویهٔ فاکتور" : "در انتظار پرداخت"}</p>
             {order.payment_method === "online" && order.payment_status !== "paid" && order.payment_status !== "refunded" && (
               <button type="button" onClick={() => void continueOnlinePayment()} disabled={paymentBusy} className="mt-2 rounded-full bg-tart-red px-4 py-2 text-xs font-bold text-white disabled:opacity-60">
                 {paymentBusy ? "در حال اتصال…" : "ادامهٔ پرداخت آنلاین"}

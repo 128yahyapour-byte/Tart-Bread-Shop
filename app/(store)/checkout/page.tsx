@@ -29,9 +29,8 @@ export default async function CheckoutPage() {
     : [{ data: [] }, { data: null }, { data: null }, { data: null }];
   const cardPaymentDetails = getCardPaymentDetails(paymentSetting?.value);
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
-      <p className="text-xs font-bold text-tart-red-dark">گام آخر</p>
-      <h1 className="mb-7 mt-1 text-[clamp(1.875rem,4.2vw,2rem)] font-extrabold">تسویه سفارش</h1>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-5">
+      <h1 className="mb-7 text-[clamp(1.75rem,4.2vw,2rem)] font-semibold">تسویه سفارش</h1>
       <CheckoutFlow
         session={
           session

@@ -396,7 +396,7 @@ export default function CheckoutFlow({
         <ol className="flex gap-2 text-xs font-bold">
           {stepTitles.map((title, index) => (
             <li key={title} className={`flex-1 rounded-full px-3 py-2 text-center font-nums ${step === index + 1 ? "bg-tart-red text-white" : step > index + 1 ? "bg-tart-green/10 text-tart-green" : "bg-white text-tart-muted"}`}>
-              {`${(index + 1).toLocaleString("fa-IR")} · ${title}`}
+              {`${(index + 1).toLocaleString("fa-IR")}، ${title}`}
             </li>
           ))}
         </ol>
@@ -773,12 +773,12 @@ export default function CheckoutFlow({
                 {pointsDiscount > 0 && <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز ({faNumber(pointsToRedeem)})</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>}
                 {walletUsed > 0 && <div className="flex justify-between text-tart-green"><span>مصرف کیف پول</span><span className="font-nums">− {formatToman(walletUsed, false)}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-tart-muted">ارسال</span><span className="text-left text-xs">{delivery.method === "pickup" ? "حضوری — بدون هزینه" : selectedZone ? `${selectedZone.name} — ${formatToman(shippingEstimate, false)}` : "محدودهٔ ارسال انتخاب نشده"}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs font-nums">{delivery.slot || "—"} · {delivery.date ? jalaliDisplay(delivery.date) : "—"}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-tart-muted">زمان تحویل</span><span className="text-left text-xs font-nums">{delivery.slot || "—"}، {delivery.date ? jalaliDisplay(delivery.date) : "—"}</span></div>
                 {gift.enabled && !isWholesaleBuyer && (
                   <div className="flex justify-between gap-3 rounded-xl bg-tart-gold/10 p-2.5">
                     <span className="font-bold text-tart-brown">هدیه برای {gift.recipientName.trim() || "—"}</span>
                     <span className="text-left text-xs text-tart-brown">
-                      {gift.message.trim() ? `«${gift.message.trim()}» · ` : ""}{gift.recipientPhone}
+                      {gift.message.trim() ? `«${gift.message.trim()}»، ` : ""}{gift.recipientPhone}
                     </span>
                   </div>
                 )}
@@ -892,7 +892,7 @@ export default function CheckoutFlow({
           <h2 className="mb-2 text-base font-extrabold">نکته‌ها</h2>
           <p>سفارش شما «پیش‌ثبت» می‌شود و پس از تأیید مجتمع قطعی است.</p>
           <p>پس از ثبت، شمارهٔ سفارش برای پیگیری به شما نشان داده می‌شود.</p>
-          <p dir="ltr" className="text-xs text-tart-muted">۵۱-۵۵۲۵۳۵۱۰ · پخت با عشق</p>
+          <p dir="ltr" className="text-xs text-tart-muted">۰۵۱-۵۵۲۵۳۵۱۰، پخت با عشق</p>
         </div>
       </aside>
     </div>

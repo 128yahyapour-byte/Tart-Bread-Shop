@@ -53,10 +53,10 @@ export default function NotifyMeButton({
         aria-pressed={waiting}
         disabled={busy || waiting}
         onClick={() => void requestWait()}
-        className={`w-full rounded-xl border py-2.5 text-xs font-bold transition disabled:cursor-default ${
+        className={`w-full min-h-12 rounded-control border py-2.5 text-xs font-semibold transition-colors disabled:cursor-default ${
           waiting
             ? "border-tart-green/30 bg-tart-green/10 text-tart-green disabled:opacity-100"
-            : "border-tart-charcoal/10 bg-tart-cream text-tart-charcoal hover:border-tart-red/40 hover:text-tart-red disabled:opacity-60"
+            : "border-tart-line bg-tart-cream text-tart-ink hover:border-tart-accent/40 hover:text-tart-accent-strong disabled:opacity-60"
         }`}
       >
         {waiting ? "به شما خبر می‌دهیم" : busy ? "در حال ثبت…" : "خبرم کن"}
@@ -64,7 +64,7 @@ export default function NotifyMeButton({
       {notice && (
         <p
           role={notice.type === "err" ? "alert" : "status"}
-          className={`mt-2 rounded-xl px-3 py-2 text-[10px] leading-5 ${
+          className={`mt-2 rounded-control px-3 py-2 text-xs leading-5 ${
             notice.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-gold/15 text-tart-brown"
           }`}
         >

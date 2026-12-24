@@ -60,7 +60,7 @@ export default function AppHeader({
         {leading ? <div className="flex shrink-0 items-center">{leading}</div> : null}
         {title ? (
           <div
-            className="min-w-0 flex-1 truncate font-display font-bold text-on-surface transition-all duration-200 motion-reduce:transition-none"
+            className="min-w-0 flex-1 truncate font-display font-bold text-on-surface transition-colors duration-200 motion-reduce:transition-none"
             style={{
               fontSize: compact ? "var(--m3-type-title-medium)" : "var(--m3-type-title-large)",
               transitionTimingFunction: "var(--m3-ease-standard)"

@@ -7,6 +7,7 @@ import { formatToman, faNumber } from "@/lib/money";
 import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import { useCart } from "@/components/cart/CartProvider";
+import HairlineFigure from "@/components/system/HairlineFigure";
 import styles from "./ProductCatalog.module.css";
 
 type CatalogProduct = {
@@ -222,8 +223,7 @@ export default function ProductCatalog({
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 md:py-10">
         <div className={styles.pageHeading}>
           <div>
-            <p className="text-xs font-bold text-tart-red-dark">فروشگاه نان تارت</p>
-            <h1 className="mt-1 text-[clamp(1.875rem,4.6vw,2.25rem)] font-extrabold">نان تازه، انتخاب شما</h1>
+            <h1 className="text-[clamp(1.75rem,4.6vw,2rem)] font-semibold">نان تازه، انتخاب شما</h1>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">دسته‌تان را انتخاب کنید و موجودی امروز را ببینید.</p>
           </div>
         </div>
@@ -232,7 +232,6 @@ export default function ProductCatalog({
           {featuredProduct ? (
             <button type="button" className={styles.featureTile} onClick={(event) => openSheet(featuredProduct, event.currentTarget)}>
               <span className={styles.featureCopy}>
-                <span className={styles.featureEyebrow}>پیشنهاد تارت</span>
                 <strong>{featuredProduct.name}</strong>
                 <span className={styles.featurePrice}>{featuredProduct.price > 0 ? formatToman(featuredProduct.price, false) : "قیمت روز تماس"}</span>
                 <span className={styles.featureLink}>مشاهده و انتخاب</span>
@@ -306,7 +305,7 @@ export default function ProductCatalog({
 
         <div className={styles.listHeading}>
           <h2 id="product-grid-title">همهٔ نان‌ها</h2>
-          <span>{faNumber(totalCount)} نتیجه · صفحهٔ {faNumber(filters.page)} از {faNumber(pages)}</span>
+          <span>{faNumber(totalCount)} نتیجه، صفحهٔ {faNumber(filters.page)} از {faNumber(pages)}</span>
         </div>
 
         <div id="product-grid" className={styles.productGrid} aria-labelledby="product-grid-title" aria-busy={isPending}>
@@ -351,12 +350,7 @@ export default function ProductCatalog({
             );
           }) : (
             <div className={styles.emptyState}>
-              <span className={styles.emptyMark} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 12c0-3.3 3.6-6 8-6s8 2.7 8 6c0 1.6-.9 3-2.4 3.9-.9.5-1.4 1.3-1.6 2.1H9.9c-.1-.8-.7-1.6-1.6-2.1C6.9 15 4 13.6 4 12Z" />
-                  <path d="M9 9.5c1.4-1.4 5-1.9 6.6-.6" />
-                </svg>
-              </span>
+              <HairlineFigure figure="terrain" label="جست‌وجوی بی‌نتیجه" intensity={0.55} />
               <h3>نانی با این مشخصات پیدا نشد</h3>
               <p>دسته یا فیلتر قیمت را عوض کنید تا انتخاب‌های بیشتری ببینید.</p>
               <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); navigate({ category: "", q: "", min: "", max: "", availability: "", page: 1 }); }}>پاک کردن فیلترها</button>
@@ -421,7 +415,7 @@ export default function ProductCatalog({
               <div className={styles.sheetOrderRow}>
                 <div>
                   <small>قیمت هر بسته</small>
-                  <strong className={styles.sheetPrice}>{activeProduct.price > 0 ? formatToman(activeProduct.price) : "قیمت روز · تماس"}</strong>
+                  <strong className={styles.sheetPrice}>{activeProduct.price > 0 ? formatToman(activeProduct.price) : "قیمت روز تماس"}</strong>
                 </div>
                 {activeProduct.price > 0 && (
                   <div className={styles.quantityPicker} aria-label="انتخاب تعداد">
@@ -431,11 +425,11 @@ export default function ProductCatalog({
                   </div>
                 )}
               </div>
-              {added && <p className={styles.addedMessage} role="status">به سبد خرید اضافه شد.</p>}
+              {added && <p className={styles.addedMessage} role="status">به سبد خرید اضافه شد</p>}
               <div className={styles.sheetActions}>
                 {activeProduct.price > 0 ? (
                   <button type="button" className={`${styles.sheetAddButton} motion-press`} onClick={addSelectedProduct} disabled={activeProduct.remaining === 0 || (activeProduct.remaining > 0 && activeProduct.remaining < activeProduct.minQty)}>
-                    {activeProduct.remaining === 0 ? "امروز ناموجود است" : added ? "به سبد اضافه شد ✓" : `افزودن ${faNumber(quantity)} بسته به سبد`}
+                    {activeProduct.remaining === 0 ? "امروز ناموجود است" : added ? "به سبد اضافه شد" : `افزودن ${faNumber(quantity)} بسته به سبد`}
                   </button>
                 ) : <a className={styles.sheetAddButton} href="tel:+985155253510">تماس برای قیمت روز</a>}
                 <Link href={`/products/${activeProduct.slug}`} className={styles.detailsLink}>جزئیات محصول</Link>

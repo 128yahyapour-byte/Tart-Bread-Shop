@@ -82,6 +82,7 @@ function comparisonLine(comparison: KpiComparison): { text: string; tone: "up" |
 type KpiCard = {
   label: string;
   value: string;
+  href?: string;
   compare?: { text: string; tone: "up" | "down" | "quiet" };
   change?: { text: string; up: boolean } | null;
   sub?: string;
@@ -101,16 +102,27 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+    <section className={`relative rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]${href ? " transition hover:border-tart-red/25" : ""}`}>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-extrabold">{title}</h2>
+          <h2 className="text-base font-extrabold">
+            {href ? (
+              <Link
+                href={href}
+                className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-tart-red/40"
+              >
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h2>
           {hint && <p className="mt-0.5 text-[11px] leading-5 text-tart-muted">{hint}</p>}
         </div>
         {href && (
-          <Link href={href} className="shrink-0 text-xs font-bold text-tart-red-dark">
+          <span aria-hidden="true" className="shrink-0 text-xs font-bold text-tart-red-dark">
             {linkLabel}
-          </Link>
+          </span>
         )}
       </div>
       {children}
@@ -291,36 +303,42 @@ export default async function AdminDashboardPage({
         {
           label: "فروش امروز",
           value: formatToman(kpis.salesToday),
+          href: can("reports.view") ? "/admin/reports" : undefined,
           compare: comparisonLine(kpis.comparisons.sales),
           sub: `کل دیروز: ${formatToman(kpis.salesYesterday)}`
         },
         {
           label: "سفارش‌های امروز",
           value: faNumber(kpis.ordersToday),
+          href: can("orders.view") ? "/admin/orders" : undefined,
           compare: comparisonLine(kpis.comparisons.orders),
           sub: `کل دیروز: ${faNumber(kpis.ordersYesterday)}`
         },
         {
           label: "میانگین ارزش سفارش",
           value: kpis.ordersToday > 0 ? formatToman(kpis.avgToday) : "—",
+          href: can("reports.view") ? "/admin/reports" : undefined,
           change: kpis.ordersToday > 0 ? changePercent(kpis.avgToday, kpis.avgYesterday) : null,
           sub: `دیروز: ${kpis.ordersYesterday > 0 ? formatToman(kpis.avgYesterday) : "—"}`
         },
         {
           label: "سفارش‌های در انتظار",
           value: faNumber(kpis.pending),
+          href: can("orders.view") ? "/admin/orders" : undefined,
           compare: comparisonLine(kpis.comparisons.pending),
           sub: "جدید تا آمادهٔ تحویل"
         },
         {
           label: "تحویل‌شدهٔ امروز",
           value: faNumber(kpis.deliveredToday),
+          href: can("orders.view") ? "/admin/orders?status=delivered" : undefined,
           change: null,
           sub: `لغوشده امروز: ${faNumber(kpis.cancelledToday)}`
         },
         {
           label: "مشتریان جدید امروز",
           value: faNumber(kpis.newCustomers),
+          href: can("customers.view") ? "/admin/customers" : undefined,
           compare: comparisonLine(kpis.comparisons.newCustomers),
           sub: `امروز ${formatJalali(new Date(), true)}`
         }
@@ -439,32 +457,38 @@ export default async function AdminDashboardPage({
           <h2 id="daily-flow-title" className="text-base font-extrabold">مسیر امروز</h2>
           <p className="mt-0.5 text-[11px] text-tart-muted">سه کاری که هر روز به این ترتیب خوب است انجام شود.</p>
           <ol className="mt-3 grid gap-2 sm:grid-cols-3">
-            <li className="rounded-xl bg-tart-cream p-3">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۱</span>
-              <p className="mt-2 text-xs font-bold">هشدارهای امروز را ببینید</p>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="font-nums text-[11px] text-tart-muted">{faNumber(alerts.length)} مورد در انتظار</span>
-                <Link href="/admin/alerts" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
-              </div>
+            <li>
+              <Link href="/admin/alerts" className="block rounded-xl bg-tart-cream p-3 transition hover:bg-tart-red/5">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۱</span>
+                <p className="mt-2 text-xs font-bold">هشدارهای امروز را ببینید</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="font-nums text-[11px] text-tart-muted">{faNumber(alerts.length)} مورد در انتظار</span>
+                  <span className="text-[11px] font-bold text-tart-red-dark">رفتن ←</span>
+                </div>
+              </Link>
             </li>
-            <li className="rounded-xl bg-tart-cream p-3">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۲</span>
-              <p className="mt-2 text-xs font-bold">سفارش‌های جدید را تأیید کنید</p>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="font-nums text-[11px] text-tart-muted">{faNumber(kpis?.newOrders ?? 0)} سفارش جدید</span>
-                <Link href="/admin/orders?status=new" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
-              </div>
+            <li>
+              <Link href="/admin/orders?status=new" className="block rounded-xl bg-tart-cream p-3 transition hover:bg-tart-red/5">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۲</span>
+                <p className="mt-2 text-xs font-bold">سفارش‌های جدید را تأیید کنید</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="font-nums text-[11px] text-tart-muted">{faNumber(kpis?.newOrders ?? 0)} سفارش جدید</span>
+                  <span className="text-[11px] font-bold text-tart-red-dark">رفتن ←</span>
+                </div>
+              </Link>
             </li>
             {can("cash_drawer.view") && (
-              <li className="rounded-xl bg-tart-cream p-3">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۳</span>
-                <p className="mt-2 text-xs font-bold">صندوق دیروز را ببندید</p>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className={`text-[11px] font-bold ${data.cash?.yesterdayClosed ? "text-tart-green" : "text-tart-red-dark"}`}>
-                    {data.cash?.yesterdayClosed || (kpis?.ordersYesterday ?? 0) === 0 ? "انجام شد" : "بسته نشده"}
-                  </span>
-                  <Link href="/admin/cash-drawer" className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
-                </div>
+              <li>
+                <Link href="/admin/cash-drawer" className="block rounded-xl bg-tart-cream p-3 transition hover:bg-tart-red/5">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-tart-red text-[11px] font-bold text-white">۳</span>
+                  <p className="mt-2 text-xs font-bold">صندوق دیروز را ببندید</p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className={`text-[11px] font-bold ${data.cash?.yesterdayClosed ? "text-tart-green" : "text-tart-red-dark"}`}>
+                      {data.cash?.yesterdayClosed || (kpis?.ordersYesterday ?? 0) === 0 ? "انجام شد" : "بسته نشده"}
+                    </span>
+                    <span className="text-[11px] font-bold text-tart-red-dark">رفتن ←</span>
+                  </div>
+                </Link>
               </li>
             )}
           </ol>
@@ -473,32 +497,47 @@ export default async function AdminDashboardPage({
 
       {kpiCards.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {kpiCards.map((card) => (
-            <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-              <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
-              <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">{card.value}</b>
-              {card.compare && (
-                <span
-                  className={`mt-1 block text-[11px] font-bold ${
-                    card.compare.tone === "up"
-                      ? "text-tart-green"
-                      : card.compare.tone === "down"
-                        ? "text-tart-red"
-                        : "font-semibold text-tart-muted"
-                  }`}
-                >
-                  {card.compare.text}
-                </span>
-              )}
-              {card.change ? (
-                <span className={`mt-1 block text-[11px] font-bold ${card.change.up ? "text-tart-green" : "text-tart-red"}`}>
-                  {card.change.text}
-                </span>
-              ) : card.sub ? (
-                <span className={`block text-[11px] text-tart-muted ${card.compare ? "mt-0.5" : "mt-1"}`}>{card.sub}</span>
-              ) : null}
-            </div>
-          ))}
+          {kpiCards.map((card) => {
+            const body = (
+              <>
+                <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
+                <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">{card.value}</b>
+                {card.compare && (
+                  <span
+                    className={`mt-1 block text-[11px] font-bold ${
+                      card.compare.tone === "up"
+                        ? "text-tart-green"
+                        : card.compare.tone === "down"
+                          ? "text-tart-red"
+                          : "font-semibold text-tart-muted"
+                    }`}
+                  >
+                    {card.compare.text}
+                  </span>
+                )}
+                {card.change ? (
+                  <span className={`mt-1 block text-[11px] font-bold ${card.change.up ? "text-tart-green" : "text-tart-red"}`}>
+                    {card.change.text}
+                  </span>
+                ) : card.sub ? (
+                  <span className={`block text-[11px] text-tart-muted ${card.compare ? "mt-0.5" : "mt-1"}`}>{card.sub}</span>
+                ) : null}
+              </>
+            );
+            return card.href ? (
+              <Link
+                key={card.label}
+                href={card.href}
+                className="block rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] transition hover:border-tart-red/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40"
+              >
+                {body}
+              </Link>
+            ) : (
+              <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+                {body}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -511,18 +550,20 @@ export default async function AdminDashboardPage({
           ) : (
             <ul className="space-y-2">
               {alerts.map((alert) => (
-                <li key={alert.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tart-cream px-3 py-2.5">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-tart-red/10 text-xs font-bold text-tart-red-dark">!</span>
-                    <div className="min-w-0">
-                      <strong className="block text-xs">{alert.title}</strong>
-                      <p className="mt-0.5 text-[11px] leading-5 text-tart-muted">{alert.detail}</p>
+                <li key={alert.key}>
+                  <Link href={alert.href} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tart-cream px-3 py-2.5 transition hover:bg-tart-red/5">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-tart-red/10 text-xs font-bold text-tart-red-dark">!</span>
+                      <div className="min-w-0">
+                        <strong className="block text-xs">{alert.title}</strong>
+                        <p className="mt-0.5 text-[11px] leading-5 text-tart-muted">{alert.detail}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-tart-red px-2.5 py-0.5 text-[10px] font-bold text-white">{faNumber(alert.count)}</span>
-                    <Link href={alert.href} className="text-[11px] font-bold text-tart-red-dark">رفتن ←</Link>
-                  </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-tart-red px-2.5 py-0.5 text-[10px] font-bold text-white">{faNumber(alert.count)}</span>
+                      <span className="text-[11px] font-bold text-tart-red-dark">رفتن ←</span>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -733,7 +774,7 @@ export default async function AdminDashboardPage({
                     <li key={entry.status}>
                       <Link
                         href={`/admin/orders?status=${encodeURIComponent(entry.status)}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-tart-cream px-2.5 py-1 text-[10px] font-bold transition hover:bg-tart-red/8 hover:text-tart-red-dark"
+                        className="relative z-10 inline-flex items-center gap-1 rounded-full bg-tart-cream px-2.5 py-1 text-[10px] font-bold transition hover:bg-tart-red/8 hover:text-tart-red-dark"
                       >
                         {entry.label}
                         <span className="font-nums">{faNumber(entry.count)}</span>
@@ -768,7 +809,7 @@ export default async function AdminDashboardPage({
               <ul className="divide-y divide-tart-charcoal/6 text-sm">
                 {data.recentOrders.map((order) => (
                   <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                    <Link href={`/admin/orders/${order.id}`} dir="ltr" className="font-latin text-xs font-bold text-tart-red-dark">
+                    <Link href={`/admin/orders/${order.id}`} dir="ltr" className="relative z-10 font-latin text-xs font-bold text-tart-red-dark">
                       {order.order_number}
                     </Link>
                     <span className="text-xs">{order.customer_name}</span>
@@ -802,7 +843,7 @@ export default async function AdminDashboardPage({
                 <ul className="space-y-2.5 text-sm">
                   {data.lowStock.map((product) => (
                     <li key={product.id} className="flex items-center justify-between gap-2 rounded-xl bg-tart-cream px-3 py-2.5">
-                      <Link href={`/admin/products/${product.id}`} className="text-xs font-bold">{product.name}</Link>
+                      <Link href={`/admin/products/${product.id}`} className="relative z-10 text-xs font-bold">{product.name}</Link>
                       <span className={`font-nums text-xs font-bold ${product.remaining <= 2 ? "text-tart-red" : "text-tart-brown"}`}>
                         {product.remaining > 0
                           ? `${faNumber(product.remaining)} باقی‌مانده از ${faNumber(product.dailyStock)}`

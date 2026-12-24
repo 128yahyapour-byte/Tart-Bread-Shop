@@ -59,10 +59,10 @@ export const shopHomeCopy = {
   outToday: "ناموجود امروز",
   lowTodayPrefix: "فقط",
   lowTodaySuffix: "عدد",
-  empty: "محصولی برای فروش نیست.",
+  empty: "محصولی برای فروش نیست",
   priceByCall: "قیمت روز تماس",
   missingConfig: "فروشگاه هنوز به پایگاه‌داده وصل نشده است؛ کمی بعد دوباره تلاش کنید.",
   loadError: "خواندن محصولات انجام نشد؛ صفحه را تازه کنید.",
   addLabel: "افزودن به سبد",
-  addedLabel: "به سبد اضافه شد ✓"
+  addedLabel: "به سبد اضافه شد"
 } as const;
