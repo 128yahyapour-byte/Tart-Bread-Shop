@@ -4,6 +4,8 @@ import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
 import { reverseZarinpalPayment } from "@/lib/payments/zarinpal";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { sendOrderEventSms } from "@/lib/notifications";
+import { refundedSmsMessage } from "@/lib/order";
 
 export const dynamic = "force-dynamic";
 
@@ -39,5 +41,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 
   await logAdminAction(guard.admin.id, "refund_order_zarinpal", "order", order.id, { payment_status: order.payment_status }, { payment_status: "refunded", refund_ref: order.payment_authority }, requestMeta(request));
+  /* پیامک انجام بازگشت وجه به مشتری */
+  await sendOrderEventSms(order.id, refundedSmsMessage(order.order_number));
   return NextResponse.json({ ok: true, message: String(order.payment_authority).startsWith("TEST-") ? `پرداخت آزمایشی سفارش «${order.order_number}» بازپرداخت شد.` : `پرداخت سفارش «${order.order_number}» با زرین‌پال ریورس شد.` });
 }

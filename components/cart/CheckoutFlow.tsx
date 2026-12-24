@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman, faNumber } from "@/lib/money";
 import type { CardPaymentDetails } from "@/lib/payment-details";
@@ -38,7 +37,6 @@ export default function CheckoutFlow({
   /** کد معرف ثبت‌شده هنگام ثبت‌نام؛ در فرایند خرید کادر جدا ندارد و فقط روی سرور اعمال می‌شود */
   referralCode?: string;
 }) {
-  const router = useRouter();
   const { items, clear, ready } = useCart();
   const isSignedIn = Boolean(session);
   /* مشتری واردشده گام «اطلاعات تماس» را ندارد؛ نام و شماره از حساب او می‌آید */
@@ -370,8 +368,8 @@ export default function CheckoutFlow({
         return;
       }
       clear();
-      router.push(`/orders/${result.orderNumber}?new=1`);
-      router.refresh();
+      /* رفتن مستقیم و کامل به صفحهٔ وضعیت سفارش؛ کوکی پیگیری همین لحظه تازه ثبت شده و صفحه بدون پرسیدن دوباره باز می‌شود */
+      window.location.assign(`/orders/${encodeURIComponent(result.orderNumber)}?new=1`);
     } catch {
       setError("ارتباط برقرار نشد؛ دوباره تلاش کنید. با ارسال دوباره، سفارش تکراری ثبت نمی‌شود.");
     } finally {

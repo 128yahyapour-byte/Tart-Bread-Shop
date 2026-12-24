@@ -3,6 +3,8 @@ import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { sendOrderEventSms } from "@/lib/notifications";
+import { receiptRejectedSmsMessage } from "@/lib/order";
 
 export const dynamic = "force-dynamic";
 
@@ -78,5 +80,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     .maybeSingle();
   if (error || !updated) return NextResponse.json({ ok: false, message: "ثبت نتیجهٔ بررسی ناموفق بود؛ وضعیت رسید هم‌زمان تغییر کرده است." }, { status: 409 });
   await logAdminAction(guard.admin.id, "reject_order_receipt", "order", params.id, { receipt_status: order.receipt_status }, { receipt_status: "rejected", note }, requestMeta(request));
+  /* پیامک رد رسید با دلیل کوتاه و پیوند بارگذاری رسید تازه */
+  await sendOrderEventSms(params.id, receiptRejectedSmsMessage(order.order_number, note));
   return NextResponse.json({ ok: true, message: `رسید سفارش «${order.order_number}» رد شد؛ مشتری می‌تواند رسید دیگری بارگذاری کند.` });
 }

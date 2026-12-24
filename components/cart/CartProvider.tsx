@@ -176,7 +176,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const remove = (productId: string) => setItems((previous) => previous.filter((entry) => entry.productId !== productId));
-  const clear = () => setItems([]);
+  /* پاک‌کردن سبد بی‌درنگ در حافظهٔ مرورگر هم نوشته می‌شود تا بعد از ثبت سفارش و رفتن به صفحهٔ بعد، سبد قدیمی برنگردد */
+  const clear = () => {
+    setItems([]);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* حالت خصوصی مرورگر */
+    }
+  };
   const replace = (nextItems: CartItem[]) => {
     replacePending.current = true;
     setItems(nextItems);

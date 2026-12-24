@@ -4,6 +4,8 @@ import { isTestPaymentAuthority, verifyZarinpalPayment } from "@/lib/payments/za
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { sendOrderEventSms } from "@/lib/notifications";
+import { paymentConfirmedSmsMessage, paymentFailedSmsMessage } from "@/lib/order";
 import type { DbClient } from "@/lib/db-client";
 
 export const dynamic = "force-dynamic";
@@ -121,17 +123,24 @@ export async function GET(request: Request) {
   }
   const isTestPayment = isTestPaymentAuthority(authority);
   if (order.payment_status === "paid") return orderRedirect(request, order.order_number, "success");
-  if (status !== "OK") {
-    await supabase.from("orders").update({ payment_status: "failed" }).eq("id", order.id).eq("payment_status", "pending");
+
+  /* ثبت ناموفق‌شدن پرداخت و پیامک آن به مشتری (فقط وقتی همین درخواست وضعیت را عوض کرده) */
+  const markFailed = async () => {
+    const { data: failed } = await supabase
+      .from("orders")
+      .update({ payment_status: "failed" })
+      .eq("id", order.id)
+      .eq("payment_status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (failed) await sendOrderEventSms(order.id, paymentFailedSmsMessage(order.order_number));
     return orderRedirect(request, order.order_number, "failed");
-  }
-  if (!isTestPayment && !env.zarinpalMerchantId) return orderRedirect(request, order.order_number, "failed");
+  };
+  if (status !== "OK") return markFailed();
+  if (!isTestPayment && !env.zarinpalMerchantId) return markFailed();
 
   const verification = await verifyZarinpalPayment(authority, Number(order.total));
-  if (!verification.ok) {
-    await supabase.from("orders").update({ payment_status: "failed" }).eq("id", order.id).eq("payment_status", "pending");
-    return orderRedirect(request, order.order_number, "failed");
-  }
+  if (!verification.ok) return markFailed();
 
   const { data: updated, error } = await supabase
     .from("orders")
@@ -144,6 +153,9 @@ export async function GET(request: Request) {
   if (!updated) {
     const { data: current } = await supabase.from("orders").select("payment_status").eq("id", order.id).maybeSingle();
     if (current?.payment_status !== "paid") return orderRedirect(request, order.order_number, "failed");
+  } else {
+    /* پیامک تأیید پرداخت به مشتری */
+    await sendOrderEventSms(order.id, paymentConfirmedSmsMessage(order.order_number));
   }
   return orderRedirect(request, order.order_number, "success");
 }

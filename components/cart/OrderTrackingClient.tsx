@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman } from "@/lib/money";
@@ -58,6 +58,43 @@ const methodLabels: Record<string, string> = {
 const RESCHEDULE_NOTE = "تغییر زمان تحویل توسط مشتری";
 /** یادداشت تاریخچه هنگام لغو سفارش توسط مشتری */
 const CANCEL_NOTE = "لغو سفارش توسط مشتری";
+/** فاصلهٔ تازه‌سازی خودکار وضعیت و زمان تقریبی آماده‌شدن (بدون رفرش صفحه) */
+const LIVE_POLL_MS = 20_000;
+
+interface LiveOrderUpdate {
+  status: string;
+  payment_status: string;
+  receipt_status: string | null;
+  receipt_review_note: string | null;
+  delivery_date: string | null;
+  delivery_time_slot: string | null;
+  estimated_ready_at: string | null;
+  eta?: OrderEta | null;
+  history: { to_status: string; note: string | null; created_at: string }[];
+}
+
+/** امضای کوتاه وضعیت سفارش برای تشخیص تغییر واقعی و جلوگیری از رندر بی‌مورد */
+function liveSignature(source: {
+  status: string;
+  payment_status: string;
+  receipt_status: string | null;
+  receipt_review_note: string | null;
+  delivery_date: string | null;
+  delivery_time_slot: string | null;
+  eta?: OrderEta | null;
+  history: { to_status: string }[];
+}): string {
+  return JSON.stringify([
+    source.status,
+    source.payment_status,
+    source.receipt_status,
+    source.receipt_review_note,
+    source.delivery_date,
+    source.delivery_time_slot,
+    source.eta?.value ?? "",
+    source.history?.length ?? 0
+  ]);
+}
 
 export default function OrderTrackingClient({
   orderNumber,
@@ -68,7 +105,8 @@ export default function OrderTrackingClient({
   cardPaymentDetails,
   today,
   viewerIsGiftRecipient = false,
-  canCancelOrder = false
+  canCancelOrder = false,
+  giftCode = ""
 }: {
   orderNumber: string;
   initialOrder: TrackingOrder | null;
@@ -79,6 +117,8 @@ export default function OrderTrackingClient({
   today: string;
   viewerIsGiftRecipient?: boolean;
   canCancelOrder?: boolean;
+  /** کد پیگیری هدیه برای گیرنده‌ای که با نشست خریدار وارد نشده */
+  giftCode?: string;
 }) {
   const [order, setOrder] = useState(initialOrder);
   const router = useRouter();
@@ -101,11 +141,50 @@ export default function OrderTrackingClient({
   }, [initialOrder]);
 
   const liveStatus = order?.status;
+  const liveOrderNumber = order?.order_number;
+  const orderRef = useRef(order);
+  orderRef.current = order;
+  const [lastLiveCheck, setLastLiveCheck] = useState<Date | null>(null);
+  const [liveNotice, setLiveNotice] = useState("");
   useEffect(() => {
-    if (!liveStatus || !["new", "confirmed", "baking", "ready", "out_for_delivery"].includes(liveStatus)) return;
-    const timer = window.setInterval(() => router.refresh(), 60_000);
-    return () => window.clearInterval(timer);
-  }, [liveStatus, router]);
+    if (!liveNotice) return;
+    const timer = window.setTimeout(() => setLiveNotice(""), 6000);
+    return () => window.clearTimeout(timer);
+  }, [liveNotice]);
+
+  /* تازه‌سازی بی‌صدای وضعیت، تحویل و زمان تقریبی آماده‌شدن؛ بدون رفرش صفحه */
+  useEffect(() => {
+    if (!liveOrderNumber || !liveStatus) return;
+    if (!["new", "confirmed", "baking", "ready", "out_for_delivery"].includes(liveStatus)) return;
+    let active = true;
+    const poll = async () => {
+      if (document.hidden) return;
+      try {
+        const query = giftCode ? `?gift=${encodeURIComponent(giftCode)}` : "";
+        const response = await fetch(`/api/orders/${encodeURIComponent(liveOrderNumber)}/live${query}`, { cache: "no-store" });
+        const result = await response.json();
+        if (!active || !response.ok || !result?.ok || !result.live) return;
+        const live = result.live as LiveOrderUpdate;
+        setLastLiveCheck(new Date());
+        const current = orderRef.current;
+        if (!current || liveSignature(live) === liveSignature(current)) return;
+        const statusChanged = live.status !== current.status;
+        setOrder((previous) => (previous ? { ...previous, ...live } : previous));
+        setLiveNotice(statusChanged ? `وضعیت سفارش تازه شد: ${statusLabels[live.status] ?? live.status}` : "اطلاعات و زمان سفارش تازه شد.");
+      } catch {
+        /* قطعی موقت شبکه؛ نوبت بعدی دوباره تلاش می‌کند */
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), LIVE_POLL_MS);
+    const onVisible = () => { if (!document.hidden) void poll(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [liveOrderNumber, liveStatus, giftCode]);
 
   const canReschedule = !viewerIsGiftRecipient && (order?.status === "new" || order?.status === "confirmed");
   const [rescheduleDate, setRescheduleDate] = useState(
@@ -410,6 +489,15 @@ export default function OrderTrackingClient({
       )}
       {paymentResult === "success" && <p role="status" className="mb-5 rounded-2xl bg-tart-green/10 p-4 text-sm font-bold text-tart-green">{isTestPayment ? "پرداخت آزمایشی تأیید شد و به سفارش شما پیوست." : "پرداخت زرین‌پال تأیید شد و به سفارش شما پیوست."}</p>}
       {paymentResult === "failed" && <p role="alert" className="mb-5 rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">پرداخت انجام نشد یا از درگاه بازگشتید؛ اگر سفارش آنلاین است، می‌توانید دوباره به درگاه بروید.</p>}
+      {liveNotice && (
+        <p role="status" className="mb-4 rounded-2xl bg-tart-green/10 p-3.5 text-sm font-bold text-tart-green">{liveNotice}</p>
+      )}
+      {!cancelled && order.status !== "delivered" && (
+        <p className="mb-4 text-[11px] leading-6 text-tart-muted">
+          وضعیت و زمان تقریبی آماده‌شدن بدون رفرش صفحه هر {(LIVE_POLL_MS / 1000).toLocaleString("fa-IR")} ثانیه تازه می‌شود
+          {lastLiveCheck ? ` · آخرین بررسی ${lastLiveCheck.toLocaleTimeString("fa-IR")}` : ""}.
+        </p>
+      )}
 
       <section className="rounded-3xl border border-tart-charcoal/8 bg-white p-6 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">

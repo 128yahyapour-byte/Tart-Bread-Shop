@@ -4,7 +4,9 @@ import { canAccessOrder } from "@/lib/order-access";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { DELIVERY_SLOTS, isDeliveryDate, isDeliveryMethod } from "@/lib/delivery-slots";
-import { rescheduleMessage } from "@/lib/order";
+import { rescheduleMessage, deliveryRescheduledSmsMessage } from "@/lib/order";
+import { sendOrderEventSms } from "@/lib/notifications";
+import { formatJalali } from "@/lib/jalali";
 import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +73,12 @@ export async function POST(request: Request, { params }: { params: { orderNumber
     const raw = error?.message ?? "";
     const status = raw.includes("reschedule:") || raw.includes("checkout:blackout") ? 409 : 503;
     return NextResponse.json({ ok: false, message: rescheduleMessage(raw) }, { status, headers: noStore });
+  }
+
+  /* پیامک تأیید زمان تازهٔ تحویل؛ خطای آن پاسخ موفق را خراب نمی‌کند */
+  if (!data.unchanged) {
+    const whenDate = new Date(`${parsed.data.date}T12:00:00+03:30`);
+    await sendOrderEventSms(order.id, deliveryRescheduledSmsMessage(order.order_number, `${formatJalali(whenDate, true)}، بازهٔ ${parsed.data.slot}`));
   }
 
   return NextResponse.json(

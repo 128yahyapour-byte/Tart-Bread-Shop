@@ -11,11 +11,13 @@ export async function notifyOrderStatus(
   orderNumber: string,
   phone: string,
   email?: string | null,
-  customerName?: string
+  customerName?: string,
+  smsMessage?: string
 ): Promise<{ smsSent: boolean; emailSent: boolean; pushSent: number }> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { smsSent: false, emailSent: false, pushSent: 0 };
   const message = orderStatusMessage(orderNumber, status);
+  const smsText = smsMessage ?? message;
   const subject = status === "new" ? `ثبت سفارش ${orderNumber} در نان تارت` : `به‌روزرسانی سفارش ${orderNumber}`;
   const emailText = `سلام${customerName ? ` ${customerName}` : ""}،\n${message}\nشمارهٔ سفارش: ${orderNumber}\nپیگیری: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir"}/orders/${orderNumber}`;
 
@@ -35,7 +37,7 @@ export async function notifyOrderStatus(
     : Promise.resolve({ sent: 0, failed: 0, removed: 0 });
 
   const [sms, emailResult, push] = await Promise.all([
-    sendSms(phone, message, "order_status"),
+    sendSms(phone, smsText, "order_status"),
     sendNotificationEmail(email, subject, emailText),
     pushTask
   ]);
@@ -55,4 +57,23 @@ export async function notifyOrderStatus(
     }
   }
   return { smsSent: sms.sent, emailSent: emailResult, pushSent: push.sent };
+}
+
+/**
+ * پیامک یک رویداد سفارش (پرداخت، رسید، تغییر زمان و…) به مشتری؛ شماره از خود سفارش
+ * خوانده می‌شود، انصراف «۱۱» رعایت می‌شود، نتیجه در sms_log می‌نشیند و خطایش هرگز
+ * مسیر اصلی را نمی‌شکند.
+ */
+export async function sendOrderEventSms(orderId: string, message: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+  try {
+    const { data: order } = await supabase.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
+    const phone = String(order?.customer_phone ?? "").trim();
+    if (!phone) return false;
+    const result = await sendSms(phone, message, "order_status");
+    return result.sent;
+  } catch {
+    return false;
+  }
 }

@@ -84,6 +84,7 @@ export default async function OrderTrackingPage({
       today={tehranToday()}
       viewerIsGiftRecipient={viewerIsGiftRecipient}
       canCancelOrder={isOrderOwner}
+      giftCode={giftHash ? giftCode : ""}
     />
   );
 }

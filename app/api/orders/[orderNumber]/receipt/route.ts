@@ -5,6 +5,8 @@ import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { hasValidFileSignature } from "@/lib/file-validation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { saveFile, removeFile } from "@/lib/storage";
+import { receiptReceivedSmsMessage } from "@/lib/order";
+import { sendOrderEventSms } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -68,5 +70,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
     return NextResponse.json({ ok: false, message: "ثبت رسید انجام نشد؛ وضعیت سفارش یا رسید هم‌زمان تغییر کرده است." }, { status: updateError ? 503 : 409 });
   }
   if (order.receipt_path) await removeFile("payment-receipts", order.receipt_path);
+  /* پیامک دریافت رسید به مشتری؛ خطای پیامک مانع پاسخ موفق نمی‌شود */
+  await sendOrderEventSms(order.id, receiptReceivedSmsMessage(order.order_number));
   return NextResponse.json({ ok: true, message: "رسید بارگذاری شد و پس از بررسی مدیر اعلام نتیجه می‌شود." });
 }

@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { sendOrderEventSms } from "@/lib/notifications";
+import { paymentConfirmedSmsMessage } from "@/lib/order";
 
 export const dynamic = "force-dynamic";
 
@@ -60,5 +62,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     { payment_status: "paid", payment_ref: confirmedRef, receipt_status: approvingReceipt ? "approved" : before.receipt_status },
     requestMeta(request)
   );
+  /* پیامک تأیید پرداخت به مشتری */
+  await sendOrderEventSms(params.id, paymentConfirmedSmsMessage(before.order_number));
   return NextResponse.json({ ok: true, message: `پرداخت سفارش «${before.order_number}» تأیید شد.` });
 }

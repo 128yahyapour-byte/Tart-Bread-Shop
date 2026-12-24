@@ -7,9 +7,9 @@ import { normalizePhone, isValidPhone } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { toJalali } from "@/lib/jalali";
+import { formatJalali, toJalali } from "@/lib/jalali";
 import { notifyOrderStatus } from "@/lib/notifications";
-import { checkoutMessage, giftRecipientSmsMessage } from "@/lib/order";
+import { checkoutMessage, giftRecipientSmsMessage, orderPlacedSmsMessage } from "@/lib/order";
 import { sendSms } from "@/lib/auth/sms";
 import { isOnlinePaymentAvailable } from "@/lib/env";
 import { zodFirstError } from "@/lib/validation";
@@ -180,7 +180,17 @@ export async function POST(request: Request) {
   }
 
   if (data.orderId && !data.reused) {
-    await notifyOrderStatus(data.orderId, "new", data.orderNumber, phone, input.contact.email || null, input.contact.name);
+    /* پیامک ثبت سفارش با روش تحویل، روز و بازهٔ انتخابی و پیوند پیگیری */
+    const whenText = `${formatJalali(deliveryDate, true)}، بازهٔ ${input.delivery.slot}`;
+    await notifyOrderStatus(
+      data.orderId,
+      "new",
+      data.orderNumber,
+      phone,
+      input.contact.email || null,
+      input.contact.name,
+      orderPlacedSmsMessage(data.orderNumber, input.delivery.method, whenText)
+    );
 
     /* نامی که همراه نشانی/تحویل نوشته شده، اگر نام حساب هنوز پیش‌فرض است، در پروفایل هم ثبت می‌شود */
     if (session) {

@@ -104,6 +104,48 @@ export function checkoutMessage(error: string): string {
   return "ثبت سفارش انجام نشد؛ دوباره تلاش کنید.";
 }
 
+/** نشانی عمومی سایت بدون اسلش پایانی برای پیوندهای داخل پیامک */
+function siteBase(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://nantart.ir").replace(/\/$/, "");
+}
+
+/** پیامک ثبت سفارش با روش تحویل، زمان انتخابی و پیوند پیگیری */
+export function orderPlacedSmsMessage(orderNumber: string, deliveryMethod: string, whenText: string): string {
+  const method = deliveryMethod === "courier" ? "ارسال با پیک" : "تحویل حضوری از مجتمع";
+  return `سفارش ${orderNumber} ثبت شد.\n${method} — ${whenText}\nپیگیری: ${siteBase()}/orders/${orderNumber}`;
+}
+
+/** پیامک تأیید پرداخت سفارش */
+export function paymentConfirmedSmsMessage(orderNumber: string): string {
+  return `پرداخت سفارش ${orderNumber} تأیید شد. سپاس از خرید شما.`;
+}
+
+/** پیامک ناموفق‌بودن پرداخت آنلاین با پیوند تلاش دوباره */
+export function paymentFailedSmsMessage(orderNumber: string): string {
+  return `پرداخت آنلاین سفارش ${orderNumber} ناموفق بود؛ برای تلاش دوباره به صفحهٔ پیگیری بروید: ${siteBase()}/orders/${orderNumber}`;
+}
+
+/** پیامک دریافت رسید کارت‌به‌کارت/حواله و قرار گرفتن در صف بررسی */
+export function receiptReceivedSmsMessage(orderNumber: string): string {
+  return `رسید پرداخت سفارش ${orderNumber} دریافت شد و پس از بررسی مدیر نتیجه اعلام می‌شود.`;
+}
+
+/** پیامک رد رسید با دلیل کوتاه و پیوند بارگذاری رسید تازه */
+export function receiptRejectedSmsMessage(orderNumber: string, note: string): string {
+  const reason = note.trim().slice(0, 80);
+  return `رسید پرداخت سفارش ${orderNumber} پذیرفته نشد${reason ? `: ${reason}` : ""}؛ لطفاً رسید تازه بارگذاری کنید: ${siteBase()}/orders/${orderNumber}`;
+}
+
+/** پیامک تأیید تغییر روز و بازهٔ تحویل */
+export function deliveryRescheduledSmsMessage(orderNumber: string, whenText: string): string {
+  return `زمان تحویل سفارش ${orderNumber} به ${whenText} تغییر کرد.`;
+}
+
+/** پیامک انجام بازگشت وجه */
+export function refundedSmsMessage(orderNumber: string): string {
+  return `بازگشت وجه سفارش ${orderNumber} انجام شد.`;
+}
+
 /** پیامک گیرندهٔ هدیه: کد پیگیری و پیوند صفحهٔ پیگیری برای دنبال‌کردن وضعیت */
 export function giftRecipientSmsMessage(orderNumber: string, trackingCode: string, siteUrl: string): string {
   return `هدیه‌ای برای شما ثبت شد! کد پیگیری هدیه: ${trackingCode}\n${siteUrl}/orders/${orderNumber}?gift=${trackingCode}`;
