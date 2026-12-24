@@ -128,6 +128,21 @@ export default async function AdminDashboardPage({
   }
 
   const visibleQuickLinks = quickLinks.filter((link) => can(link.permission));
+  /* نوار اقدام سریع بالای داشبورد: پیوند به همان صفحه‌های موجود، بدون رفتار تازه */
+  const quickActions = [
+    can("orders.create_phone")
+      ? { href: "/admin/orders/phone", label: "ثبت سفارش تلفنی", icon: "phone" as const }
+      : null,
+    can("orders.view")
+      ? { href: "/admin/orders?receipt=pending", label: "تأیید رسید کارت‌به‌کارت", icon: "receipt" as const }
+      : null,
+    can("cash_drawer.view")
+      ? { href: "/admin/cash-drawer", label: "بستن صندوق روز", icon: "cash" as const }
+      : null,
+    can("quality.view")
+      ? { href: "/admin/quality", label: "ثبت کیفیت امروز", icon: "quality" as const }
+      : null
+  ].filter((action): action is { href: string; label: string; icon: "phone" | "receipt" | "cash" | "quality" } => Boolean(action));
   const headerActions = [
     can("orders.create_phone") ? { href: "/admin/orders/phone", label: "سفارش تلفنی", primary: true } : null,
     can("bake_board.view") ? { href: "/admin/bake-board", label: "تختهٔ پخت امروز", primary: false } : null,
@@ -316,6 +331,56 @@ export default async function AdminDashboardPage({
           </div>
         )}
       </header>
+
+      {quickActions.length > 0 && (
+        <nav
+          aria-label="اقدام سریع"
+          className="rounded-2xl border border-tart-charcoal/6 bg-white p-3 shadow-[0_4px_24px_rgba(26,26,26,.05)]"
+        >
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <span className="hidden shrink-0 px-1 text-[11px] font-bold text-tart-muted sm:inline">اقدام سریع</span>
+            {quickActions.map((action) => (
+              <Link
+                key={action.href}
+                href={action.href}
+                className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-tart-red/15 bg-tart-cream px-4 py-2 text-xs font-bold whitespace-nowrap text-tart-charcoal transition hover:border-tart-red/45 hover:bg-tart-red/5 hover:text-tart-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40"
+              >
+                <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tart-red/10 text-tart-red-dark">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    {action.icon === "phone" && (
+                      <path d="M6.4 3h3.1l1.9 4.8-2.2 1.5a10.4 10.4 0 0 0 5.5 5.5l1.5-2.2L21 14.5v3.1A2.4 2.4 0 0 1 18.5 20C10.5 19.5 5 14 4.5 5.9A2.4 2.4 0 0 1 6.4 3Z" />
+                    )}
+                    {action.icon === "receipt" && (
+                      <>
+                        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                        <path d="M3 9.5h18" />
+                        <path d="m8.5 14.5 1.9 1.9 3.6-3.8" />
+                      </>
+                    )}
+                    {action.icon === "cash" && (
+                      <>
+                        <rect x="3" y="6" width="18" height="13" rx="2.5" />
+                        <path d="M3 10.5h18" />
+                        <path d="M15.5 15h2" />
+                        <path d="M6.5 15h2" />
+                      </>
+                    )}
+                    {action.icon === "quality" && (
+                      <>
+                        <rect x="5" y="4" width="14" height="16" rx="2.5" />
+                        <path d="M9.5 4.5h5" />
+                        <path d="m9 12.5 1.8 1.8 3.4-3.8" />
+                        <path d="M9 17h6" />
+                      </>
+                    )}
+                  </svg>
+                </span>
+                {action.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
 
       {searchParams?.denied === "1" && (
         <p role="alert" className="rounded-2xl border border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">

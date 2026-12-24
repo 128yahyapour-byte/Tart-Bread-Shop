@@ -35,7 +35,7 @@ const paymentLabels: Record<string, string> = {
 export default async function AdminOrdersPage({
   searchParams
 }: {
-  searchParams: { q?: string; status?: string; payment?: string; day?: string; date?: string; page?: string };
+  searchParams: { q?: string; status?: string; payment?: string; day?: string; date?: string; receipt?: string; page?: string };
 }) {
   const admin = await requireAdmin("accountant");
   const canSendReminders = hasAdminPermission(admin, "orders.sms");
@@ -47,6 +47,8 @@ export default async function AdminOrdersPage({
   const payment = searchParams.payment ?? "";
   const day = searchParams.day === "today" ? "today" : "";
   const date = isDeliveryDate(searchParams.date ?? "") ? (searchParams.date ?? "") : "";
+  /* رسیدهای کارت‌به‌کارت در انتظار بررسی: همان شرط هشدارهای داشبورد */
+  const receipt = searchParams.receipt === "pending" ? "pending" : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
 
   let count = 0;
@@ -60,6 +62,7 @@ export default async function AdminOrdersPage({
     if (payment) query = query.eq("payment_status", payment);
     if (day === "today") query = query.eq("delivery_date", tehranToday());
     if (date) query = query.eq("delivery_date", date);
+    if (receipt === "pending") query = query.eq("payment_method", "card_to_card").eq("receipt_status", "pending");
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
       .order("created_at", { ascending: false })
@@ -90,17 +93,17 @@ export default async function AdminOrdersPage({
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, day, date, page: String(page), ...over });
+    const params = new URLSearchParams({ q, status, payment, day, date, receipt, page: String(page), ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/orders?${params.toString()}`;
   };
   /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
   const viewUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, day, date, page: "1", ...over });
+    const params = new URLSearchParams({ q, status, payment, day, date, receipt, page: "1", ...over });
     for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
     return `/admin/orders?${params.toString()}`;
   };
-  const exportParams = new URLSearchParams({ q, status, payment, day, date });
+  const exportParams = new URLSearchParams({ q, status, payment, day, date, receipt });
   for (const [key, value] of [...exportParams.entries()]) if (!value) exportParams.delete(key);
   const exportUrl = `/api/admin/orders/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
 
@@ -116,9 +119,10 @@ export default async function AdminOrdersPage({
     ...(status ? [{ key: "status", label: "وضعیت", value: statusLabels[status] ?? status, removeHref: viewUrl({ status: "" }) }] : []),
     ...(payment ? [{ key: "payment", label: "پرداخت", value: paymentLabels[payment] ?? payment, removeHref: viewUrl({ payment: "" }) }] : []),
     ...(day ? [{ key: "day", label: "تحویل", value: "امروز", removeHref: viewUrl({ day: "" }) }] : []),
-    ...(date ? [{ key: "date", label: "روز تحویل", value: formatJalali(`${date}T12:00:00+03:30`, true), removeHref: viewUrl({ date: "" }) }] : [])
+    ...(date ? [{ key: "date", label: "روز تحویل", value: formatJalali(`${date}T12:00:00+03:30`, true), removeHref: viewUrl({ date: "" }) }] : []),
+    ...(receipt ? [{ key: "receipt", label: "رسید کارت‌به‌کارت", value: "در انتظار بررسی", removeHref: viewUrl({ receipt: "" }) }] : [])
   ];
-  const hasActiveFilters = Boolean(q || status || payment || day || date);
+  const hasActiveFilters = Boolean(q || status || payment || day || date || receipt);
 
   return (
     <div className="space-y-5">
@@ -175,6 +179,7 @@ export default async function AdminOrdersPage({
       >
         <AdminLiveFilters className="flex flex-wrap items-center gap-2">
           {date && <input type="hidden" name="date" value={date} />}
+          {receipt && <input type="hidden" name="receipt" value={receipt} />}
           <input
             name="q"
             defaultValue={q}
