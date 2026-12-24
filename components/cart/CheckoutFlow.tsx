@@ -80,6 +80,10 @@ export default function CheckoutFlow({
   const [quote, setQuote] = useState<CartQuotePayload | null>(null);
   const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  /* کدی که واقعاً روی سفارش نشسته (دستی یا خودکار) برای نشان دادن در ردیف جمع‌شده */
+  const shownDiscountCode = appliedDiscountCode && quote?.requestedApplied
+    ? appliedDiscountCode
+    : (quote?.discounts?.[0]?.code ?? "");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [slotAvailability, setSlotAvailability] = useState<{
     key: string;
@@ -949,12 +953,12 @@ export default function CheckoutFlow({
                 <circle cx="7.5" cy="7.5" r="1.2" />
               </svg>
               کد تخفیف
-              {quote?.requestedApplied && appliedDiscountCode && (
-                <span className="truncate rounded-full bg-tart-green/10 px-2.5 py-0.5 font-latin text-[11px] font-bold text-tart-green">{appliedDiscountCode}</span>
+              {shownDiscountCode && (
+                <span className="truncate rounded-full bg-tart-green/10 px-2.5 py-0.5 font-latin text-[11px] font-bold text-tart-green">{shownDiscountCode}</span>
               )}
             </span>
             <span className="flex-none text-xs font-bold text-tart-red-dark">
-              {discountOpen ? "بستن" : quote?.requestedApplied && appliedDiscountCode ? "تغییر کد" : "دارم، وارد می‌کنم"}
+              {discountOpen ? "بستن" : shownDiscountCode ? "تغییر کد" : "دارم، وارد می‌کنم"}
             </span>
           </button>
           {discountOpen && (

@@ -25,8 +25,8 @@ export default function CartView() {
   const appliedDiscounts = quote?.discounts ?? [];
   const hasZeroPrice = items.some((item) => item.price === 0);
   const canQuote = items.length > 0 && !hasZeroPrice;
-  /* کدی که واقعاً پذیرفته شده، همان در ردیف جمع‌شده نشان داده می‌شود */
-  const acceptedCode = quote?.requestedApplied ? appliedCode : "";
+  /* کدی که واقعاً پذیرفته یا خودکار اعمال شده، همان در ردیف جمع‌شده نشان داده می‌شود */
+  const acceptedCode = quote?.requestedApplied ? appliedCode : (quote?.discounts?.[0]?.code ?? "");
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
   const missingImageIds = items.filter((item) => !item.image).map((item) => item.productId).join(",");
 
