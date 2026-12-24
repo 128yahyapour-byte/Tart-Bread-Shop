@@ -4,6 +4,7 @@ import { roleCan } from "@/lib/auth/admin";
 import LogoutButton from "@/components/auth/LogoutButton";
 import AdminNav, { AdminMobileNav, type AdminNavGroup } from "@/components/admin/AdminNav";
 import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
+import AdminKeyboardShortcuts from "@/components/admin/AdminKeyboardShortcuts";
 import AdminConfirmHost from "@/components/admin/AdminConfirm";
 import AdminToastHost from "@/components/admin/AdminToast";
 import AdminAlertsBell from "@/components/admin/AdminAlertsBell";
@@ -143,6 +144,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminThemeToggle />
             <AdminLiveIndicator />
             <AdminQuickSearch items={flatItems} />
+            <AdminKeyboardShortcuts hrefs={flatItems.map((item) => item.href)} />
             <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
               سایت ↗
             </a>

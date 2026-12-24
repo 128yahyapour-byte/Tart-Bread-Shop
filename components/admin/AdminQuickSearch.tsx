@@ -6,56 +6,31 @@ import type { AdminNavItem } from "@/components/admin/AdminNav";
 
 /**
  * جست‌وجوی سریع پنل (⌘K / Ctrl+K): پرش به هر بخش و جست‌وجوی سفارش، مشتری و
- * محصول با همان جست‌وجوی صفحه‌های موجود (بدون API تازه). میان‌برهای g+key:
- * g→d داشبورد، g→o سفارش‌ها، g→p تختهٔ پخت، g→a هشدارها، g→s گزارش‌ها.
+ * محصول با همان جست‌وجوی صفحه‌های موجود (بدون API تازه). میان‌برهای «گ سپس …»
+ * و کلید ? در AdminKeyboardShortcuts هستند تا دو شنوندهٔ کلید با هم تداخل نکنند.
  */
 export default function AdminQuickSearch({ items }: { items: AdminNavItem[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const pendingG = useRef(false);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        if (!open && document.querySelector('[role="dialog"][aria-modal="true"]')) return;
         event.preventDefault();
         setOpen((value) => !value);
         return;
       }
-      if (typing) return;
       if (open && event.key === "Escape") {
         setOpen(false);
         return;
       }
-      if (event.key.toLowerCase() === "g" && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        pendingG.current = true;
-        setTimeout(() => {
-          pendingG.current = false;
-        }, 1200);
-        return;
-      }
-      if (pendingG.current && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        pendingG.current = false;
-        const map: Record<string, string> = {
-          d: "/admin",
-          o: "/admin/orders",
-          p: "/admin/bake-board",
-          a: "/admin/alerts",
-          s: "/admin/reports"
-        };
-        const href = map[event.key.toLowerCase()];
-        if (href) {
-          event.preventDefault();
-          router.push(href);
-        }
-      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, router]);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -151,7 +126,17 @@ export default function AdminQuickSearch({ items }: { items: AdminNavItem[] }) {
               </div>
             </div>
             <p className="mt-3 rounded-xl bg-tart-cream px-3 py-2 text-[10px] leading-5 text-tart-muted">
-              میان‌برها: ⌘K یا Ctrl+K باز و بستهٔ همین کادر · g سپس d داشبورد · g سپس o سفارش‌ها · g سپس p تختهٔ پخت · g سپس a هشدارها · g سپس s گزارش‌ها
+              میان‌برها: ⌘K یا Ctrl+K باز و بستهٔ همین کادر ·{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  window.dispatchEvent(new Event("tart-admin-shortcuts-open"));
+                }}
+                className="font-bold text-tart-red underline underline-offset-2"
+              >
+                فهرست میان‌برها (?)
+              </button>
             </p>
           </div>
         </div>
