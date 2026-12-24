@@ -330,7 +330,13 @@ export default function ProductCatalog({
                     {product.featured && <span className={styles.featureTag}>پیشنهاد تارت</span>}
                     {product.isNew && <span>جدید</span>}
                     {product.isPopular && <span>محبوب</span>}
-                    {product.healthId && <span title="شناسهٔ بهداشتی محصول">شناسهٔ بهداشتی {product.healthId.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>}
+                    {product.healthId && (
+                      <span title="شناسهٔ بهداشتی محصول">
+                        {product.healthId.startsWith("دارای")
+                          ? product.healthId
+                          : `شناسهٔ بهداشتی ${product.healthId.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}`}
+                      </span>
+                    )}
                   </div>
                   <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
                   {product.description && <p className={styles.productDescription}>{product.description}</p>}
