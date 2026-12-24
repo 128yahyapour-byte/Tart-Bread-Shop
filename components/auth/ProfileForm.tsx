@@ -155,7 +155,7 @@ export default function ProfileForm({
           </p>
         )}
         <p className="mt-3 text-xs leading-7 text-tart-brown">
-          دوست‌تان با وارد کردن این کد در ثبت‌نام یا اولین تسویه، {formatToman(REFERRAL_DISCOUNT_TOMAN, false)} تومان تخفیف اولین سفارش می‌گیرد. پس از پرداخت آن سفارش، {faNumber(REFERRAL_REWARD_POINTS)} امتیاز ({formatToman(REFERRAL_REWARD_TOMAN, false)} تومان اعتبار کیف پول) به حساب شما اضافه می‌شود. این کد فقط برای مشتریان جدید و اولین سفارش کار می‌کند.
+          دوست‌تان با وارد کردن این کد هنگام ثبت‌نام، {formatToman(REFERRAL_DISCOUNT_TOMAN, false)} تومان تخفیف اولین سفارش می‌گیرد. پس از پرداخت آن سفارش، {faNumber(REFERRAL_REWARD_POINTS)} امتیاز ({formatToman(REFERRAL_REWARD_TOMAN, false)} تومان اعتبار کیف پول) به حساب شما اضافه می‌شود. این کد فقط برای مشتریان جدید و اولین سفارش کار می‌کند.
         </p>
       </div>
 
