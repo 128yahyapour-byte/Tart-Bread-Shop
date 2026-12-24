@@ -74,10 +74,12 @@ export default async function AccountPage() {
             <span className="block text-xs text-tart-muted">شمارهٔ موبایل</span>
             <strong dir="ltr" className="font-nums">{session!.customer.phone}</strong>
           </li>
-          <li className="rounded-xl bg-tart-cream p-3">
-            <span className="block text-xs text-tart-muted">ایمیل</span>
-            <strong dir="ltr">{session!.customer.email ?? "ثبت نشده"}</strong>
-          </li>
+          {session!.customer.email && (
+            <li className="rounded-xl bg-tart-cream p-3">
+              <span className="block text-xs text-tart-muted">ایمیل</span>
+              <strong dir="ltr">{session!.customer.email}</strong>
+            </li>
+          )}
           <li className="rounded-xl bg-tart-cream p-3">
             <span className="block text-xs text-tart-muted">تأیید شماره</span>
             <strong>{session!.customer.phone_verified ? "تأیید شده ✓" : "تأیید نشده"}</strong>
