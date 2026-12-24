@@ -76,11 +76,6 @@ export default async function AuditLogPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/audit?${params.toString()}`;
-  };
 
   return (
     <div className="space-y-5">
@@ -150,7 +145,7 @@ export default async function AuditLogPage({
       </AdminResponsiveTable>
 
       {pages > 1 ? (
-        <AdminPagination page={page} pages={pages} total={count} unit="رکورد" anchorId="audit-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="رکورد" anchorId="audit-list-top" label="صفحه" />
       ) : (
         <AdminResultsCount>
           {faNumber(count)} رکورد · صفحهٔ {faNumber(page)} از {faNumber(pages)}

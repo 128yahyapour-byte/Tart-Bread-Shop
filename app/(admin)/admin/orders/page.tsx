@@ -93,11 +93,6 @@ export default async function AdminOrdersPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, status, payment, day, date, receipt, page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/orders?${params.toString()}`;
-  };
   /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
   const viewUrl = (over: Record<string, string>) => {
     const params = new URLSearchParams({ q, status, payment, day, date, receipt, page: "1", ...over });
@@ -286,7 +281,7 @@ export default async function AdminOrdersPage({
       </AdminResponsiveTable>
 
       {pages > 1 ? (
-        <AdminPagination page={page} pages={pages} total={count} unit="سفارش" anchorId="orders-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="سفارش" anchorId="orders-list-top" label="صفحه" />
       ) : (
         <AdminResultsCount>
           {faNumber(count)} سفارش · صفحهٔ {faNumber(page)} از {faNumber(pages)}

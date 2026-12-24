@@ -68,12 +68,6 @@ export default async function OrdersPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ status, page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    const query = params.toString();
-    return query ? `/account/orders?${query}` : "/account/orders";
-  };
   const filterUrl = (key: string) => {
     const params = new URLSearchParams();
     if (key) params.set("status", key);
@@ -198,7 +192,6 @@ export default async function OrdersPage({
               total={count}
               unit="سفارش"
               anchorId="account-orders-top"
-              buildUrl={buildUrl}
               label="صفحه"
             />
           </div>

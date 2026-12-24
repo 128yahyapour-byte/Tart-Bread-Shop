@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
  * صفحه‌بندی مشترک پنل: با router.push بدون ریلود کامل جابه‌جا می‌شود و پس از
  * هر تغییر صفحه، اسکرول نرم به سربرگ جدول (anchorId) برمی‌گردد. شمار «X مورد ·
  * صفحهٔ Y از Z» را هم پایین فهرست نشان می‌دهد تا کاربر بداند کجاست.
- * برای فهرست‌های سمت مرورگر (مثل کدهای تخفیف) به‌جای buildUrl از onPageChange
- * استفاده می‌شود.
+ * نشانی صفحه از پارامترهای فعلی مرورگر ساخته می‌شود تا صفحه‌های سرور مجبور
+ * نباشند تابع buildUrl را به کامپوننت کلاینت بدهند (تابع در RSC سریال نمی‌شود).
+ * برای فهرست‌های سمت مرورگر (مثل کدهای تخفیف) از onPageChange استفاده می‌شود.
  */
 export default function AdminPagination({
   page,
@@ -16,7 +17,6 @@ export default function AdminPagination({
   total,
   unit,
   anchorId,
-  buildUrl,
   onPageChange,
   label = "صفحه"
 }: {
@@ -25,7 +25,6 @@ export default function AdminPagination({
   total?: number;
   unit?: string;
   anchorId?: string;
-  buildUrl?: (over: Record<string, string>) => string;
   onPageChange?: (next: number) => void;
   label?: string;
 }) {
@@ -45,7 +44,10 @@ export default function AdminPagination({
       setBusy(false);
       return;
     }
-    if (buildUrl) router.push(buildUrl({ page: String(next) }));
+    const params = new URLSearchParams(window.location.search);
+    params.set("page", String(next));
+    router.push(`${window.location.pathname}?${params.toString()}`);
+    setBusy(false);
   }
 
   return (

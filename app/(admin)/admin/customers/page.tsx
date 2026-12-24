@@ -62,11 +62,6 @@ export default async function AdminCustomersPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, filter, day, page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/customers?${params.toString()}`;
-  };
   /* میان‌برهای دید: فیلترهای فعلی حفظ و صفحه به ۱ برمی‌گردد */
   const viewUrl = (over: Record<string, string>) => {
     const params = new URLSearchParams({ q, filter, day, page: "1", ...over });
@@ -181,7 +176,7 @@ export default async function AdminCustomersPage({
       </AdminResponsiveTable>
 
       {pages > 1 ? (
-        <AdminPagination page={page} pages={pages} total={count} unit="مشتری" anchorId="customers-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="مشتری" anchorId="customers-list-top" label="صفحه" />
       ) : (
         <AdminResultsCount>
           {faNumber(count)} مشتری · صفحهٔ {faNumber(page)} از {faNumber(pages)}

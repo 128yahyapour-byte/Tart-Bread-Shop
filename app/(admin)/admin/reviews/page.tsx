@@ -31,11 +31,6 @@ export default async function AdminReviewsPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/reviews?${params.toString()}`;
-  };
 
   return (
     <div className="space-y-5">
@@ -44,7 +39,7 @@ export default async function AdminReviewsPage({
         <ReviewsManager initial={rows} />
       </div>
       {pages > 1 && (
-        <AdminPagination page={page} pages={pages} total={count} unit="نظر" anchorId="reviews-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="نظر" anchorId="reviews-list-top" label="صفحه" />
       )}
     </div>
   );

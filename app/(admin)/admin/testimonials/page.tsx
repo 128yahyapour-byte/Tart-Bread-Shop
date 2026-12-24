@@ -31,11 +31,6 @@ export default async function AdminTestimonialsPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/testimonials?${params.toString()}`;
-  };
 
   return (
     <div className="space-y-5">
@@ -44,7 +39,7 @@ export default async function AdminTestimonialsPage({
         <TestimonialsManager initial={rows} />
       </div>
       {pages > 1 && (
-        <AdminPagination page={page} pages={pages} total={count} unit="بازخورد" anchorId="testimonials-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="بازخورد" anchorId="testimonials-list-top" label="صفحه" />
       )}
     </div>
   );

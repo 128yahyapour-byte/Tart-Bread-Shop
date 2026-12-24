@@ -50,11 +50,6 @@ export default async function AdminSmsInboxPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/sms/inbox?${params.toString()}`;
-  };
 
   const optOutCount = rows.filter((row) => row.action === "optout").length;
   const optInCount = rows.filter((row) => row.action === "optin").length;
@@ -117,7 +112,7 @@ export default async function AdminSmsInboxPage({
       )}
 
       {rows.length > 0 && !loadError && (
-        <AdminPagination page={page} pages={pages} total={count} unit="پیام دریافتی" anchorId="sms-inbox-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="پیام دریافتی" anchorId="sms-inbox-list-top" label="صفحه" />
       )}
       <AdminResultsCount>{faNumber(rows.length)} پیام دریافتی</AdminResultsCount>
       <p className="text-[10px] leading-6 text-tart-muted">

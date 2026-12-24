@@ -84,11 +84,6 @@ export default async function AdminSmsPage({
   }
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const buildUrl = (over: Record<string, string>) => {
-    const params = new URLSearchParams({ q, template, status, page: String(page), ...over });
-    for (const [key, value] of [...params.entries()]) if (!value) params.delete(key);
-    return `/admin/sms?${params.toString()}`;
-  };
 
   const canManage = hasAdminPermission(admin, "orders.view");
   const hasActiveFilters = Boolean(q || template || status);
@@ -202,7 +197,7 @@ export default async function AdminSmsPage({
       )}
 
       {rows.length > 0 && !loadError ? (
-        <AdminPagination page={page} pages={pages} total={count} unit="پیامک" anchorId="sms-list-top" buildUrl={buildUrl} label="صفحه" />
+        <AdminPagination page={page} pages={pages} total={count} unit="پیامک" anchorId="sms-list-top" label="صفحه" />
       ) : (
         <AdminResultsCount>{faNumber(count)} پیامک</AdminResultsCount>
       )}
