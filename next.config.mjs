@@ -60,8 +60,8 @@ const nextConfig = {
       { source: "/article-storing-bread.html", destination: "/blog/store-bread-at-home", permanent: true },
       { source: "/article-bread-culture.html", destination: "/blog/bread-in-iranian-culture", permanent: true },
       { source: "/about-founder.html", destination: "/about-founder", permanent: true },
+      /* «/bakery» دیگر به صفحهٔ قدیمی معرفی نانوایی نمی‌رود؛ پنل اختصاصی نانوایی‌ها روی همین نشانی است. */
       { source: "/bakery.html", destination: "/about", permanent: true },
-      { source: "/bakery", destination: "/about", permanent: true },
       { source: "/honors.html", destination: "/honors", permanent: true },
       { source: "/schedule.html", destination: "/schedule", permanent: true },
       { source: "/contact.html", destination: "/contact", permanent: true },
