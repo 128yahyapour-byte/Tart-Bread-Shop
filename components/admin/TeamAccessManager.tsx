@@ -211,7 +211,7 @@ export default function TeamAccessManager({
   return (
     <div className="space-y-5">
       {credential && (
-        <section aria-labelledby="temporary-credential-title" className="rounded-2xl border border-tart-gold/40 bg-[#fff8e8] p-4 sm:p-5">
+        <section aria-labelledby="temporary-credential-title" className="rounded-2xl border border-tart-gold/40 bg-tart-gold/10 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="temporary-credential-title" className="font-extrabold">رمز موقت؛ فقط همین‌بار نمایش داده می‌شود</h2>

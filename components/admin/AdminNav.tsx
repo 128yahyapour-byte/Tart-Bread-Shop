@@ -32,7 +32,7 @@ export function NavLinks({ groups }: { groups: AdminNavGroup[] }) {
     <nav aria-label="منوی مدیریت" className="space-y-4">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="mb-1.5 px-3 text-[10px] font-bold tracking-wide text-[#8f8477]">{group.label}</p>
+          <p className="mb-1.5 px-3 text-[10px] font-bold tracking-wide text-admin-sidebar-muted">{group.label}</p>
           <div className="space-y-1">
             {group.items.map((item) => {
               const active = isActive(pathname, item.href);
@@ -44,7 +44,7 @@ export function NavLinks({ groups }: { groups: AdminNavGroup[] }) {
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors ${
                     active
                       ? "border-r-2 border-tart-red bg-tart-red/15 text-white"
-                      : "text-[#cabfb0] hover:bg-white/6 hover:text-white"
+                      : "text-admin-sidebar-text hover:bg-admin-sidebar-hover hover:text-white"
                   }`}
                 >
                   <span aria-hidden="true" className="w-5 text-center">{item.icon}</span>
@@ -99,14 +99,14 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="h-full w-72 max-w-[85%] overflow-y-auto bg-tart-charcoal p-4">
-            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-              <strong className="text-sm text-white">منوی مدیریت</strong>
+          <div className="h-full w-72 max-w-[85%] overflow-y-auto bg-admin-sidebar-bg p-4">
+            <div className="mb-4 flex items-center justify-between border-b border-admin-sidebar-border pb-3">
+              <strong className="text-sm text-admin-sidebar-text">منوی مدیریت</strong>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="بستن منو"
-                className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+                className="rounded-full bg-admin-sidebar-hover px-3 py-1.5 text-xs font-bold text-admin-sidebar-text"
               >
                 بستن ×
               </button>
@@ -114,8 +114,8 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
             <div onClick={() => setOpen(false)}>
               <NavLinks groups={groups} />
             </div>
-            <div className="mt-4 border-t border-white/10 pt-3 text-[11px] text-[#a99e90]">
-              <Link href="/" className="text-[#f2b0b0]">نمایش سایت ↗</Link>
+            <div className="mt-4 border-t border-admin-sidebar-border pt-3 text-[11px] text-admin-sidebar-muted">
+              <Link href="/" className="text-admin-sidebar-accent">نمایش سایت ↗</Link>
             </div>
           </div>
         </div>

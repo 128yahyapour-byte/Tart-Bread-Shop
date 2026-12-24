@@ -50,6 +50,170 @@
   }
 }
 
+/* ─── دارک‌مود پنل مدیریت ───────────────────────────────────────────────────
+   فقط پوستهٔ پنل (admin-shell) را می‌گیرد و به فروشگاه کاری ندارد. رنگ‌ها از
+   متغیرهای معنایی admin خوانده می‌شوند و توکن‌های برند tart در همین محدوده
+   به همان‌ها نگاشت می‌شوند؛ حالت روشن مقدارهای فعلی را نگه می‌دارد. */
+.admin-shell {
+  color-scheme: light;
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+
+  /* نقش‌های معنایی پنل — حالت روشن */
+  --admin-bg: #fdf8f0;
+  --admin-surface: #ffffff;
+  --admin-surface-2: #f6eee2;
+  --admin-surface-rgb: 255 255 255;
+  --admin-text: #1a1a1a;
+  --admin-label: #4a423a;
+  --admin-muted: #5e5e5e;
+  --admin-border: rgba(26, 26, 26, 0.08);
+  --admin-accent: #d92626;
+  --admin-accent-text: #a81b1b;
+  --admin-accent-light: #fdecec;
+  --admin-primary: #d92626;
+  --admin-primary-hover: #a81b1b;
+  --admin-primary-rgb: 217 38 38;
+  --admin-on-color: #ffffff;
+  --admin-success-text: #2e7d32;
+  --admin-success-strong: #2e7d32;
+  --admin-success-strong-rgb: 46 125 50;
+  --admin-warning: #c88a3b;
+  --admin-warning-text: #8b5a2b;
+  --admin-info: #2563eb;
+  --admin-tint: #f5e6d3;
+  --admin-strong: #1a1a1a;
+  --admin-strong-rgb: 26 26 26;
+  --admin-strong-text: #fdf8f0;
+  --admin-sidebar-bg: #1a1a1a;
+  --admin-sidebar-text: #efe6d8;
+  --admin-sidebar-muted: #b7ab9b;
+  --admin-sidebar-accent: #f2b0b0;
+  --admin-sidebar-border: rgba(255, 255, 255, 0.1);
+  --admin-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --admin-scrim-40: rgba(26, 26, 26, 0.4);
+  --admin-scrim-60: rgba(26, 26, 26, 0.6);
+  --admin-scrim-70: rgba(26, 26, 26, 0.7);
+  --admin-chart-grid: rgba(26, 26, 26, 0.08);
+  --admin-chart-axis: #6b6b6b;
+  --admin-chart-line: #d92626;
+  --admin-chart-bar: #d92626;
+  --admin-chart-bar-muted: #f5e6d3;
+  --admin-chart-orders: #8b5a2b;
+  --admin-chart-target: #c88a3b;
+  --admin-chart-target-text: #8b5a2b;
+  --admin-heat-rgb: 217, 38, 38;
+  --admin-chart-empty: #fdf8f0;
+  --admin-card-shadow: 0 4px 24px rgba(26, 26, 26, 0.05);
+  --admin-bread-fill: #d69a4f;
+  --admin-bread-shadow: #6f492d;
+  --admin-bread-detail: #8b5a2b;
+
+  /* نگاشت توکن‌های برند تارت در محدودهٔ پنل به متغیرهای معنایی */
+  --tart-red: var(--admin-accent);
+  --tart-red-dark: var(--admin-accent-text);
+  --tart-red-light: var(--admin-accent-light);
+  --tart-charcoal: var(--admin-text);
+  --tart-cream: var(--admin-bg);
+  --tart-wheat: var(--admin-tint);
+  --tart-gold: var(--admin-warning);
+  --tart-brown: var(--admin-warning-text);
+  --tart-muted: var(--admin-muted);
+  --tart-green: var(--admin-success-text);
+  --tart-warning: var(--admin-warning);
+  --tart-info: var(--admin-info);
+}
+
+html[data-admin-theme="dark"] .admin-shell {
+  color-scheme: dark;
+
+  /* کرم برعکس روی تیرهٔ قهوه‌ای‌فام؛ سرخ روشن‌تر برای کنتراست AA متن روی زمینهٔ تیره */
+  --admin-bg: #1b1412;
+  --admin-surface: #251b16;
+  --admin-surface-2: #32241c;
+  --admin-surface-rgb: 37 27 22;
+  --admin-text: #f4e8da;
+  --admin-label: #eadbc8;
+  --admin-muted: #cbb9a6;
+  --admin-border: rgba(244, 232, 218, 0.12);
+  --admin-accent: #ff938b;
+  --admin-accent-text: #ffb8b0;
+  --admin-accent-light: #3a1e1a;
+  --admin-primary: #c92f2f;
+  --admin-primary-hover: #ad2525;
+  --admin-primary-rgb: 201 47 47;
+  --admin-on-color: #ffffff;
+  --admin-success-text: #8fe3a0;
+  --admin-success-strong: #2f7d3a;
+  --admin-success-strong-rgb: 47 125 58;
+  --admin-warning: #e6b36e;
+  --admin-warning-text: #e8c39e;
+  --admin-info: #8ab4ff;
+  --admin-tint: #35261e;
+  --admin-strong: #30231c;
+  --admin-strong-rgb: 48 35 28;
+  --admin-strong-text: #f6ecdf;
+  --admin-sidebar-bg: #241a15;
+  --admin-sidebar-text: #f1e5d6;
+  --admin-sidebar-muted: #c2b09d;
+  --admin-sidebar-accent: #ffb8b0;
+  --admin-sidebar-border: rgba(244, 232, 218, 0.12);
+  --admin-sidebar-hover: rgba(244, 232, 218, 0.08);
+  --admin-scrim-40: rgba(6, 4, 3, 0.62);
+  --admin-scrim-60: rgba(6, 4, 3, 0.72);
+  --admin-scrim-70: rgba(6, 4, 3, 0.8);
+  --admin-chart-grid: rgba(244, 232, 218, 0.14);
+  --admin-chart-axis: #cbb9a6;
+  --admin-chart-line: #ff938b;
+  --admin-chart-bar: #ff938b;
+  --admin-chart-bar-muted: #3a2a20;
+  --admin-chart-orders: #e0a45a;
+  --admin-chart-target: #e6b36e;
+  --admin-chart-target-text: #e8c39e;
+  --admin-heat-rgb: 255, 143, 134;
+  --admin-chart-empty: #2a1f19;
+  --admin-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.28);
+  --admin-bread-fill: #d69a4f;
+  --admin-bread-shadow: #4a382b;
+  --admin-bread-detail: #c99a63;
+}
+
+/* کلاس‌های رنگ ثابت به متغیرهای معنایی پنل نگاشت می‌شوند */
+.admin-shell .bg-white { background-color: var(--admin-surface); }
+.admin-shell [class~="hover:bg-white"]:hover { background-color: var(--admin-surface-2); }
+.admin-shell [class~="bg-white/80"] { background-color: rgb(var(--admin-surface-rgb) / 0.8); }
+.admin-shell [class~="bg-white/75"] { background-color: rgb(var(--admin-surface-rgb) / 0.75); }
+.admin-shell [class~="bg-white/60"] { background-color: rgb(var(--admin-surface-rgb) / 0.6); }
+.admin-shell .text-white { color: var(--admin-on-color); }
+.admin-shell .bg-tart-charcoal { background-color: var(--admin-strong); }
+.admin-shell [class~="hover:bg-tart-charcoal/90"]:hover { background-color: rgb(var(--admin-strong-rgb) / 0.9); }
+.admin-shell [class~="bg-tart-charcoal/40"] { background-color: var(--admin-scrim-40); }
+.admin-shell [class~="bg-tart-charcoal/60"] { background-color: var(--admin-scrim-60); }
+.admin-shell [class~="bg-tart-charcoal/70"] { background-color: var(--admin-scrim-70); }
+.admin-shell .bg-tart-red { background-color: var(--admin-accent); }
+.admin-shell .bg-tart-red.text-white { background-color: var(--admin-primary); }
+.admin-shell [class~="hover:bg-tart-red-dark"]:hover { background-color: var(--admin-primary-hover); }
+.admin-shell [class~="hover:bg-tart-red"]:hover { background-color: var(--admin-primary); }
+.admin-shell .bg-tart-green { background-color: var(--admin-success-text); }
+.admin-shell .bg-tart-green.text-white { background-color: var(--admin-success-strong); }
+.admin-shell [class~="hover:bg-tart-green/90"]:hover { background-color: rgb(var(--admin-success-strong-rgb) / 0.9); }
+.admin-shell [class~="text-[#4a423a]"] { color: var(--admin-label); }
+.admin-shell [class~="accent-[#d92626]"] { accent-color: var(--admin-primary); }
+
+html[data-admin-theme="dark"] .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+html[data-admin-theme="dark"] .admin-shell select,
+html[data-admin-theme="dark"] .admin-shell textarea {
+  color: var(--admin-text);
+}
+html[data-admin-theme="dark"] .admin-shell select option {
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+}
+html[data-admin-theme="dark"] .admin-shell ::placeholder {
+  color: var(--admin-muted);
+  opacity: 0.75;
+}
+
 /* وقتی نوار چسبان فروشگاه (صفحهٔ اصلی یا محصولات) پایین صفحه هست، نوار سریع
    سفارش پنهان می‌شود تا دو نوار ثابت روی هم نیفتند و CTA در Thumb Zone تنها بماند */
 @media (max-width: 767px) {
@@ -233,11 +397,11 @@
   .admin-responsive-table tbody tr {
     display: flex;
     flex-direction: column;
-    border: 1px solid rgba(26, 26, 26, .06);
+    border: 1px solid var(--admin-border);
     border-radius: 1rem;
-    background: #fff;
+    background: var(--admin-surface);
     padding: .875rem;
-    box-shadow: 0 4px 24px rgba(26, 26, 26, .05);
+    box-shadow: var(--admin-card-shadow);
   }
 
   .admin-responsive-table tbody td {
@@ -265,7 +429,7 @@
     order: -1;
     padding-top: 0;
     padding-bottom: .65rem;
-    border-bottom: 1px solid rgba(26, 26, 26, .06);
+    border-bottom: 1px solid var(--admin-border);
   }
 
   .admin-responsive-table tbody td[data-card="amount"] {
@@ -306,7 +470,7 @@
   .admin-responsive-table tbody td[data-card="actions"] {
     order: 99;
     padding-top: .65rem;
-    border-top: 1px solid rgba(26, 26, 26, .06);
+    border-top: 1px solid var(--admin-border);
   }
 
   .admin-responsive-table tbody td[data-card="actions"] a,

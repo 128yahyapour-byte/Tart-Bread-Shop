@@ -2,6 +2,7 @@
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
 import {
   AdminFilterBar,
   AdminPageHeader,
@@ -574,7 +575,9 @@ export default function DiscountManager({
           )}
 
           {loading ? (
-            <p role="status" className="p-8 text-center text-sm text-tart-muted">در حال خواندن کدهای تخفیف…</p>
+            <div className="p-4">
+              <AdminInlineListSkeleton rows={5} />
+            </div>
           ) : loadError && codes.length === 0 ? (
             <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">
               {loadError}
@@ -805,6 +808,9 @@ export default function DiscountManager({
                 </button>
               ))}
             </div>
+            <small className="mt-2 block text-[10px] leading-5 text-tart-muted">
+              درصدی و مبلغ ثابت از جمع سفارش کم می‌شوند؛ پیک رایگان فقط هزینهٔ ارسال پیک را صفر می‌کند، بخر و ببر به‌ازای هر چند عدد چند نان را رایگان می‌کند، پلکان تعداد با رسیدن تعداد هر نان درصد بیشتری می‌دهد و هدیهٔ خوش‌آمد فقط روی اولین سفارش مشتری اعمال می‌شود.
+            </small>
           </fieldset>
 
           <label className="block">

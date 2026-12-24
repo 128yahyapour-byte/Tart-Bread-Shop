@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
+import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
 import { faNumber } from "@/lib/money";
 import { DELIVERY_METHODS, DELIVERY_SLOTS, type DeliveryMethod, type DeliverySlot } from "@/lib/delivery-slots";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
@@ -124,7 +125,7 @@ export default function DeliveryCapacityManager({ initialDate }: { initialDate: 
       {loadError && <p role="alert" className="rounded-2xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>}
 
       {loading ? (
-        <p className="tart-loading rounded-2xl bg-white p-8 text-center text-sm text-tart-muted">در حال خواندن ظرفیت‌ها…</p>
+        <AdminInlineListSkeleton rows={6} />
       ) : !loadError ? (
         <div className="grid gap-4 xl:grid-cols-2">
           {DELIVERY_METHODS.map((method) => (

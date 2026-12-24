@@ -5,7 +5,7 @@ import { isSupabaseConfigured, missingConfigMessage } from "@/lib/env";
 import { requireAdmin } from "@/lib/auth/admin";
 import { hasAdminPermission, ROLE_LABELS } from "@/lib/auth/permissions";
 import { tehranToday } from "@/lib/admin/tehran";
-import { loadAdminDashboard, type AdminDashboardData } from "@/lib/admin-dashboard";
+import { loadAdminDashboard, type AdminDashboardData, type KpiComparison } from "@/lib/admin-dashboard";
 import { formatJalali } from "@/lib/jalali";
 import { formatToman, faNumber } from "@/lib/money";
 import SalesChart from "@/components/admin/SalesChart";
@@ -62,6 +62,30 @@ function faAverage(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—";
   return value.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+
+/**
+ * خط مقایسهٔ کارت‌های KPI: فلش سبز/سرخ و درصد تغییر روی همان بازهٔ زمانی
+ * دیروز؛ وقتی دیروز داده‌ای نبود پیام فارسی آرام به‌جای صفر گمراه‌کننده.
+ */
+function comparisonLine(comparison: KpiComparison): { text: string; tone: "up" | "down" | "quiet" } {
+  const label = comparison.mode === "full-day" ? "کل دیروز" : "تا این ساعت دیروز";
+  if (comparison.percent === null) {
+    return {
+      text: comparison.mode === "full-day" ? "دادهٔ دیروز برای مقایسه نیست" : "دادهٔ دیروز تا این ساعت نیست",
+      tone: "quiet"
+    };
+  }
+  const up = comparison.percent >= 0;
+  return { text: `${up ? "▲" : "▼"} ${faNumber(Math.abs(comparison.percent))}٪ ${label}`, tone: up ? "up" : "down" };
+}
+
+type KpiCard = {
+  label: string;
+  value: string;
+  compare?: { text: string; tone: "up" | "down" | "quiet" };
+  change?: { text: string; up: boolean } | null;
+  sub?: string;
+};
 
 function SectionCard({
   title,
@@ -262,19 +286,19 @@ export default async function AdminDashboardPage({
   }
 
   const kpis = data?.kpis;
-  const kpiCards = kpis
+  const kpiCards: KpiCard[] = kpis
     ? [
         {
           label: "فروش امروز",
           value: formatToman(kpis.salesToday),
-          change: changePercent(kpis.salesToday, kpis.salesYesterday),
-          sub: `دیروز: ${formatToman(kpis.salesYesterday)}`
+          compare: comparisonLine(kpis.comparisons.sales),
+          sub: `کل دیروز: ${formatToman(kpis.salesYesterday)}`
         },
         {
           label: "سفارش‌های امروز",
           value: faNumber(kpis.ordersToday),
-          change: changePercent(kpis.ordersToday, kpis.ordersYesterday),
-          sub: `دیروز: ${faNumber(kpis.ordersYesterday)}`
+          compare: comparisonLine(kpis.comparisons.orders),
+          sub: `کل دیروز: ${faNumber(kpis.ordersYesterday)}`
         },
         {
           label: "میانگین ارزش سفارش",
@@ -285,7 +309,7 @@ export default async function AdminDashboardPage({
         {
           label: "سفارش‌های در انتظار",
           value: faNumber(kpis.pending),
-          change: null,
+          compare: comparisonLine(kpis.comparisons.pending),
           sub: "جدید تا آمادهٔ تحویل"
         },
         {
@@ -297,7 +321,7 @@ export default async function AdminDashboardPage({
         {
           label: "مشتریان جدید امروز",
           value: faNumber(kpis.newCustomers),
-          change: null,
+          compare: comparisonLine(kpis.comparisons.newCustomers),
           sub: `امروز ${formatJalali(new Date(), true)}`
         }
       ]
@@ -453,13 +477,26 @@ export default async function AdminDashboardPage({
             <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
               <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
               <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">{card.value}</b>
+              {card.compare && (
+                <span
+                  className={`mt-1 block text-[11px] font-bold ${
+                    card.compare.tone === "up"
+                      ? "text-tart-green"
+                      : card.compare.tone === "down"
+                        ? "text-tart-red"
+                        : "font-semibold text-tart-muted"
+                  }`}
+                >
+                  {card.compare.text}
+                </span>
+              )}
               {card.change ? (
                 <span className={`mt-1 block text-[11px] font-bold ${card.change.up ? "text-tart-green" : "text-tart-red"}`}>
                   {card.change.text}
                 </span>
-              ) : (
-                <span className="mt-1 block text-[11px] text-tart-muted">{card.sub}</span>
-              )}
+              ) : card.sub ? (
+                <span className={`block text-[11px] text-tart-muted ${card.compare ? "mt-0.5" : "mt-1"}`}>{card.sub}</span>
+              ) : null}
             </div>
           ))}
         </div>
@@ -715,7 +752,7 @@ export default async function AdminDashboardPage({
         </section>
       )}
 
-      {data && <SalesChart data={data.chart} />}
+      {data && <SalesChart data={data.chart} target={data.chartTarget} />}
 
       {data && (
         <div className={can("inventory.view") ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>

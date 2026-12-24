@@ -34,6 +34,23 @@ const config: Config = {
           warning: "var(--tart-warning)",
           info: "var(--tart-info)"
         },
+        /* متغیرهای معنایی پنل مدیریت — فقط در محدودهٔ admin-shell تعریف می‌شوند */
+        admin: {
+          bg: "var(--admin-bg)",
+          surface: "var(--admin-surface)",
+          "surface-2": "var(--admin-surface-2)",
+          text: "var(--admin-text)",
+          label: "var(--admin-label)",
+          muted: "var(--admin-muted)",
+          accent: "var(--admin-accent)",
+          "accent-text": "var(--admin-accent-text)",
+          "sidebar-bg": "var(--admin-sidebar-bg)",
+          "sidebar-text": "var(--admin-sidebar-text)",
+          "sidebar-muted": "var(--admin-sidebar-muted)",
+          "sidebar-accent": "var(--admin-sidebar-accent)",
+          "sidebar-hover": "var(--admin-sidebar-hover)",
+          "sidebar-border": "var(--admin-sidebar-border)"
+        },
         /* نقش‌های معنایی M3 — فقط از متغیرهای معنایی خوانده می‌شوند تا با Dynamic Color جایگزین‌پذیر بمانند */
         primary: "var(--m3-primary)",
         "on-primary": "var(--m3-on-primary)",

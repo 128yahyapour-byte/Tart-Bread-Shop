@@ -334,9 +334,9 @@ export default function PhoneOrderForm({
                     <div key={product.id} className="flex flex-wrap items-center gap-3 py-3.5 sm:flex-nowrap">
                       <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tart-wheat">
                         <svg viewBox="0 0 120 96" className="h-7 w-9">
-                          <ellipse cx="60" cy="86" rx="34" ry="4" fill="#6f492d" opacity=".12" />
-                          <path d="M20 56c3-17 15-29 35-31 20-2 35 9 38 27 2 15-10 25-35 27-24 2-40-7-38-23Z" fill="#d69a4f" />
-                          <path d="m44 40 5-4m14 3 4 5m-29 11 5-4" fill="none" stroke="#8b5a2b" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+                          <ellipse cx="60" cy="86" rx="34" ry="4" style={{ fill: "var(--admin-bread-shadow)" }} opacity=".12" />
+                          <path d="M20 56c3-17 15-29 35-31 20-2 35 9 38 27 2 15-10 25-35 27-24 2-40-7-38-23Z" style={{ fill: "var(--admin-bread-fill)" }} />
+                          <path d="m44 40 5-4m14 3 4 5m-29 11 5-4" fill="none" style={{ stroke: "var(--admin-bread-detail)" }} strokeWidth="3" strokeLinecap="round" opacity=".6" />
                         </svg>
                       </span>
                       <div className="min-w-0 flex-1">

@@ -10,6 +10,7 @@ import {
   tehranToday
 } from "@/lib/admin/tehran";
 import { formatJalali } from "@/lib/jalali";
+import { tehranWeekdayId } from "@/lib/schedule";
 import { BAKE_BOARD_STATUSES, BAKE_BOARD_STATUS_LABELS } from "@/lib/bake-board";
 import { discountStatus } from "@/lib/discount-codes";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
@@ -26,6 +27,14 @@ import { loadFlourData } from "@/lib/flour";
 
 export type DashboardAdmin = { role: AdminRole; permissions?: string[] | null };
 
+export type KpiComparison = {
+  /** تا این ساعت دیروز (پیش از ظهر) یا کل دیروز (بعد از ظهر) */
+  mode: "same-time" | "full-day";
+  previous: number;
+  /** درصد تغییر؛ وقتی دیروز داده‌ای نبود null است */
+  percent: number | null;
+};
+
 export type DashboardKpis = {
   salesToday: number;
   salesYesterday: number;
@@ -39,6 +48,12 @@ export type DashboardKpis = {
   newOrders: number;
   newCustomers: number;
   cardReceiptsPending: number;
+  comparisons: {
+    sales: KpiComparison;
+    orders: KpiComparison;
+    newCustomers: KpiComparison;
+    pending: KpiComparison;
+  };
 };
 
 export type DashboardRecentOrder = {
@@ -95,10 +110,21 @@ export type DashboardBlackouts = { count: number; wholeDay: number };
 export type DashboardCustomers = { total: number; vip: number; blocked: number };
 export type DashboardContent = { reviewsPending: number; testimonialsPending: number };
 
+export type DashboardChartDay = {
+  label: string;
+  value: number;
+  /** جمعه تهران */
+  friday: boolean;
+  /** روز بدون تحویل (بستن کل روز) */
+  closed: boolean;
+};
+
 export type AdminDashboardData = {
   today: string;
   kpis: DashboardKpis;
-  chart: { label: string; value: number }[];
+  chart: DashboardChartDay[];
+  /** خط هدف: میانگین هفتهٔ گذشته (یا ماه گذشته)؛ در نبود دادهٔ کافی null و پنهان */
+  chartTarget: { value: number; label: string } | null;
   recentOrders: DashboardRecentOrder[];
   lowStock: DashboardLowStock[];
   todayStatuses: DashboardStatusCount[];
@@ -346,6 +372,45 @@ async function loadContentSection(supabase: DbClient, canReviews: boolean, canTe
   return { reviewsPending: reviews.count ?? 0, testimonialsPending: testimonials.count ?? 0 };
 }
 
+/** وضعیت‌های «در انتظار» تا رسیدن به دست مشتری */
+const PENDING_STATUSES = ["new", "confirmed", "baking", "ready"];
+
+/**
+ * شمار سفارش‌های در انتظار در یک لحظهٔ گذشته: از تاریخچهٔ وضعیت، آخرین
+ * وضعیت هر سفارش تا آن لحظه خوانده می‌شود. تاریخچهٔ ۴۵ روز پیش از آن لحظه
+ * بررسی می‌شود تا کوئری محدود بماند.
+ */
+async function countPendingAtCutoff(supabase: DbClient, cutoffISO: string): Promise<number> {
+  const horizon = new Date(new Date(cutoffISO).getTime() - 45 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from("order_status_history")
+    .select("order_id, to_status, created_at")
+    .gte("created_at", horizon)
+    .lte("created_at", cutoffISO)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("خواندن وضعیت سفارش‌های دیروز انجام نشد؛ دوباره تلاش کنید.");
+  const seen = new Set<string>();
+  let count = 0;
+  for (const row of (data ?? []) as { order_id: string | null; to_status: string }[]) {
+    if (!row.order_id || seen.has(row.order_id)) continue;
+    seen.add(row.order_id);
+    if (PENDING_STATUSES.includes(row.to_status)) count += 1;
+  }
+  return count;
+}
+
+function buildKpiComparison(
+  current: number,
+  previous: number,
+  mode: "same-time" | "full-day"
+): KpiComparison {
+  return {
+    mode,
+    previous,
+    percent: previous > 0 ? Math.round(((current - previous) / previous) * 100) : null
+  };
+}
+
 export async function loadAdminDashboard(
   supabase: DbClient,
   admin: DashboardAdmin,
@@ -363,6 +428,16 @@ export async function loadAdminDashboard(
   const yesterdayEnd = dayEndISO(yesterday);
   const monthStart = dayStartISO(tehranDateNDaysAgo(29));
 
+  /* بازهٔ مقایسه با دیروز: تا این ساعت دیروز پیش از ظهر، و از ظهر به بعد کل دیروز */
+  const nowMs = Date.now();
+  const tehranHour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", hour12: false }).format(new Date(nowMs))
+  ) % 24;
+  const comparisonMode: "same-time" | "full-day" = tehranHour >= 12 ? "full-day" : "same-time";
+  const yesterdayCutoffISO =
+    comparisonMode === "full-day" ? yesterdayEnd : new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
+  const yesterdayCutoffMs = new Date(yesterdayCutoffISO).getTime();
+
   const canOrders = can("orders.view");
   const canInventory = can("inventory.view");
   const canQuality = can("quality.view");
@@ -378,14 +453,25 @@ export async function loadAdminDashboard(
   const canTestimonials = can("testimonials.view");
   const needProducts = canInventory || canQuality;
 
-  const [todayRes, yesterdayRes, pendingRes, newOrdersRes, newCustomersRes, monthRes, recentRes, productsRes, cardPendingRes] =
-    await Promise.all([
+  const [
+    todayRes,
+    yesterdayRes,
+    pendingRes,
+    newOrdersRes,
+    newCustomersRes,
+    monthRes,
+    recentRes,
+    productsRes,
+    cardPendingRes,
+    yesterdayCustomersRes,
+    pendingYesterdayAttempt
+  ] = await Promise.all([
       supabase
         .from("orders")
         .select("total, status, payment_status, created_at")
         .gte("created_at", todayStart),
-      supabase.from("orders").select("total, status").gte("created_at", yesterdayStart).lte("created_at", yesterdayEnd),
-      supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["new", "confirmed", "baking", "ready"]),
+      supabase.from("orders").select("total, status, created_at").gte("created_at", yesterdayStart).lte("created_at", yesterdayEnd),
+      supabase.from("orders").select("id", { count: "exact", head: true }).in("status", PENDING_STATUSES),
       supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new"),
       supabase.from("customers").select("id", { count: "exact", head: true }).gte("registered_at", todayStart),
       supabase.from("orders").select("total, created_at").gte("created_at", monthStart).neq("status", "cancelled"),
@@ -407,7 +493,13 @@ export async function loadAdminDashboard(
             .select("id", { count: "exact", head: true })
             .eq("payment_method", "card_to_card")
             .eq("receipt_status", "pending")
-        : Promise.resolve({ data: [], error: null, count: 0 })
+        : Promise.resolve({ data: [], error: null, count: 0 }),
+      supabase
+        .from("customers")
+        .select("id", { count: "exact", head: true })
+        .gte("registered_at", yesterdayStart)
+        .lte("registered_at", yesterdayCutoffISO),
+      attempt(() => countPendingAtCutoff(supabase, yesterdayCutoffISO))
     ]);
 
   if (todayRes.error) addError("خواندن سفارش‌های امروز انجام نشد؛ دوباره تلاش کنید.");
@@ -418,6 +510,8 @@ export async function loadAdminDashboard(
   if (recentRes.error) addError("خواندن سفارش‌های اخیر انجام نشد؛ دوباره تلاش کنید.");
   if (productsRes.error) addError("خواندن محصولات فعال انجام نشد؛ دوباره تلاش کنید.");
   if (cardPendingRes.error) addError("خواندن رسیدهای کارت‌به‌کارت انجام نشد؛ دوباره تلاش کنید.");
+  if (yesterdayCustomersRes.error) addError("خواندن مشتریان جدید دیروز انجام نشد؛ دوباره تلاش کنید.");
+  if (pendingYesterdayAttempt.error) addError(pendingYesterdayAttempt.error);
 
   const todayRows = (todayRes.data ?? []) as {
     total: number;
@@ -432,11 +526,29 @@ export async function loadAdminDashboard(
   const deliveredToday = activeToday.filter((row) => row.status === "delivered").length;
   const avgToday = ordersToday ? Math.round(salesToday / ordersToday) : 0;
 
-  const yesterdayRows = (yesterdayRes.data ?? []) as { total: number; status: string }[];
+  const yesterdayRows = (yesterdayRes.data ?? []) as { total: number; status: string; created_at: string }[];
   const activeYesterday = yesterdayRows.filter((row) => row.status !== "cancelled");
   const salesYesterday = activeYesterday.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
   const ordersYesterday = activeYesterday.length;
   const avgYesterday = ordersYesterday ? Math.round(salesYesterday / ordersYesterday) : 0;
+
+  /* همان بازهٔ زمانی دیروز برای خط مقایسهٔ کارت‌های KPI */
+  const yesterdayWindowRows =
+    comparisonMode === "full-day"
+      ? activeYesterday
+      : activeYesterday.filter((row) => new Date(row.created_at).getTime() <= yesterdayCutoffMs);
+  const salesYesterdayWindow = yesterdayWindowRows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+  const ordersYesterdayWindow = yesterdayWindowRows.length;
+  const newCustomersToday = newCustomersRes.count ?? 0;
+  const newCustomersYesterdayWindow = yesterdayCustomersRes.count ?? 0;
+  const pendingToday = pendingRes.count ?? 0;
+  const pendingYesterdayWindow = pendingYesterdayAttempt.data ?? 0;
+  const comparisons = {
+    sales: buildKpiComparison(salesToday, salesYesterdayWindow, comparisonMode),
+    orders: buildKpiComparison(ordersToday, ordersYesterdayWindow, comparisonMode),
+    newCustomers: buildKpiComparison(newCustomersToday, newCustomersYesterdayWindow, comparisonMode),
+    pending: buildKpiComparison(pendingToday, pendingYesterdayWindow, comparisonMode)
+  };
 
   const paymentToday: DashboardPaymentSplit = {
     paid: activeToday.filter((row) => row.payment_status === "paid").length,
@@ -460,13 +572,54 @@ export async function loadAdminDashboard(
     })),
     days
   );
-  const chart = days.map((day) => {
+
+  /* روزهای بدون تحویل (بستن کل روز) در بازهٔ نمودار — خطا هم پنهان می‌ماند و نشان نمی‌شود */
+  const closedDays = new Set<string>();
+  try {
+    const { data: blackoutRows, error: blackoutError } = await supabase
+      .from("delivery_blackouts")
+      .select("delivery_date, closed_slots")
+      .gte("delivery_date", days[0])
+      .lte("delivery_date", days[days.length - 1]);
+    if (!blackoutError) {
+      for (const row of (blackoutRows ?? []) as { delivery_date: string; closed_slots: string[] | null }[]) {
+        if (!row.closed_slots || row.closed_slots.length === 0) closedDays.add(String(row.delivery_date));
+      }
+    }
+  } catch {
+    /* نشان‌های تعطیلی اختیاری‌اند */
+  }
+
+  const chart: DashboardChartDay[] = days.map((day) => {
     const [jy, jm, jd] = day.split("-").map(Number);
+    const weekday = tehranWeekdayId(new Date(`${day}T12:00:00+03:30`));
     return {
       label: formatJalali(`${jy}-${String(jm).padStart(2, "0")}-${String(jd).padStart(2, "0")}`).slice(5),
-      value: sums.get(day) ?? 0
+      value: sums.get(day) ?? 0,
+      friday: weekday === "jome",
+      closed: closedDays.has(day)
     };
   });
+
+  /* خط هدف: میانگین روزانهٔ فروش هفتهٔ گذشته (۷ روز پیش از امروز)؛ اگر دادهٔ
+     هفتهٔ کافی نبود، میانگین ماه گذشته (بدون امروز) و در نبود آن پنهان می‌شود. */
+  const chartTarget = ((): { value: number; label: string } | null => {
+    const averageOf = (targetDays: string[]): { value: number; daysWithData: number } => {
+      let total = 0;
+      let daysWithData = 0;
+      for (const day of targetDays) {
+        const value = sums.get(day) ?? 0;
+        total += value;
+        if (value > 0) daysWithData += 1;
+      }
+      return { value: targetDays.length ? Math.round(total / targetDays.length) : 0, daysWithData };
+    };
+    const week = averageOf(days.slice(22, 29));
+    if (week.daysWithData >= 5) return { value: week.value, label: "میانگین هفتهٔ گذشته" };
+    const month = averageOf(days.slice(0, 29));
+    if (month.daysWithData >= 15) return { value: month.value, label: "میانگین ماه گذشته" };
+    return null;
+  })();
 
   const recentOrders: DashboardRecentOrder[] = ((recentRes.data ?? []) as any[]).map((row) => ({
     id: row.id,
@@ -553,12 +706,14 @@ export async function loadAdminDashboard(
       avgYesterday,
       cancelledToday,
       deliveredToday,
-      pending: pendingRes.count ?? 0,
+      pending: pendingToday,
       newOrders: newOrdersRes.count ?? 0,
-      newCustomers: newCustomersRes.count ?? 0,
-      cardReceiptsPending: cardPendingRes.count ?? 0
+      newCustomers: newCustomersToday,
+      cardReceiptsPending: cardPendingRes.count ?? 0,
+      comparisons
     },
     chart,
+    chartTarget,
     recentOrders,
     lowStock,
     todayStatuses,

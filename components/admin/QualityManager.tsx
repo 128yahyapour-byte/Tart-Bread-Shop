@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
+import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber } from "@/lib/money";
@@ -307,7 +308,9 @@ export default function QualityManager({
         </div>
 
         {loading ? (
-          <p role="status" className="p-8 text-center text-sm text-tart-muted">در حال خواندن کنترل‌های کیفیت این روز…</p>
+          <div className="p-4">
+            <AdminInlineListSkeleton rows={4} />
+          </div>
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : checks.length === 0 ? (

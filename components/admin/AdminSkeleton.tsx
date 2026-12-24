@@ -10,9 +10,7 @@ function Status({ children, className = "" }: { children: ReactNode; className?:
   return (
     <div role="status" aria-busy="true" aria-label="در حال بارگذاری" className={className}>
       <span className="sr-only">در حال بارگذاری؛ کمی صبر کنید.</span>
-      <div aria-hidden="true" className="contents">
-        {children}
-      </div>
+      {children}
     </div>
   );
 }

@@ -80,10 +80,16 @@ export default function WholesaleTermsForm({
         <label className="block">
           <span className="mb-1.5 block text-xs font-bold">سقف اعتبار (تومان)</span>
           <input type="number" min="0" step="1000" dir="ltr" inputMode="numeric" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} className={`${inputClass} text-left font-nums`} />
+          <small className="mt-1 block text-[10px] leading-5 text-tart-muted">
+            اگر ماندهٔ پرداخت‌نشدهٔ اعتباری خریدار به‌اضافهٔ این سفارش از سقف بگذرد، سفارش اعتباری روی سرور رد می‌شود.
+          </small>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-bold">مهلت پرداخت (روز)</span>
           <input type="number" min="0" max="180" step="1" dir="ltr" inputMode="numeric" value={dueDays} onChange={(event) => setDueDays(event.target.value)} className={`${inputClass} text-left font-nums`} />
+          <small className="mt-1 block text-[10px] leading-5 text-tart-muted">
+            سررسید هر سفارش اعتباری از همین تعداد روز پس از ثبت سفارش حساب می‌شود و بعد از آن سفارش «سررسید گذشته» می‌شود.
+          </small>
         </label>
       </div>
 

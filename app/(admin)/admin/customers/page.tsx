@@ -8,6 +8,7 @@ import { dayEndISO, dayStartISO, tehranToday } from "@/lib/admin/tehran";
 import AdminPagination from "@/components/admin/AdminPagination";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
+import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import {
   AdminFilterBar,
@@ -30,7 +31,7 @@ export default async function AdminCustomersPage({
 }: {
   searchParams: { q?: string; filter?: string; day?: string; page?: string };
 }) {
-  await requireAdmin("staff");
+  const admin = await requireAdmin("staff");
   const supabase = getSupabaseAdmin();
   const q = (searchParams.q ?? "").trim();
   const filter = searchParams.filter ?? "";
@@ -86,6 +87,12 @@ export default async function AdminCustomersPage({
   ];
   const hasActiveFilters = Boolean(q || filter || day);
 
+  /* پیش‌فرض‌های سودمند پین فیلترها؛ نخستین بازدید بذر می‌شوند و بعد از آن همان localStorage کاربر حرف آخر را می‌زند */
+  const pinnedDefaults: PinnedFilter[] = [
+    { id: "customers-today", name: "مشتریان امروز", href: "/admin/customers?day=today" },
+    { id: "customers-vip", name: "مشتریان ویژه", href: "/admin/customers?filter=vip" }
+  ];
+
   return (
     <div className="space-y-5">
       <AdminPageHeader
@@ -126,7 +133,11 @@ export default async function AdminCustomersPage({
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
 
-      <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
+      <FilterViewTools
+        shortcuts={shortcuts}
+        activeFilters={activeFilters}
+        pins={{ list: "customers", userKey: admin.id, currentHref: viewUrl({}), defaults: pinnedDefaults }}
+      />
 
       <AdminResponsiveTable
         anchorId="customers-list-top"

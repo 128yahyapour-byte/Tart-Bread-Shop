@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
+import { AdminInlineListSkeleton, AdminKpiCardsSkeleton } from "@/components/admin/AdminSkeleton";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { formatToman, faNumber } from "@/lib/money";
@@ -250,17 +251,21 @@ export default function CashDrawerManager({
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {summaryCards.map((card) => (
-          <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
-            <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
-            <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">
-              {loadError ? "—" : loading || !data ? "…" : formatToman(card.value)}
-            </b>
-            {card.hint && <span className="mt-1 block text-[10px] text-tart-muted">{loadError ? "—" : loading || !data ? "در حال محاسبه…" : card.hint}</span>}
-          </div>
-        ))}
-      </div>
+      {loading && !data && !loadError ? (
+        <AdminKpiCardsSkeleton count={4} columns="sm:grid-cols-2 xl:grid-cols-4" />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {summaryCards.map((card) => (
+            <div key={card.label} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+              <span className="text-xs font-semibold text-tart-muted">{card.label}</span>
+              <b className="mt-1 block font-nums text-2xl font-extrabold text-tart-red">
+                {loadError ? "—" : loading || !data ? "…" : formatToman(card.value)}
+              </b>
+              {card.hint && <span className="mt-1 block text-[10px] text-tart-muted">{loadError ? "—" : loading || !data ? "در حال محاسبه…" : card.hint}</span>}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <section className="order-2 space-y-4 lg:order-1 lg:col-span-2" aria-labelledby="cash-drawer-orders-title">
@@ -274,7 +279,9 @@ export default function CashDrawerManager({
             </div>
 
             {loading ? (
-              <p className="p-8 text-center text-sm text-tart-muted">در حال بارگذاری سفارش‌های روز…</p>
+              <div className="p-4">
+                <AdminInlineListSkeleton rows={5} />
+              </div>
             ) : orders.length === 0 ? (
               <p className="p-8 text-center text-sm leading-7 text-tart-muted">
                 برای این روز سفارشی ثبت نشده است.
@@ -418,7 +425,9 @@ export default function CashDrawerManager({
             </div>
 
             {loading ? (
-              <p className="mt-3 text-sm text-tart-muted">در حال خواندن صندوق روز…</p>
+              <div className="mt-3">
+                <AdminInlineListSkeleton rows={3} />
+              </div>
             ) : !data ? (
               <p className="mt-3 text-sm text-tart-muted">دادهٔ این روز در دسترس نیست.</p>
             ) : isClosed && close ? (

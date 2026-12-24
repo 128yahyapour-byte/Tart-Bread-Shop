@@ -11,6 +11,7 @@ import OrderRemindersButton from "@/components/admin/OrderRemindersButton";
 import AdminPagination from "@/components/admin/AdminPagination";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
+import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 import {
@@ -124,6 +125,13 @@ export default async function AdminOrdersPage({
   ];
   const hasActiveFilters = Boolean(q || status || payment || day || date || receipt);
 
+  /* پیش‌فرض‌های سودمند پین فیلترها؛ نخستین بازدید بذر می‌شوند و بعد از آن همان localStorage کاربر حرف آخر را می‌زند */
+  const pinnedDefaults: PinnedFilter[] = [
+    { id: "orders-awaiting-today", name: "در انتظار تأیید امروز", href: "/admin/orders?status=new&day=today" },
+    { id: "orders-delivered-today", name: "تحویل‌شدهٔ امروز", href: "/admin/orders?status=delivered&day=today" },
+    { id: "orders-receipts-pending", name: "رسیدهای در انتظار بررسی", href: "/admin/orders?receipt=pending" }
+  ];
+
   return (
     <div className="space-y-5">
       <AdminPageHeader
@@ -206,7 +214,11 @@ export default async function AdminOrdersPage({
         <p className="rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">{missingConfigMessage()}</p>
       )}
 
-      <FilterViewTools shortcuts={shortcuts} activeFilters={activeFilters} />
+      <FilterViewTools
+        shortcuts={shortcuts}
+        activeFilters={activeFilters}
+        pins={{ list: "orders", userKey: admin.id, currentHref: viewUrl({}), defaults: pinnedDefaults }}
+      />
 
       <AdminResponsiveTable
         anchorId="orders-list-top"

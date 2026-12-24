@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveEffect } from "@/components/admin/AdminLive";
+import { AdminReportsSkeleton } from "@/components/admin/AdminSkeleton";
 import { faNumber, formatToman } from "@/lib/money";
 
 type DailyPoint = { date: string; label: string; orders: number; revenue: number };
@@ -166,12 +167,12 @@ function RevenueChart({ points }: { points: DailyPoint[] }) {
       <desc id="revenue-chart-desc">درآمد سفارش‌های پرداخت‌شده در روزهای انتخاب‌شده؛ مقیاس عمودی تا {formatToman(max, false)}.</desc>
       {[0, 1, 2, 3].map((line) => {
         const y = 24 + line * 61;
-        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} style={{ stroke: "var(--admin-chart-grid)" }} strokeDasharray="3 5" />;
       })}
-      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
-      {coords.length === 1 && <circle cx="350" cy={208 - (points[0].revenue / max) * 184} r="5" fill="#d92626" />}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" style={{ stroke: "var(--admin-chart-line)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {coords.length === 1 && <circle cx="350" cy={208 - (points[0].revenue / max) * 184} r="5" style={{ fill: "var(--admin-chart-line)" }} />}
       {labels.map((point, index) => (
-        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">
           {point.label}
         </text>
       ))}
@@ -187,15 +188,15 @@ function OrdersChart({ points }: { points: DailyPoint[] }) {
     <svg viewBox="0 0 700 250" className="mt-4 h-56 w-full" role="img" aria-labelledby="orders-chart-title orders-chart-desc">
       <title id="orders-chart-title">تعداد سفارش‌های روزانه</title>
       <desc id="orders-chart-desc">تعداد سفارش ثبت‌شده در هر روز؛ بیشترین مقدار روزانه {faNumber(max)} سفارش است.</desc>
-      {[0, 1, 2, 3].map((line) => <line key={line} x1="8" x2="692" y1={24 + line * 61} y2={24 + line * 61} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />)}
+      {[0, 1, 2, 3].map((line) => <line key={line} x1="8" x2="692" y1={24 + line * 61} y2={24 + line * 61} style={{ stroke: "var(--admin-chart-grid)" }} strokeDasharray="3 5" />)}
       {points.map((point, index) => {
         const height = (point.orders / max) * 184;
-        return <rect key={point.date} x={12 + index * slot + (slot - width) / 2} y={208 - height} width={width} height={Math.max(1, height)} rx={Math.min(3, width / 2)} fill="#8b5a2b"><title>{point.label}: {faNumber(point.orders)} سفارش</title></rect>;
+        return <rect key={point.date} x={12 + index * slot + (slot - width) / 2} y={208 - height} width={width} height={Math.max(1, height)} rx={Math.min(3, width / 2)} style={{ fill: "var(--admin-chart-orders)" }}><title>{point.label}: {faNumber(point.orders)} سفارش</title></rect>;
       })}
       {points.length > 0 && <>
-        <text x="12" y="240" textAnchor="start" fill="#6b6b6b" fontSize="11">{points[0].label}</text>
-        {points.length > 2 && <text x="350" y="240" textAnchor="middle" fill="#6b6b6b" fontSize="11">{points[Math.floor((points.length - 1) / 2)].label}</text>}
-        <text x="688" y="240" textAnchor="end" fill="#6b6b6b" fontSize="11">{points[points.length - 1].label}</text>
+        <text x="12" y="240" textAnchor="start" style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">{points[0].label}</text>
+        {points.length > 2 && <text x="350" y="240" textAnchor="middle" style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">{points[Math.floor((points.length - 1) / 2)].label}</text>}
+        <text x="688" y="240" textAnchor="end" style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">{points[points.length - 1].label}</text>
       </>}
     </svg>
   );
@@ -231,16 +232,16 @@ function QualityTrendChart({ points }: { points: { date: string; label: string; 
       <desc id="quality-chart-desc">میانگین امتیاز کنترل‌های کیفیت هر روز از ۱ تا ۵.</desc>
       {[0, 1, 2, 3].map((line) => {
         const y = 24 + line * 61;
-        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} style={{ stroke: "var(--admin-chart-grid)" }} strokeDasharray="3 5" />;
       })}
-      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" style={{ stroke: "var(--admin-chart-line)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
       {points.map((point, index) => {
         const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
         const y = 208 - (Math.max(0, Math.min(5, point.average)) / 5) * 184;
-        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: میانگین {faScore(point.average)} از ۵</title></circle>;
+        return <circle key={point.date} cx={x} cy={y} r="4" style={{ fill: "var(--admin-chart-line)" }}><title>{point.label}: میانگین {faScore(point.average)} از ۵</title></circle>;
       })}
       {labels.map((point, index) => (
-        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">
           {point.label}
         </text>
       ))}
@@ -264,16 +265,16 @@ function DiscountTrendChart({ points }: { points: { date: string; label: string;
       <desc id="discount-chart-desc">مجموع تخفیف سفارش‌های هر روز؛ مقیاس عمودی تا {formatToman(max, false)} تومان.</desc>
       {[0, 1, 2, 3].map((line) => {
         const y = 24 + line * 61;
-        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} style={{ stroke: "var(--admin-chart-grid)" }} strokeDasharray="3 5" />;
       })}
-      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" style={{ stroke: "var(--admin-chart-line)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
       {points.map((point, index) => {
         const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
         const y = 208 - (point.discount / max) * 184;
-        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: {formatToman(point.discount, false)} تومان</title></circle>;
+        return <circle key={point.date} cx={x} cy={y} r="4" style={{ fill: "var(--admin-chart-line)" }}><title>{point.label}: {formatToman(point.discount, false)} تومان</title></circle>;
       })}
       {labels.map((point, index) => (
-        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">
           {point.label}
         </text>
       ))}
@@ -297,16 +298,16 @@ function PrepTimeTrendChart({ points }: { points: { date: string; label: string;
       <desc id="prep-time-chart-desc">میانگین زمان ثبت تا تحویل سفارش‌های هر روز؛ مقیاس عمودی تا {faDuration(max)}.</desc>
       {[0, 1, 2, 3].map((line) => {
         const y = 24 + line * 61;
-        return <line key={line} x1="8" x2="692" y1={y} y2={y} stroke="#1a1a1a" strokeOpacity=".08" strokeDasharray="3 5" />;
+        return <line key={line} x1="8" x2="692" y1={y} y2={y} style={{ stroke: "var(--admin-chart-grid)" }} strokeDasharray="3 5" />;
       })}
-      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" stroke="#d92626" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+      {coords.length > 1 && <polyline points={coords.join(" ")} fill="none" style={{ stroke: "var(--admin-chart-line)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
       {points.map((point, index) => {
         const x = points.length < 2 ? 350 : 12 + (index * 676) / (points.length - 1);
         const y = 208 - (point.average / max) * 184;
-        return <circle key={point.date} cx={x} cy={y} r="4" fill="#d92626"><title>{point.label}: {faDuration(point.average)}</title></circle>;
+        return <circle key={point.date} cx={x} cy={y} r="4" style={{ fill: "var(--admin-chart-line)" }}><title>{point.label}: {faDuration(point.average)}</title></circle>;
       })}
       {labels.map((point, index) => (
-        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#6b6b6b" fontSize="11">
+        <text key={`${point.date}-${index}`} x={points.length < 2 ? 350 : 12 + (labelIndexes[index] * 676) / (points.length - 1)} y="240" textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} style={{ fill: "var(--admin-chart-axis)" }} fontSize="11">
           {point.label}
         </text>
       ))}
@@ -659,7 +660,7 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
       </form>
 
       {error && <p role="alert" aria-live="polite" className="rounded-xl border border-tart-red/20 bg-tart-red/8 p-4 text-sm leading-7 text-tart-red-dark">{error}</p>}
-      {busy && !report && <div role="status" aria-live="polite" className="rounded-2xl border border-tart-charcoal/8 bg-white p-10 text-center text-sm text-tart-muted">گزارش در حال بارگذاری است…</div>}
+      {busy && !report && <AdminReportsSkeleton showHeader={false} showFilters={false} />}
 
       {report && <>
         <section aria-label="خلاصهٔ بازه" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -742,7 +743,7 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
                 <thead><tr><th scope="col" className="p-1 text-right">روز</th>{Array.from({ length: 24 }, (_, hour) => <th key={hour} scope="col" className="p-1 font-normal text-tart-muted">{faNumber(hour)}</th>)}</tr></thead>
                 <tbody>{weekdays.map((day) => <tr key={day.label}><th scope="row" className="whitespace-nowrap p-1 text-right font-bold">{day.label}</th>{report.heatmap[day.index].map((count, hour) => {
                   const alpha = count ? 0.12 + (count / maxHeat) * 0.78 : 0;
-                  return <td key={hour} className="h-5 min-w-4 rounded-sm" aria-label={`${day.label} ساعت ${faNumber(hour)}: ${faNumber(count)} سفارش`} title={`${day.label}، ${faNumber(hour)}:۰۰ — ${faNumber(count)} سفارش`} style={{ backgroundColor: count ? `rgba(217,38,38,${alpha})` : "#fdf8f0" }} />;
+                  return <td key={hour} className="h-5 min-w-4 rounded-sm" aria-label={`${day.label} ساعت ${faNumber(hour)}: ${faNumber(count)} سفارش`} title={`${day.label}، ${faNumber(hour)}:۰۰ — ${faNumber(count)} سفارش`} style={{ backgroundColor: count ? `rgba(var(--admin-heat-rgb), ${alpha})` : "var(--admin-chart-empty)" }} />;
                 })}</tr>)}</tbody>
               </table>
             </div>

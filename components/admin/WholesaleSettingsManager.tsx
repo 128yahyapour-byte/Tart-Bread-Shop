@@ -600,6 +600,10 @@ export default function WholesaleSettingsManager({
                 </div>
               </fieldset>
 
+              <p className="mt-2 text-[10px] leading-5 text-tart-muted">
+                سفارش عمده فقط در همین ساعت‌ها و برای محدوده‌های انتخاب‌شده پذیرفته می‌شود؛ ظرفیت هر روز جداست و اگر تعداد سفارش‌های آن روز از ظرفیت بیشتر شود، سفارش روی سرور رد می‌شود.
+              </p>
+
               <div className="mt-3 flex items-center justify-between gap-2">
                 <span className="text-[11px] text-tart-muted">
                   {window.zoneIds.length ? `${faNumber(window.zoneIds.length)} محدوده انتخاب شده` : "بدون محدوده"}

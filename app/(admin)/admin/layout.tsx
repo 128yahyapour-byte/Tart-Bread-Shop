@@ -9,6 +9,7 @@ import AdminToastHost from "@/components/admin/AdminToast";
 import AdminAlertsBell from "@/components/admin/AdminAlertsBell";
 import AdminRecentChips from "@/components/admin/AdminRecentChips";
 import AdminLiveProvider, { AdminLiveIndicator } from "@/components/admin/AdminLive";
+import AdminThemeToggle from "@/components/admin/AdminThemeToggle";
 
 /* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
 const fullNav: { group: string; items: { href: string; label: string; icon: string }[] }[] = [
@@ -74,12 +75,25 @@ const roleLabels: Record<string, string> = {
   accountant: "حسابدار"
 };
 
+/* تم پنل پیش از نخستین رنگ‌آمیزی تعیین می‌شود: ذخیرهٔ کاربر، وگرنه ترجیح سیستم */
+const ADMIN_THEME_INIT =
+  '(function(){try{var s=localStorage.getItem("tart-admin-theme");var d=s==="light"||s==="dark"?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-admin-theme",d)}catch(e){document.documentElement.setAttribute("data-admin-theme","light")}})();';
+
+function AdminThemeScript() {
+  return <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_INIT }} />;
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getAdminSession(false);
 
   // بدون سشن، پنل بدون کروم رندر می‌شود تا صفحهٔ ورود تمیز بماند
   if (!session) {
-    return <main className="min-h-screen">{children}</main>;
+    return (
+      <>
+        <AdminThemeScript />
+        <main className="admin-shell min-h-screen">{children}</main>
+      </>
+    );
   }
 
   /* گروه‌های منو پس از حذف آیتم‌های بدون مجوز برای کامپوننت‌های سمت مرورگر */
@@ -97,19 +111,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const flatItems = visibleGroups.flatMap((group) => group.items);
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
+    <>
+      <AdminThemeScript />
+      <div className="admin-shell grid min-h-screen lg:grid-cols-[260px_1fr]">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-tart-charcoal">رفتن به محتوای اصلی</a>
-      <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto bg-tart-charcoal p-4 text-[#efe6d8] lg:flex">
-        <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
+      <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto bg-admin-sidebar-bg p-4 text-admin-sidebar-text lg:flex">
+        <div className="mb-4 flex items-center gap-3 border-b border-admin-sidebar-border pb-4">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-tart-red font-latin text-[11px] font-bold text-white">TART</span>
           <div>
-            <strong className="block text-sm text-white">پنل مدیریت</strong>
-            <small className="font-latin text-[9px] tracking-[0.2em] text-[#b7ab9b]">TART BREAD · ADMIN</small>
+            <strong className="block text-sm text-admin-sidebar-text">پنل مدیریت</strong>
+            <small className="font-latin text-[9px] tracking-[0.2em] text-admin-sidebar-muted">TART BREAD · ADMIN</small>
           </div>
         </div>
         <AdminNav groups={visibleGroups} />
-        <div className="mt-auto border-t border-white/10 pt-3 text-[11px] text-[#a99e90]">
-          <a href="/" className="text-[#f2b0b0]">نمایش سایت ↗</a>
+        <div className="mt-auto border-t border-admin-sidebar-border pt-3 text-[11px] text-admin-sidebar-muted">
+          <a href="/" className="text-admin-sidebar-accent">نمایش سایت ↗</a>
         </div>
       </aside>
       <AdminLiveProvider>
@@ -124,6 +140,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </p>
           <div className="flex items-center gap-2">
             <AdminAlertsBell enabled={roleCan(session.admin.role, "staff")} />
+            <AdminThemeToggle />
             <AdminLiveIndicator />
             <AdminQuickSearch items={flatItems} />
             <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
@@ -138,6 +155,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </AdminLiveProvider>
       <AdminConfirmHost />
       <AdminToastHost />
-    </div>
+      </div>
+    </>
   );
 }
