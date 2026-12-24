@@ -10,7 +10,7 @@ import {
   type AnnouncementItem
 } from "@/lib/announcements";
 
-const base = {
+const base: AnnouncementItem = {
   id: "ann-item-1",
   text: "پنجشنبه تعطیل است.",
   type: "info",
@@ -39,7 +39,7 @@ describe("parseAnnouncementItems", () => {
 });
 
 describe("بازهٔ نمایش", () => {
-  const item = base as AnnouncementItem;
+  const item = base;
 
   it("روز شروع و پایان هم شامل نمایش است", () => {
     expect(isAnnouncementActive(item, "2026-12-22")).toBe(true);
@@ -60,7 +60,7 @@ describe("بازهٔ نمایش", () => {
   });
 
   it("وقتی هیچ اطلاعیه‌ای فعال نیست null برمی‌گردد", () => {
-    expect(pickActiveAnnouncement([base as AnnouncementItem], "2026-12-26")).toBeNull();
+    expect(pickActiveAnnouncement([base], "2026-12-26")).toBeNull();
   });
 });
 
