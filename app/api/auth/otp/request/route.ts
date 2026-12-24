@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { normalizePhone, isValidPhone, createOtp } from "@/lib/auth/otp";
-import { sendSms, allowDevOtp } from "@/lib/auth/sms";
+import { sendSms, allowDevOtp, isSmsReady } from "@/lib/auth/sms";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { zodFirstError, phoneSchema } from "@/lib/validation";
 
@@ -27,13 +27,16 @@ export async function POST(request: Request) {
   const code = result.message;
   const smsResult = await sendSms(phone, `کد ورود ${code}`);
   const sent = Boolean(smsResult.sent);
+  const ready = sent || (await isSmsReady());
 
   const response: Record<string, unknown> = {
     ok: true,
     sent,
     message: sent
       ? "کد تأیید پیامک شد. تا ۲ دقیقه اعتبار دارد."
-      : "سامانهٔ پیامک متصل نیست؛ کلید پیامک‌رسان را در تنظیمات وارد کنید."
+      : ready
+        ? "ارسال پیامک انجام نشد؛ یک لحظه بعد دوباره تلاش کنید."
+        : "سامانهٔ پیامک متصل نیست؛ کلید پیامک‌رسان را در تنظیمات وارد کنید."
   };
   if (!sent && (await allowDevOtp())) {
     response.devCode = code;
