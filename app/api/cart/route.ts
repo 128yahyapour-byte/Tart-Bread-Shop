@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getCustomerSession } from "@/lib/auth/session";
+import { getCustomerSession, slideCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 
@@ -11,6 +11,8 @@ const bodySchema = z.object({
 });
 
 export async function GET() {
+  /* این مسیر در هر بار باز شدن فروشگاه صدا زده می‌شود؛ جای مناسبی برای تمدید لغزان نشست مشتری است */
+  await slideCustomerSession().catch(() => null);
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
   if (!session || !supabase) return NextResponse.json({ ok: false }, { status: 401 });

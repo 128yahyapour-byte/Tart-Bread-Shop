@@ -7,10 +7,6 @@ import { useCart } from "@/components/cart/CartProvider";
 import { formatToman, faNumber } from "@/lib/money";
 import type { CardPaymentDetails } from "@/lib/payment-details";
 import { LOYALTY_TOMAN_PER_EARNED_POINT, LOYALTY_TOMAN_PER_POINT } from "@/lib/loyalty";
-import {
-  REFERRAL_DISCOUNT_TOMAN,
-  normalizeReferralCode
-} from "@/lib/referrals";
 import type { CartQuotePayload } from "@/lib/cart-quote";
 import { WHOLESALE_METHOD_LABELS, type WholesalePaymentMethod } from "@/lib/wholesale";
 import { jalaliDisplay } from "@/components/ui/JalaliDatePicker";
@@ -31,8 +27,7 @@ export default function CheckoutFlow({
   paymentTestMode = false,
   cardPaymentDetails,
   wholesaleTerms,
-  initialReferralCode = "",
-  referralLocked = false
+  referralCode = ""
 }: {
   session: { name: string; phone: string; email: string | null } | null;
   zones: DeliveryZone[];
@@ -40,8 +35,8 @@ export default function CheckoutFlow({
   paymentTestMode?: boolean;
   cardPaymentDetails: CardPaymentDetails;
   wholesaleTerms: { paymentMethods: WholesalePaymentMethod[]; creditLimit: number; paymentDueDays: number } | null;
-  initialReferralCode?: string;
-  referralLocked?: boolean;
+  /** کد معرف ثبت‌شده هنگام ثبت‌نام؛ در فرایند خرید کادر جدا ندارد و فقط روی سرور اعمال می‌شود */
+  referralCode?: string;
 }) {
   const router = useRouter();
   const { items, clear, ready } = useCart();
@@ -49,13 +44,14 @@ export default function CheckoutFlow({
   /* مشتری واردشده گام «اطلاعات تماس» را ندارد؛ نام و شماره از حساب او می‌آید */
   const [step, setStep] = useState(isSignedIn ? 2 : 1);
   const [contact, setContact] = useState({
-    name: session?.name ?? "",
+    /* نام پیش‌فرض حساب («مشتری نان تارت») خالی می‌ماند تا مشتری نام واقعی را در گام تحویل بنویسد */
+    name: session?.name && session.name !== "مشتری نان تارت" ? session.name : "",
     phone: session?.phone ?? "",
     email: session?.email ?? ""
   });
   const [editingContact, setEditingContact] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<
-    { id: string; title: string | null; full_address: string; is_default?: boolean }[]
+    { id: string; title: string | null; full_address: string; recipient_name?: string | null; is_default?: boolean }[]
   >([]);
   const [addressChoice, setAddressChoice] = useState("");
   const [saveAddress, setSaveAddress] = useState(true);
@@ -76,8 +72,8 @@ export default function CheckoutFlow({
   );
   const [discountCode, setDiscountCode] = useState("");
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
-  const [referralCode, setReferralCode] = useState(initialReferralCode);
-  const [appliedReferralCode, setAppliedReferralCode] = useState(initialReferralCode);
+  /* کد تخفیف یک آیتم جمع‌شده است؛ فقط با کلیک مشتری کادر درج باز می‌شود */
+  const [discountOpen, setDiscountOpen] = useState(false);
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,7 +121,7 @@ export default function CheckoutFlow({
       .then((response) => response.json())
       .then((result) => {
         if (!active || !result.ok) return;
-        const addresses = (result.addresses ?? []) as { id: string; title: string | null; full_address: string; is_default?: boolean }[];
+        const addresses = (result.addresses ?? []) as { id: string; title: string | null; full_address: string; recipient_name?: string | null; is_default?: boolean }[];
         setSavedAddresses(addresses);
         /* نشانی پیش‌فرض حساب همان اول انتخاب می‌شود تا مشتری دوباره آن را وارد نکند */
         const preferred = addresses.find((address) => address.is_default) ?? addresses[0];
@@ -185,7 +181,7 @@ export default function CheckoutFlow({
       body: JSON.stringify({
         items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
         discountCode: appliedDiscountCode,
-        referralCode: appliedReferralCode,
+        referralCode: referralCode || undefined,
         phone: contact.phone,
         pointsToRedeem,
         walletToUse,
@@ -222,7 +218,7 @@ export default function CheckoutFlow({
     return () => controller.abort();
     // محاسبه فقط با تغییر کلید اقلام (شناسه:تعداد) تکرار می‌شود تا تغییر تصویر یا متادیتا درخواست اضافه نسازد.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, appliedDiscountCode, appliedReferralCode, contact.phone, pointsToRedeem, walletToUse, delivery.method, delivery.zoneId]);
+  }, [itemsKey, appliedDiscountCode, referralCode, contact.phone, pointsToRedeem, walletToUse, delivery.method, delivery.zoneId]);
 
   const slotAvailabilityKey = `${delivery.date}|${delivery.method}`;
   const hasCurrentSlotAvailability = slotAvailability.key === slotAvailabilityKey;
@@ -294,20 +290,13 @@ export default function CheckoutFlow({
 
   const stepTitles = isSignedIn
     ? [{ id: 2, title: "تحویل" }, { id: 3, title: "پرداخت و مرور" }]
-    : [{ id: 1, title: "اطلاعات تماس" }, { id: 2, title: "تحویل" }, { id: 3, title: "پرداخت و مرور" }];
+    : [{ id: 1, title: "شمارهٔ موبایل" }, { id: 2, title: "تحویل" }, { id: 3, title: "پرداخت و مرور" }];
   const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-sm";
   const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
 
   function applyDiscount() {
+    setDiscountOpen(true);
     setAppliedDiscountCode(discountCode.trim());
-    setError(null);
-  }
-
-  function applyReferral() {
-    const code = normalizeReferralCode(referralCode);
-    if (!code) return;
-    setReferralCode(code);
-    setAppliedReferralCode(code);
     setError(null);
   }
 
@@ -326,7 +315,7 @@ export default function CheckoutFlow({
           delivery: { ...delivery, address: deliveryAddress },
           paymentMethod,
           discountCode: quote?.requestedApplied ? appliedDiscountCode : "",
-          referralCode: normalizeReferralCode(appliedReferralCode),
+          referralCode: referralCode || undefined,
           pointsToRedeem,
           walletAmountToUse: walletToUse,
           termsAccepted: terms,
@@ -366,6 +355,7 @@ export default function CheckoutFlow({
           body: JSON.stringify({
             title: "نشانی تحویل",
             full_address: deliveryAddress.trim(),
+            recipient_name: contact.name.trim(),
             is_default: savedAddresses.length === 0
           })
         }).catch(() => null);
@@ -385,8 +375,8 @@ export default function CheckoutFlow({
     }
   }
 
-  function validateContact(): string | null {
-    if (contact.name.trim().length < 2) return "نام و نام خانوادگی را وارد کنید.";
+  /** بررسی شمارهٔ موبایل (گام ۱ مهمان و گام ۲ هر دو حالت) */
+  function validatePhone(): string | null {
     const normalizedPhone = contact.phone
       .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
@@ -395,19 +385,25 @@ export default function CheckoutFlow({
       .replace(/^0098/, "0")
       .replace(/^98(?=9)/, "0");
     if (!/^09\d{9}$/.test(normalizedPhone)) return "شمارهٔ موبایل معتبر نیست.";
-    const email = contact.email.trim();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "نشانی ایمیل معتبر نیست.";
+    return null;
+  }
+
+  /** نام و نام خانوادگی در گام تحویل (همراه با نشانی) پرسیده می‌شود */
+  function validateRecipientName(): string | null {
+    if (contact.name.trim().length < 2) return "نام و نام خانوادگی را وارد کنید.";
     return null;
   }
 
   function validateStep(current: number): string | null {
     if (current === 1) {
-      const contactProblem = validateContact();
-      if (contactProblem) return contactProblem;
+      const phoneProblem = validatePhone();
+      if (phoneProblem) return phoneProblem;
     }
-    if (current === 2 && isSignedIn) {
-      const contactProblem = validateContact();
-      if (contactProblem) return contactProblem;
+    if (current === 2) {
+      const nameProblem = validateRecipientName();
+      if (nameProblem) return nameProblem;
+      const phoneProblem = validatePhone();
+      if (phoneProblem) return phoneProblem;
     }
     if (current === 2 && delivery.method === "courier" && !delivery.zoneId) return "محدودهٔ ارسال را انتخاب کنید.";
     if (current === 2 && delivery.method === "courier" && deliveryAddress.trim().length < 10) {
@@ -457,32 +453,23 @@ export default function CheckoutFlow({
         {step === 1 && (
           <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
             <p className="text-xs leading-6 text-tart-muted">
-              به‌عنوان مهمان سفارش می‌دهی؛ با ورود به حساب، نام و شماره و نشانی‌هایت خودکار پر می‌شود و امتیاز و کیف پول هم در دسترس است.
+              به‌عنوان مهمان سفارش می‌دهی؛ با ورود به حساب، شماره و نشانی‌هایت خودکار پر می‌شود و امتیاز و کیف پول هم در دسترس است.
               <Link href="/login?next=/checkout" className="mr-2 inline-flex min-h-11 items-center rounded-full px-2 font-bold text-tart-red-dark underline underline-offset-4">ورود به حساب</Link>
             </p>
             <label className="block">
-              <span className={labelClass}>نام و نام خانوادگی</span>
-              <input value={contact.name} onChange={(event) => setContact({ ...contact, name: event.target.value })} className={inputClass} required />
+              <span className={labelClass}>شمارهٔ موبایل</span>
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                dir="ltr"
+                value={contact.phone}
+                onChange={(event) => setContact({ ...contact, phone: event.target.value })}
+                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                className={`${inputClass} text-left`}
+                required
+              />
             </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className={labelClass}>شمارهٔ موبایل</span>
-                <input
-                  dir="ltr"
-                  value={contact.phone}
-                  onChange={(event) => {
-                    setContact({ ...contact, phone: event.target.value });
-                    if (!session) setAppliedReferralCode("");
-                  }}
-                  className={`${inputClass} text-left`}
-                  required
-                />
-              </label>
-              <label className="block">
-                <span className={labelClass}>ایمیل (اختیاری)</span>
-                <input type="email" dir="ltr" value={contact.email} onChange={(event) => setContact({ ...contact, email: event.target.value })} className={`${inputClass} text-left`} />
-              </label>
-            </div>
             <button type="button" onClick={next} className="rounded-full bg-tart-red px-7 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">ادامه</button>
           </div>
         )}
@@ -493,11 +480,9 @@ export default function CheckoutFlow({
               <div className="rounded-2xl border border-tart-charcoal/8 bg-tart-cream/70 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 text-xs leading-6">
-                    <p className="font-bold text-tart-charcoal">اطلاعات تماس از حساب شما</p>
+                    <p className="font-bold text-tart-charcoal">شمارهٔ موبایل از حساب شما</p>
                     <p className="mt-1 text-tart-ink-soft">
-                      {contact.name}
-                      <span dir="ltr" className="mr-2 inline-block font-nums">{contact.phone}</span>
-                      {contact.email && <span dir="ltr" className="mr-2 inline-block">{contact.email}</span>}
+                      <span dir="ltr" className="font-nums">{contact.phone}</span>
                     </p>
                   </div>
                   <button
@@ -509,25 +494,13 @@ export default function CheckoutFlow({
                   </button>
                 </div>
                 {editingContact && (
-                  <div className="mt-3 space-y-3">
-                    <label className="block">
-                      <span className={labelClass}>نام و نام خانوادگی</span>
-                      <input value={contact.name} onChange={(event) => setContact({ ...contact, name: event.target.value })} className={inputClass} required />
-                    </label>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block">
-                        <span className={labelClass}>شمارهٔ موبایل</span>
-                        <input dir="ltr" value={contact.phone} onChange={(event) => setContact({ ...contact, phone: event.target.value })} className={`${inputClass} text-left`} required />
-                      </label>
-                      <label className="block">
-                        <span className={labelClass}>ایمیل (اختیاری)</span>
-                        <input type="email" dir="ltr" value={contact.email} onChange={(event) => setContact({ ...contact, email: event.target.value })} className={`${inputClass} text-left`} />
-                      </label>
-                    </div>
-                  </div>
+                  <label className="mt-3 block">
+                    <span className={labelClass}>شمارهٔ موبایل</span>
+                    <input dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={contact.phone} onChange={(event) => setContact({ ...contact, phone: event.target.value })} className={`${inputClass} text-left`} required />
+                  </label>
                 )}
                 <p className="mt-2 text-[11px] leading-6 text-tart-muted">
-                  این سفارش با همین اطلاعات ثبت و پیامک‌های آن به همین شماره فرستاده می‌شود؛ برای تغییر همیشگی{" "}
+                  پیامک‌های این سفارش به همین شماره فرستاده می‌شود؛ برای تغییر همیشگی{" "}
                   <Link href="/account/profile" className="font-bold text-tart-red-dark underline underline-offset-4">پروفایل</Link> را ویرایش کنید.
                 </p>
               </div>
@@ -602,6 +575,17 @@ export default function CheckoutFlow({
                 <small className="text-xs text-tart-muted">{zones.length ? "محدوده و هزینهٔ ارسال را انتخاب کنید" : "محدودهٔ ارسال هنوز پیکربندی نشده است"}</small>
               </label>
             </div>
+            <label className="block">
+              <span className={labelClass}>{delivery.method === "courier" ? "نام و نام خانوادگی گیرنده" : "نام و نام خانوادگی"}</span>
+              <input
+                value={contact.name}
+                onChange={(event) => setContact({ ...contact, name: event.target.value })}
+                autoComplete="name"
+                maxLength={255}
+                className={inputClass}
+                required
+              />
+            </label>
             {delivery.method === "courier" && zones.length > 0 && (
               <label className="block">
                 <span className={labelClass}>محدودهٔ ارسال</span>
@@ -644,6 +628,7 @@ export default function CheckoutFlow({
                           onChange={() => {
                             setAddressChoice(address.id);
                             setDelivery({ ...delivery, address: address.full_address });
+                            if (address.recipient_name) setContact((current) => ({ ...current, name: address.recipient_name ?? current.name }));
                           }}
                           className="sr-only"
                         />
@@ -653,6 +638,7 @@ export default function CheckoutFlow({
                             {address.is_default && <span className="rounded-full bg-tart-green/10 px-2 py-0.5 text-[10px] text-tart-green">پیش‌فرض</span>}
                           </strong>
                           <span className="mt-1 block text-xs leading-6 text-tart-muted">{address.full_address}</span>
+                          {address.recipient_name && <span className="mt-1 block text-xs leading-6 text-tart-muted">گیرنده: {address.recipient_name}</span>}
                         </span>
                       </label>
                     ))}
@@ -949,89 +935,57 @@ export default function CheckoutFlow({
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
-          <h2 className="mb-3 text-base font-extrabold">کد تخفیف</h2>
-          <div className="flex gap-2">
-            <input
-              value={discountCode}
-              onChange={(event) => { setDiscountCode(event.target.value); setAppliedDiscountCode(""); }}
-              dir="ltr"
-              placeholder="کد تخفیف"
-              className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
-            />
-            <button type="button" disabled={quoteStatus === "loading"} onClick={applyDiscount} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{quoteStatus === "loading" ? "بررسی…" : "اعمال"}</button>
-          </div>
-          {quote?.requestedMessage && (
-            <p role={quote?.requestedFailed ? "alert" : "status"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${quote?.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
-              {quote.requestedMessage}
-            </p>
-          )}
-          {quote?.discountMessage && (
-            <p role="status" className="mt-2 rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
-              {quote.discountMessage}
-            </p>
-          )}
-          {quoteError && (
-            <p role="alert" className="mt-2 rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
-          )}
-        </div>
-        {(() => {
-          const appliedReferralState = quote?.referral ?? (
-            referralLocked && appliedReferralCode
-              ? { ok: true, message: "کد معرف دوست شما ثبت شده و روی اولین سفارش اعمال می‌شود.", discount: 0 }
-              : null
-          );
-          return (
-        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
-          <h2 className="mb-3 text-base font-extrabold">کد معرف دوست</h2>
-          <div className="flex gap-2">
-            <input
-              value={referralCode}
-              onChange={(event) => {
-                if (referralLocked) return;
-                setReferralCode(event.target.value.toUpperCase());
-                setAppliedReferralCode("");
-              }}
-              readOnly={referralLocked}
-              maxLength={30}
-              dir="ltr"
-              placeholder="کد معرف"
-              className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left font-latin text-sm"
-            />
-            {!referralLocked && (
-              <button
-                type="button"
-                disabled={quoteStatus === "loading"}
-                onClick={applyReferral}
-                className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60"
-              >
-                {quoteStatus === "loading" ? "بررسی…" : "اعمال"}
-              </button>
-            )}
-          </div>
-          {referralLocked && (
-            <p className="mt-2 text-xs leading-6 text-tart-muted">
-              کد معرفی که هنگام ثبت‌نام وارد کرده‌اید این‌جا ثبت شده است.
-            </p>
-          )}
-          {appliedReferralState && (
-            <p role={appliedReferralState.ok ? "status" : "alert"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${appliedReferralState.ok ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
-              {appliedReferralState.message}
-            </p>
-          )}
-          {!referralLocked && !appliedReferralState && (
-            <p className="mt-2 text-xs leading-6 text-tart-muted">
-              اگر دوست‌تان کد معرف دارد وارد کنید تا {formatToman(REFERRAL_DISCOUNT_TOMAN, false)} تومان از اولین سفارش کم شود.
-            </p>
-          )}
-          {appliedReferralState?.ok && referralDiscount > 0 && (
-            <p className="mt-2 text-xs font-bold text-tart-green">
-              تخفیف این سفارش: {formatToman(referralDiscount, false)} تومان
-            </p>
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
+          <button
+            type="button"
+            onClick={() => setDiscountOpen((open) => !open)}
+            aria-expanded={discountOpen}
+            aria-controls="checkout-discount-panel"
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-1 text-right"
+          >
+            <span className="flex min-w-0 items-center gap-2 text-sm font-extrabold text-tart-charcoal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 flex-none text-tart-red">
+                <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+                <circle cx="7.5" cy="7.5" r="1.2" />
+              </svg>
+              کد تخفیف
+              {quote?.requestedApplied && appliedDiscountCode && (
+                <span className="truncate rounded-full bg-tart-green/10 px-2.5 py-0.5 font-latin text-[11px] font-bold text-tart-green">{appliedDiscountCode}</span>
+              )}
+            </span>
+            <span className="flex-none text-xs font-bold text-tart-red-dark">
+              {discountOpen ? "بستن" : quote?.requestedApplied && appliedDiscountCode ? "تغییر کد" : "دارم، وارد می‌کنم"}
+            </span>
+          </button>
+          {discountOpen && (
+            <div id="checkout-discount-panel" className="mt-3 space-y-2">
+              <div className="flex gap-2">
+                <input
+                  value={discountCode}
+                  onChange={(event) => { setDiscountCode(event.target.value); setAppliedDiscountCode(""); }}
+                  dir="ltr"
+                  placeholder="کد تخفیف"
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
+                />
+                <button type="button" disabled={quoteStatus === "loading"} onClick={applyDiscount} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{quoteStatus === "loading" ? "بررسی…" : "اعمال"}</button>
+              </div>
+              {quote?.requestedMessage && (
+                <p role={quote?.requestedFailed ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs leading-6 ${quote?.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
+                  {quote.requestedMessage}
+                </p>
+              )}
+              {quote?.discountMessage && (
+                <p role="status" className="rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
+                  {quote.discountMessage}
+                </p>
+              )}
+              {quoteError && (
+                <p role="alert" className="rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
+              )}
+            </div>
           )}
         </div>
-          );
-        })()}
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 text-sm leading-8">
           <h2 className="mb-2 text-base font-extrabold">نکته‌ها</h2>
           <p>سفارش شما «پیش‌ثبت» می‌شود و پس از تأیید مجتمع قطعی است.</p>

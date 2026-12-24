@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatJalali } from "@/lib/jalali";
 
@@ -24,6 +25,8 @@ export default function ProductReviews({
   const [message, setMessage] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
   const [busy, setBusy] = useState(false);
+  const pathname = usePathname();
+  const loginHref = `/login?next=${encodeURIComponent(pathname || "/products")}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,7 +105,7 @@ export default function ProductReviews({
           <label className="block text-xs font-bold">متن نظر
             <textarea value={content} onChange={(event) => setContent(event.target.value)} minLength={10} maxLength={1500} rows={4} required className="mt-1.5 w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm font-normal" />
           </label>
-          {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message} {loginRequired && <Link href="/login" className="font-bold text-tart-red-dark">ورود به حساب</Link>}</p>}
+          {message && <p role="status" className="rounded-xl bg-tart-gold/10 p-3 text-sm text-tart-brown">{message} {loginRequired && <Link href={loginHref} className="font-bold text-tart-red-dark">ورود به حساب</Link>}</p>}
           <button type="submit" disabled={busy} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? "در حال ثبت…" : "ارسال نظر برای بررسی"}</button>
         </form>
       </details>

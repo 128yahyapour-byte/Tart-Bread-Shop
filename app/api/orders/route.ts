@@ -182,6 +182,15 @@ export async function POST(request: Request) {
   if (data.orderId && !data.reused) {
     await notifyOrderStatus(data.orderId, "new", data.orderNumber, phone, input.contact.email || null, input.contact.name);
 
+    /* نامی که همراه نشانی/تحویل نوشته شده، اگر نام حساب هنوز پیش‌فرض است، در پروفایل هم ثبت می‌شود */
+    if (session) {
+      const enteredName = input.contact.name.trim();
+      const accountName = String(session.customer.full_name ?? "").trim();
+      if (enteredName.length >= 2 && enteredName !== accountName && (accountName.length < 2 || accountName === "مشتری نان تارت")) {
+        await supabase.from("customers").update({ full_name: enteredName }).eq("id", session.customer.id);
+      }
+    }
+
     /* داده‌های هدیه همراه سفارش ذخیره می‌شوند و کد پیگیری گیرنده پیامک می‌شود؛
        خطای ارسال پیامک یا ثبت هدیه هرگز روند سفارش را نمی‌گیرد. */
     if (input.gift && giftCodeHash) {

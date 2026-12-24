@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 
 type Mode = "otp" | "password";
 
+/* شمارهٔ آخرین ورود در همین مرورگر نگه داشته می‌شود تا دفعهٔ بعد فقط کد پیامکی لازم باشد */
+const LAST_PHONE_KEY = "tart_last_phone";
+
 function getLoginDestination(): string {
   const next = new URLSearchParams(window.location.search).get("next");
   if (!next?.startsWith("/")) return "/account";
@@ -18,7 +21,6 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   const [mode, setMode] = useState<Mode>("otp");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
   const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [password, setPassword] = useState("");
   const [stage, setStage] = useState<"input" | "code">("input");
@@ -26,6 +28,25 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const counting = resendIn > 0;
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LAST_PHONE_KEY);
+      if (saved) setPhone((current) => current || saved);
+    } catch {
+      /* حالت خصوصی مرورگر */
+    }
+  }, []);
+
+  function rememberPhone(value: string) {
+    const clean = value.trim();
+    if (!clean) return;
+    try {
+      localStorage.setItem(LAST_PHONE_KEY, clean);
+    } catch {
+      /* حالت خصوصی مرورگر */
+    }
+  }
 
   useEffect(() => {
     if (!counting) return;
@@ -54,6 +75,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
       }
       setStage("code");
       setResendIn(60);
+      rememberPhone(phone);
       const text = result.devCode ? `${result.message} کد توسعه: ${result.devCode}` : result.message ?? "";
       setStatus({ type: "info", text });
     } catch {
@@ -68,7 +90,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
     setBusy(true);
     setStatus(null);
     try {
-      const result = await post("/api/auth/otp/verify", { phone, code, name, referralCode });
+      const result = await post("/api/auth/otp/verify", { phone, code, referralCode });
       if (!result.ok) {
         setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
         return;
@@ -92,6 +114,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
         setStatus({ type: "err", text: result.message ?? "ورود ناموفق بود." });
         return;
       }
+      rememberPhone(phone);
       router.push(getLoginDestination());
       router.refresh();
     } catch {
@@ -150,7 +173,10 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
                 <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">شمارهٔ موبایل</span>
                 <input
                   type="tel"
+                  name="phone"
                   inputMode="numeric"
+                  autoComplete="tel"
+                  enterKeyHint="send"
                   dir="ltr"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
@@ -179,15 +205,6 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
                   placeholder="۱۲۳۴۵۶"
                   className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3 text-center font-nums text-lg tracking-[0.4em]"
                   required
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">نام و نام خانوادگی (اختیاری — برای ثبت‌نام)</span>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-4 py-3"
                 />
               </label>
               <label className="block">
@@ -240,7 +257,9 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
             <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">شمارهٔ موبایل</span>
             <input
               type="tel"
+              name="phone"
               inputMode="numeric"
+              autoComplete="tel"
               dir="ltr"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
@@ -253,6 +272,8 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
             <span className="mb-1.5 block text-xs font-bold text-[#4a423a]">رمز عبور</span>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               dir="ltr"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

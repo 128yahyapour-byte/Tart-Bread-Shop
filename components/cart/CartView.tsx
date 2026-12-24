@@ -13,6 +13,8 @@ export default function CartView() {
   const { items, update, remove, clear, ready } = useCart();
   const [code, setCode] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
+  /* کد تخفیف یک آیتم جمع‌شده است؛ کادر درج فقط با کلیک مشتری باز می‌شود */
+  const [discountOpen, setDiscountOpen] = useState(false);
   const [quote, setQuote] = useState<CartQuotePayload | null>(null);
   const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -23,6 +25,8 @@ export default function CartView() {
   const appliedDiscounts = quote?.discounts ?? [];
   const hasZeroPrice = items.some((item) => item.price === 0);
   const canQuote = items.length > 0 && !hasZeroPrice;
+  /* کدی که واقعاً پذیرفته شده، همان در ردیف جمع‌شده نشان داده می‌شود */
+  const acceptedCode = quote?.requestedApplied ? appliedCode : "";
   const itemsKey = items.map((item) => `${item.productId}:${item.qty}`).join(",");
   const missingImageIds = items.filter((item) => !item.image).map((item) => item.productId).join(",");
 
@@ -88,6 +92,7 @@ export default function CartView() {
   }, [ready, canQuote, itemsKey, appliedCode]);
 
   function applyCode() {
+    setDiscountOpen(true);
     setAppliedCode(code.trim());
   }
 
@@ -167,35 +172,58 @@ export default function CartView() {
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-2xl border border-tart-line bg-tart-surface p-5 shadow-soft">
-          <h2 className="mb-3 text-base font-semibold">کد تخفیف</h2>
-          <div className="flex gap-2">
-            <input
-              value={code}
-              onChange={(event) => { setCode(event.target.value); setAppliedCode(""); }}
-              placeholder="مثلاً WELCOME10"
-              dir="ltr"
-              className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
-            />
-            <button type="button" onClick={applyCode} disabled={!canQuote || quoteStatus === "loading"} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
-              {quoteStatus === "loading" ? "بررسی…" : "اعمال"}
-            </button>
-          </div>
-          {quote?.requestedMessage && (
-            <p role={quote.requestedFailed ? "alert" : "status"} className={`mt-2 rounded-xl px-3 py-2 text-xs leading-6 ${quote.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
-              {quote.requestedMessage}
-            </p>
-          )}
-          {quote?.discountMessage && (
-            <p role="status" className="mt-2 rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
-              {quote.discountMessage}
-            </p>
-          )}
-          {quoteError && (
-            <p role="alert" className="mt-2 rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
-          )}
-          {canQuote && quoteStatus === "loading" && (
-            <p role="status" className="mt-2 text-xs text-tart-muted">در حال بررسی تخفیف‌های قابل‌اعمال…</p>
+        <div className="rounded-2xl border border-tart-line bg-tart-surface p-4 shadow-soft">
+          <button
+            type="button"
+            onClick={() => setDiscountOpen((open) => !open)}
+            aria-expanded={discountOpen}
+            aria-controls="cart-discount-panel"
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-1 text-right"
+          >
+            <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-tart-ink">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 flex-none text-tart-accent">
+                <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+                <circle cx="7.5" cy="7.5" r="1.2" />
+              </svg>
+              کد تخفیف
+              {acceptedCode && <span className="truncate rounded-full bg-tart-green/10 px-2.5 py-0.5 font-latin text-[11px] font-bold text-tart-green">{acceptedCode}</span>}
+            </span>
+            <span className="flex-none text-xs font-bold text-tart-red-dark">
+              {discountOpen ? "بستن" : acceptedCode ? "تغییر کد" : "دارم، وارد می‌کنم"}
+            </span>
+          </button>
+          {discountOpen && (
+            <div id="cart-discount-panel" className="mt-3 space-y-2">
+              <div className="flex gap-2">
+                <input
+                  value={code}
+                  onChange={(event) => { setCode(event.target.value); setAppliedCode(""); }}
+                  placeholder="مثلاً WELCOME10"
+                  dir="ltr"
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3 py-2.5 text-left text-sm"
+                />
+                <button type="button" onClick={applyCode} disabled={!canQuote || quoteStatus === "loading"} className="rounded-xl bg-tart-charcoal px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+                  {quoteStatus === "loading" ? "بررسی…" : "اعمال"}
+                </button>
+              </div>
+              {quote?.requestedMessage && (
+                <p role={quote.requestedFailed ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs leading-6 ${quote.requestedFailed ? "bg-tart-red/8 text-tart-red-dark" : "bg-tart-gold/15 text-tart-brown"}`}>
+                  {quote.requestedMessage}
+                </p>
+              )}
+              {quote?.discountMessage && (
+                <p role="status" className="rounded-xl bg-tart-green/10 px-3 py-2 text-xs leading-6 text-tart-green">
+                  {quote.discountMessage}
+                </p>
+              )}
+              {quoteError && (
+                <p role="alert" className="rounded-xl bg-tart-red/8 px-3 py-2 text-xs leading-6 text-tart-red-dark">{quoteError}</p>
+              )}
+              {canQuote && quoteStatus === "loading" && (
+                <p role="status" className="text-xs text-tart-muted">در حال بررسی تخفیف‌های قابل‌اعمال…</p>
+              )}
+            </div>
           )}
         </div>
 

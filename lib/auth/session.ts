@@ -6,8 +6,8 @@ import type { DbClient } from "@/lib/db-client";
 export const CUSTOMER_COOKIE = "tart_customer_session";
 export const ADMIN_COOKIE = "tart_admin_session";
 
-/** سشن مشتری: ۳۰ روز · سشن مدیر: ۲ ساعت با تمدید لغزان */
-const CUSTOMER_TTL_SECONDS = 30 * 24 * 60 * 60;
+/** سشن مشتری: ۱۸۰ روز با تمدید لغزان · سشن مدیر: ۲ ساعت با تمدید لغزان */
+const CUSTOMER_TTL_SECONDS = 180 * 24 * 60 * 60;
 const ADMIN_TTL_SECONDS = 2 * 60 * 60;
 
 export interface CustomerRecord {
@@ -36,7 +36,8 @@ function cookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict" as const,
+    /* lax (نه strict) تا ورود از پیوند پیامک، واتس‌اپ و بازگشت از درگاه پرداخت هم نشست را بشناسد */
+    sameSite: "lax" as const,
     path: "/",
     maxAge
   };
@@ -151,6 +152,38 @@ export async function getCustomerSession(): Promise<{ session: { id: string }; c
       has_password: Boolean(customer.password_hash)
     }
   };
+}
+
+/**
+ * تمدید لغزان نشست مشتری: اگر بیش از یک‌سوم عمر نشست گذشته باشد، انقضای ردیف
+ * sessions و عمر کوکی از نو تنظیم می‌شود تا مشتری «یک‌بار وارد شود و بماند».
+ * فقط در Route Handler صدا زده شود (آنجا امکان نوشتن کوکی هست)؛ خطا مانع ادامهٔ کار نیست.
+ */
+export async function slideCustomerSession(): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const store = cookies();
+  const token = store.get(CUSTOMER_COOKIE)?.value;
+  if (!supabase || !token) return;
+  const { data } = await supabase
+    .from("sessions")
+    .select("id, expires_at")
+    .eq("token_hash", sha256(token))
+    .eq("user_type", "customer")
+    .is("revoked_at", null)
+    .maybeSingle();
+  const session = data as { id: string; expires_at: string } | null;
+  if (!session) return;
+  const remaining = new Date(session.expires_at).getTime() - Date.now();
+  if (!Number.isFinite(remaining) || remaining <= 0) return;
+  if (remaining > (CUSTOMER_TTL_SECONDS * 1000 * 2) / 3) return;
+  const nextExpiry = new Date(Date.now() + CUSTOMER_TTL_SECONDS * 1000).toISOString();
+  const { error } = await supabase.from("sessions").update({ expires_at: nextExpiry }).eq("id", session.id);
+  if (error) return;
+  try {
+    store.set(CUSTOMER_COOKIE, token, cookieOptions(CUSTOMER_TTL_SECONDS));
+  } catch {
+    /* در Server Component نوشتن کوکی ممکن نیست؛ دفعهٔ بعد در مسیر API تمدید می‌شود */
+  }
 }
 
 /**

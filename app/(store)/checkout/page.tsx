@@ -52,8 +52,7 @@ export default async function CheckoutPage() {
           creditLimit: Number(wholesaleTerms.credit_limit ?? 0),
           paymentDueDays: Number(wholesaleTerms.payment_due_days ?? 14)
         } : null}
-        initialReferralCode={pendingReferral?.code ?? ""}
-        referralLocked={Boolean(pendingReferral?.code)}
+        referralCode={pendingReferral?.code ?? ""}
       />
     </div>
   );
