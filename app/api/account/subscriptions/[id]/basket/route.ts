@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, message: parsed.error.issues[0]?.message ?? "سبد اشتراک معتبر نیست." },
+      { ok: false, message: zodFirstError(parsed.error, "سبد اشتراک معتبر نیست.") },
       { status: 400, headers: noStore }
     );
   }

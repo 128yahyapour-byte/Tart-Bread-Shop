@@ -10,6 +10,7 @@ import { toJalali } from "@/lib/jalali";
 import { tehranToday } from "@/lib/admin/tehran";
 import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { checkoutMessage } from "@/lib/order";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, message: parsed.error.issues[0]?.message ?? "ورودی نامعتبر است." }, { status: 400 });
+    return NextResponse.json({ ok: false, message: zodFirstError(parsed.error) }, { status: 400 });
   }
   const input = parsed.data;
 

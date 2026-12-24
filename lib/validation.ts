@@ -43,6 +43,22 @@ export const addressSchema = z.object({
   is_default: z.boolean().optional()
 });
 
-export function zodFirstError(error: z.ZodError): string {
-  return error.issues[0]?.message ?? "ورودی نامعتبر است.";
+/** ترجمهٔ پیام‌های پیش‌فرض انگلیسی zod به فارسی */
+const ZOD_DEFAULT_MESSAGES: Record<string, string> = {
+  Required: "این بخش الزامی است.",
+  "Invalid input": "مقدار واردشده معتبر نیست.",
+  "Invalid email": "نشانی ایمیل معتبر نیست.",
+  "Invalid uuid": "شناسهٔ واردشده معتبر نیست.",
+  "Invalid url": "نشانی معتبر نیست.",
+  "Invalid date": "تاریخ معتبر نیست."
+};
+
+export function zodFirstError(error: z.ZodError, fallback = "ورودی نامعتبر است."): string {
+  const issue = error.issues[0];
+  if (!issue) return fallback;
+  const message = issue.message ?? "";
+  if (/[\u0600-\u06FF]/.test(message)) return message;
+  if (ZOD_DEFAULT_MESSAGES[message]) return ZOD_DEFAULT_MESSAGES[message];
+  if (/^Expected .*, received null/i.test(message) || /^Required/i.test(message)) return "این بخش الزامی است.";
+  return fallback;
 }

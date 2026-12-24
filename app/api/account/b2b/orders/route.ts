@@ -13,6 +13,7 @@ import {
   loadB2BReservedQuantities
 } from "@/lib/b2b";
 import { wholesaleMinOrderFor, wholesaleTierForQuantity, wholesaleUnitPrice } from "@/lib/wholesale-pricing";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -154,7 +155,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, message: parsed.error.issues[0]?.message ?? "سبد عمده‌فروشی معتبر نیست." },
+      { ok: false, message: zodFirstError(parsed.error, "سبد عمده‌فروشی معتبر نیست.") },
       { status: 400, headers: { "Cache-Control": "no-store" } }
     );
   }

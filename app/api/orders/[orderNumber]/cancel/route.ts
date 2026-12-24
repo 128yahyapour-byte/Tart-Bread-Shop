@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { cancelMessage, orderCancelledSmsMessage } from "@/lib/order";
 import { sendSms } from "@/lib/auth/sms";
 import { sendWebPushToCustomer } from "@/lib/web-push";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
   const parsed = bodySchema.safeParse(rawBody ?? {});
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, message: parsed.error.issues[0]?.message ?? "دلیل لغو معتبر نیست." },
+      { ok: false, message: zodFirstError(parsed.error, "دلیل لغو معتبر نیست.") },
       { status: 400, headers: noStore }
     );
   }

@@ -9,6 +9,7 @@ import { DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { checkoutMessage } from "@/lib/order";
 import { notifyOrderStatus } from "@/lib/notifications";
 import { tehranToday } from "@/lib/admin/tehran";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const body = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, message: parsed.error.issues[0]?.message ?? "اقلام یا بازهٔ تحویل معتبر نیست." }, { status: 400 });
+    return NextResponse.json({ ok: false, message: zodFirstError(parsed.error, "اقلام یا بازهٔ تحویل معتبر نیست.") }, { status: 400 });
   }
   const input = parsed.data;
 

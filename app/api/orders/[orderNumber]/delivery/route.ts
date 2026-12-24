@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { DELIVERY_SLOTS, isDeliveryDate, isDeliveryMethod } from "@/lib/delivery-slots";
 import { rescheduleMessage } from "@/lib/order";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function POST(request: Request, { params }: { params: { orderNumber
   const parsed = bodySchema.safeParse(rawBody ?? {});
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, message: parsed.error.issues[0]?.message ?? "روز یا بازهٔ تحویل معتبر نیست." },
+      { ok: false, message: zodFirstError(parsed.error, "روز یا بازهٔ تحویل معتبر نیست.") },
       { status: 400, headers: noStore }
     );
   }

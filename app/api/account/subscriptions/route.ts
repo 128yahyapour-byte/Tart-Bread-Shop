@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { DELIVERY_METHODS, DELIVERY_SLOTS } from "@/lib/delivery-slots";
 import { SUBSCRIPTION_WEEKDAYS } from "@/lib/subscriptions";
 import { SUBSCRIPTION_CADENCES } from "@/lib/subscription-cadence";
+import { zodFirstError } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(body ?? {});
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, message: parsed.error.issues[0]?.message ?? "دوره، روز، بازه یا سبد اشتراک معتبر نیست." }, { status: 400 });
+    return NextResponse.json({ ok: false, message: zodFirstError(parsed.error, "دوره، روز، بازه یا سبد اشتراک معتبر نیست.") }, { status: 400 });
   }
   const input = parsed.data;
   if (input.cadence === "weekly" && typeof input.weekday !== "number") {
