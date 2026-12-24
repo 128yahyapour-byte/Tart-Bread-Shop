@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
 
 const statusLabels: Record<string, string> = {
   new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
@@ -55,6 +56,48 @@ export default function OrderActions({
     setStatusState({ type: result.ok ? "ok" : "err", text: result.message });
     if (result.ok) router.refresh();
     return result;
+  }
+
+  /* رد رسید کارت‌به‌کارت با اعلان «برگردان»؛ برگرداندن از همان مسیر سرور است */
+  async function rejectReceipt() {
+    setBusy(true);
+    setStatusState(null);
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}/receipt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: receiptNote })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setStatusState({ type: "err", text: result.message ?? "رد رسید انجام نشد." });
+        return;
+      }
+      router.refresh();
+      showUndoToast(result.message ?? "رسید رد شد.", async () => {
+        try {
+          const undoResponse = await fetch(`/api/admin/orders/${orderId}/receipt`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ undo: true })
+          });
+          const undoResult = await undoResponse.json();
+          if (!undoResponse.ok || !undoResult.ok) {
+            showAdminToast("err", undoResult.message ?? "برگرداندن رد رسید انجام نشد؛ دوباره تلاش کنید.");
+            return;
+          }
+          setReceiptNote("");
+          router.refresh();
+          showAdminToast("ok", undoResult.message ?? "رد رسید برگردانده شد.");
+        } catch {
+          showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+        }
+      });
+    } catch {
+      setStatusState({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -115,7 +158,7 @@ export default function OrderActions({
               <textarea rows={2} value={receiptNote} onChange={(event) => setReceiptNote(event.target.value)} className={inputClass} placeholder="دلیل رد رسید" />
               <button
                 type="button"
-                onClick={() => void post(`/api/admin/orders/${orderId}/receipt`, { note: receiptNote })}
+                onClick={() => void rejectReceipt()}
                 disabled={busy || !receiptNote.trim()}
                 className="rounded-full border border-tart-red/20 px-5 py-2.5 text-xs font-bold text-tart-red-dark disabled:opacity-50"
               >

@@ -1,0 +1,37 @@
+/* اسکلتون شیمر مشترک پنل مدیریت؛ همان الگوی موج ملایم فروشگاه، با احترام به کاهش حرکت */
+.block {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: rgba(26, 26, 26, 0.075);
+  background: color-mix(in srgb, var(--tart-charcoal) 9%, transparent);
+}
+
+.block::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tart-cream) 62%, transparent),
+    transparent
+  );
+  animation: admin-skeleton-shimmer 1.15s ease-in-out infinite;
+}
+
+@keyframes admin-skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block::after {
+    display: none;
+    animation: none;
+  }
+}

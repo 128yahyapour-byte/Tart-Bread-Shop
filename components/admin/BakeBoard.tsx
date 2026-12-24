@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { faNumber } from "@/lib/money";
-import { showAdminToast } from "@/components/admin/AdminToast";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import { requestOrderStatusUndo } from "@/components/admin/AdminUndo";
 import { useLiveData } from "@/components/admin/AdminLive";
 import type { BakeBoardColumn, BakeBoardData, BakeBoardOrder } from "@/lib/bake-board";
 
@@ -37,20 +38,29 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
   }, [refresh]);
 
   async function advance(order: BakeBoardOrder) {
-    if (!order.next || busyOrderId) return;
+    const next = order.next;
+    if (!next || busyOrderId) return;
     setBusyOrderId(order.id);
     try {
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: order.next.status, note: "" })
+        body: JSON.stringify({ status: next.status, note: "" })
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
         showAdminToast("err", result.message ?? "تغییر وضعیت انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      showAdminToast("ok", result.message ?? "وضعیت سفارش تغییر کرد.");
+      showUndoToast(result.message ?? "وضعیت سفارش تغییر کرد.", async () => {
+        const undone = await requestOrderStatusUndo({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          currentStatus: next.status,
+          previousStatus: order.status
+        });
+        if (undone) await refresh();
+      });
       await refresh();
     } catch {
       showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");

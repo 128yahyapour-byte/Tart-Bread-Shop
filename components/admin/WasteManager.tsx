@@ -1,7 +1,8 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
-import { showAdminToast } from "@/components/admin/AdminToast";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
@@ -11,6 +12,19 @@ import { faNumber, formatToman } from "@/lib/money";
 import { WASTE_REASONS, type WasteEntry } from "@/lib/waste";
 
 export type WasteProduct = { id: string; name: string; price: number };
+
+/* اطلاعات ردیف حذف‌شده که سرور برای دکمهٔ «برگردان» برمی‌گرداند */
+type DeletedWasteEntry = {
+  id: string;
+  waste_date: string;
+  product_id: string;
+  quantity: number;
+  reason: string;
+  note: string | null;
+  unit_price: number;
+  recorded_by: string | null;
+  created_at: string;
+};
 
 type WasteGroup = {
   key: string;
@@ -181,6 +195,35 @@ export default function WasteManager({
     }
   }
 
+  /* برگرداندن ردیف حذف‌شده با همان شناسه و اطلاعات، از همان مسیر سرور */
+  async function restore(entry: DeletedWasteEntry) {
+    try {
+      const response = await fetch(`/api/admin/waste/${encodeURIComponent(entry.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          waste_date: entry.waste_date,
+          product_id: entry.product_id,
+          quantity: entry.quantity,
+          reason: entry.reason,
+          note: entry.note,
+          unit_price: entry.unit_price,
+          recorded_by: entry.recorded_by,
+          created_at: entry.created_at
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        showAdminToast("err", result.message ?? "بازگرداندن ردیف ضایعات انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      showAdminToast("ok", result.message ?? "ردیف ضایعات بازگردانده شد.");
+      setReloadKey((value) => value + 1);
+    } catch {
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+    }
+  }
+
   async function remove(entry: WasteEntry) {
     if (removingId) return;
     if (!(await confirmAction(`ردیف ضایعات «${entry.product_name}» حذف شود؟`))) return;
@@ -192,8 +235,13 @@ export default function WasteManager({
         showAdminToast("err", result.message ?? "حذف ردیف ضایعات انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      showAdminToast("ok", result.message ?? "ردیف ضایعات حذف شد.");
       setReloadKey((value) => value + 1);
+      const deleted = result.entry as DeletedWasteEntry | undefined;
+      if (deleted) {
+        showUndoToast(result.message ?? "ردیف ضایعات حذف شد.", () => restore(deleted));
+      } else {
+        showAdminToast("ok", result.message ?? "ردیف ضایعات حذف شد.");
+      }
     } catch {
       showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
@@ -329,7 +377,9 @@ export default function WasteManager({
         </div>
 
         {loading ? (
-          <p role="status" className="p-8 text-center text-sm text-tart-muted">در حال خواندن ضایعات این روز…</p>
+          <div className="p-4">
+            <AdminInlineListSkeleton rows={4} />
+          </div>
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : entries.length === 0 ? (

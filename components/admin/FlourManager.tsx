@@ -1,7 +1,8 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
-import { showAdminToast } from "@/components/admin/AdminToast";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
@@ -12,6 +13,19 @@ import type { FlourDelivery } from "@/lib/flour";
 
 const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
+
+/* اطلاعات ردیف حذف‌شده که سرور برای دکمهٔ «برگردان» برمی‌گرداند */
+type DeletedFlourDelivery = {
+  id: string;
+  delivery_date: string;
+  supplier_name: string;
+  sack_count: number;
+  weight_per_sack: number;
+  lot_number: string;
+  note: string | null;
+  recorded_by: string | null;
+  created_at: string;
+};
 
 function dateLabel(date: string): string {
   return formatJalali(`${date}T12:00:00+03:30`, true);
@@ -148,6 +162,35 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
     }
   }
 
+  /* برگرداندن ردیف حذف‌شده با همان شناسه و اطلاعات، از همان مسیر سرور */
+  async function restore(delivery: DeletedFlourDelivery) {
+    try {
+      const response = await fetch(`/api/admin/flour/${encodeURIComponent(delivery.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          delivery_date: delivery.delivery_date,
+          supplier_name: delivery.supplier_name,
+          sack_count: delivery.sack_count,
+          weight_per_sack: delivery.weight_per_sack,
+          lot_number: delivery.lot_number,
+          note: delivery.note,
+          recorded_by: delivery.recorded_by,
+          created_at: delivery.created_at
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        showAdminToast("err", result.message ?? "بازگرداندن ردیف تحویل آرد انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      showAdminToast("ok", result.message ?? "ردیف تحویل آرد بازگردانده شد.");
+      setReloadKey((value) => value + 1);
+    } catch {
+      showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
+    }
+  }
+
   async function remove(delivery: FlourDelivery) {
     if (removingId) return;
     if (!(await confirmAction(`ردیف تحویل آرد «${delivery.supplier_name}» حذف شود؟`))) return;
@@ -159,8 +202,13 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         showAdminToast("err", result.message ?? "حذف ردیف تحویل آرد انجام نشد؛ دوباره تلاش کنید.");
         return;
       }
-      showAdminToast("ok", result.message ?? "ردیف تحویل آرد حذف شد.");
       setReloadKey((value) => value + 1);
+      const deleted = result.delivery as DeletedFlourDelivery | undefined;
+      if (deleted) {
+        showUndoToast(result.message ?? "ردیف تحویل آرد حذف شد.", () => restore(deleted));
+      } else {
+        showAdminToast("ok", result.message ?? "ردیف تحویل آرد حذف شد.");
+      }
     } catch {
       showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {
@@ -291,7 +339,9 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         </div>
 
         {loading ? (
-          <p role="status" className="p-8 text-center text-sm text-tart-muted">در حال خواندن تحویل‌های آرد این روز…</p>
+          <div className="p-4">
+            <AdminInlineListSkeleton rows={4} />
+          </div>
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : deliveries.length === 0 ? (

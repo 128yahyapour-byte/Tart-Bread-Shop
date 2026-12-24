@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { confirmAction } from "@/components/admin/AdminConfirm";
-import { showAdminToast } from "@/components/admin/AdminToast";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import { requestOrderStatusUndo } from "@/components/admin/AdminUndo";
 
 const statusOptions: { value: string; label: string }[] = [
   { value: "new", label: "جدید" },
@@ -42,8 +43,20 @@ export default function OrderStatusSelect({
         body: JSON.stringify({ status: next })
       });
       const result = await response.json();
-      showAdminToast(result.ok ? "ok" : "err", result.message ?? "تغییر وضعیت انجام نشد.");
-      if (result.ok) router.refresh();
+      if (!response.ok || !result.ok) {
+        showAdminToast("err", result.message ?? "تغییر وضعیت انجام نشد.");
+        return;
+      }
+      showUndoToast(result.message ?? "وضعیت سفارش تغییر کرد.", async () => {
+        const undone = await requestOrderStatusUndo({
+          orderId,
+          orderNumber,
+          currentStatus: next,
+          previousStatus: status
+        });
+        if (undone) router.refresh();
+      });
+      router.refresh();
     } catch {
       showAdminToast("err", "ارتباط برقرار نشد؛ دوباره تلاش کنید.");
     } finally {

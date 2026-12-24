@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import JalaliDatePicker, { jalaliDisplayLong, tehranTodayString } from "@/components/ui/JalaliDatePicker";
+import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
 import { faNumber } from "@/lib/money";
 import {
   ANNOUNCEMENT_TEXT_MAX,
@@ -49,7 +50,7 @@ export default function AnnouncementsManager({ initialItems }: { initialItems: A
     setStatus(null);
   }
 
-  async function persist(nextItems: AnnouncementItem[], successText: string) {
+  async function persist(nextItems: AnnouncementItem[], successText: string, options?: { silent?: boolean }) {
     setBusy(true);
     setStatus(null);
     try {
@@ -64,7 +65,7 @@ export default function AnnouncementsManager({ initialItems }: { initialItems: A
         return false;
       }
       setItems((result.items as AnnouncementItem[]) ?? nextItems);
-      setStatus({ type: "ok", text: result.message ?? successText });
+      if (!options?.silent) setStatus({ type: "ok", text: result.message ?? successText });
       router.refresh();
       return true;
     } catch {
@@ -96,9 +97,16 @@ export default function AnnouncementsManager({ initialItems }: { initialItems: A
   async function removeItem(item: AnnouncementItem) {
     if (busy) return;
     if (!window.confirm("این اطلاعیه پاک شود؟")) return;
+    const previousItems = items;
     const nextItems = items.filter((entry) => entry.id !== item.id);
-    const ok = await persist(nextItems, "اطلاعیه پاک شد.");
-    if (ok && editingId === item.id) resetForm();
+    const ok = await persist(nextItems, "اطلاعیه پاک شد.", { silent: true });
+    if (!ok) return;
+    if (editingId === item.id) resetForm();
+    /* برگرداندن از همان مسیر ذخیرهٔ اطلاعیه‌ها (اعتبارسنجی و audit log سرور) */
+    showUndoToast("اطلاعیه پاک شد.", async () => {
+      const restored = await persist(previousItems, "اطلاعیه بازگردانده شد.", { silent: true });
+      if (restored) showAdminToast("ok", "اطلاعیه بازگردانده شد.");
+    });
   }
 
   return (
