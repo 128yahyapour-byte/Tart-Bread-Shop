@@ -6,6 +6,7 @@ import AdminNav, { AdminMobileNav, type AdminNavGroup } from "@/components/admin
 import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
 import AdminConfirmHost from "@/components/admin/AdminConfirm";
 import AdminToastHost from "@/components/admin/AdminToast";
+import AdminAlertsBell from "@/components/admin/AdminAlertsBell";
 import AdminLiveProvider, { AdminLiveIndicator } from "@/components/admin/AdminLive";
 
 /* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
@@ -121,6 +122,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </p>
           <div className="flex items-center gap-2">
+            <AdminAlertsBell enabled={roleCan(session.admin.role, "staff")} />
             <AdminLiveIndicator />
             <AdminQuickSearch items={flatItems} />
             <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
