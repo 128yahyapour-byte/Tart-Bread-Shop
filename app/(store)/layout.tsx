@@ -192,7 +192,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
           <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
             <span>© {jalaliYear} مجتمع نان تارت · کاشمر</span>
-            <span>طراحی با ❤ در کاشمر</span>
+            <span>طراحی شده توسط <a href="https://128y.ir" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold hover:text-white">۱۲۸Y</a></span>
             <a href="#main" className="inline-flex min-h-11 items-center hover:text-white">بازگشت به بالا ↑</a>
           </div>
         </footer>
