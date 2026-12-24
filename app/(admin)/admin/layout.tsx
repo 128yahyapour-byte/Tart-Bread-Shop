@@ -114,7 +114,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <AdminThemeScript />
-      <div className="admin-shell grid min-h-screen lg:grid-cols-[260px_1fr]">
+      <div className="admin-shell grid min-h-screen overflow-x-clip lg:grid-cols-[260px_1fr]">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-tart-charcoal">رفتن به محتوای اصلی</a>
       <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto bg-admin-sidebar-bg p-4 text-admin-sidebar-text lg:flex">
         <div className="mb-4 flex items-center gap-3 border-b border-admin-sidebar-border pb-4">
@@ -131,28 +131,33 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
       <AdminLiveProvider>
         <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-tart-charcoal/6 bg-tart-cream/90 px-5 backdrop-blur lg:px-7">
-          <p className="flex items-center gap-2 text-sm font-bold text-tart-muted">
-            <AdminMobileNav groups={visibleGroups} />
-            <span className="hidden sm:inline">پنل مدیریت مجتمع نان تارت</span>
-            <span className="rounded-full bg-tart-red/8 px-3 py-1 text-[11px] font-bold text-tart-red-dark">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-tart-charcoal/6 bg-tart-cream/90 px-3 backdrop-blur sm:gap-3 sm:px-5 lg:px-7">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <AdminMobileNav
+              groups={visibleGroups}
+              userLabel={`${roleLabels[session.admin.role] ?? session.admin.role} · ${session.admin.full_name}`}
+            />
+            <p className="hidden truncate text-sm font-bold text-tart-muted md:inline">پنل مدیریت مجتمع نان تارت</p>
+            <span className="hidden max-w-[40vw] truncate rounded-full bg-tart-red/8 px-3 py-1 text-[11px] font-bold text-tart-red-dark md:inline-block">
               {roleLabels[session.admin.role] ?? session.admin.role} · {session.admin.full_name}
             </span>
-          </p>
-          <div className="flex items-center gap-2">
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <AdminAlertsBell enabled={roleCan(session.admin.role, "staff")} />
             <AdminThemeToggle />
             <AdminLiveIndicator />
             <AdminQuickSearch items={flatItems} />
-            <AdminKeyboardShortcuts hrefs={flatItems.map((item) => item.href)} />
+            <span className="hidden sm:block">
+              <AdminKeyboardShortcuts hrefs={flatItems.map((item) => item.href)} />
+            </span>
             <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
               سایت ↗
             </a>
-            <LogoutButton sessionType="admin" />
+            <LogoutButton sessionType="admin" compactOnMobile />
           </div>
         </header>
         <AdminRecentChips />
-        <main id="admin-main" tabIndex={-1} className="min-w-0 p-4 sm:p-5 lg:p-7">{children}</main>
+        <main id="admin-main" tabIndex={-1} className="min-w-0 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pt-7">{children}</main>
         </div>
       </AdminLiveProvider>
       <AdminConfirmHost />

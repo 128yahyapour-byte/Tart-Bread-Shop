@@ -54,10 +54,16 @@ export default function AdminQuickSearch({ items }: { items: AdminNavItem[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red"
         aria-haspopup="dialog"
+        aria-label="جست‌وجوی سریع پنل"
+        title="جست‌وجوی سریع (⌘K)"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-tart-charcoal/10 bg-white px-3 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40 sm:px-4"
       >
-        جست‌وجوی سریع
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-[18px] w-[18px] sm:hidden">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m20 20-3.4-3.4" />
+        </svg>
+        <span className="hidden sm:inline">جست‌وجوی سریع</span>
       </button>
       {open && (
         <div
@@ -69,7 +75,7 @@ export default function AdminQuickSearch({ items }: { items: AdminNavItem[] }) {
             if (event.target === event.currentTarget) close();
           }}
         >
-          <div className="mx-auto w-full max-w-lg rounded-2xl border border-tart-charcoal/8 bg-white p-4 shadow-[0_16px_48px_rgba(26,26,26,.2)]">
+          <div className="mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-tart-charcoal/8 bg-white p-4 shadow-[0_16px_48px_rgba(26,26,26,.2)]">
             <input
               ref={inputRef}
               value={query}

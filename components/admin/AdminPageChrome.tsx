@@ -19,7 +19,7 @@ export function AdminPageHeader({
     <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <div className="min-w-0">
         {eyebrow ? <p className="text-xs font-bold text-tart-red-dark">{eyebrow}</p> : null}
-        <h1 className={`text-2xl font-extrabold ${eyebrow ? "mt-1" : ""}`.trim()}>{title}</h1>
+        <h1 className={`text-xl font-extrabold sm:text-2xl ${eyebrow ? "mt-1" : ""}`.trim()}>{title}</h1>
         {description ? (
           <div className="mt-1 max-w-3xl text-sm leading-6 text-tart-muted">{description}</div>
         ) : null}

@@ -259,7 +259,8 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
             key: "sms_credit",
             title: "اعتبار پیامک کم است",
             detail: `حدود ${faNumber(estimated)} پیامک باقی مانده است؛ آستانهٔ هشدار ${faNumber(SMS_CREDIT_THRESHOLD)} پیامک. پنل فراپیامک را شارژ کنید.`,
-            count: Math.max(estimated, 1),
+            /* این یک هشدار است، نه شمار پیامک‌های باقی‌مانده؛ عدد اعتبار نباید به شمار اعلان‌های پنل اضافه شود */
+            count: 1,
             href: "/admin/sms"
           });
         }

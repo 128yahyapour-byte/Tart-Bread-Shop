@@ -54,7 +54,7 @@ export default function AdminAlertsBell({ enabled }: { enabled: boolean }) {
       href="/admin/alerts"
       aria-label="هشدارهای امروز"
       title="هشدارهای امروز"
-      className={`relative grid h-10 w-10 place-items-center rounded-full border transition ${
+      className={`relative grid h-11 w-11 place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40 ${
         alerting
           ? "border-tart-red/30 bg-tart-red/8 text-tart-red"
           : "border-tart-charcoal/10 bg-white text-tart-muted hover:border-tart-red/40 hover:text-tart-red"

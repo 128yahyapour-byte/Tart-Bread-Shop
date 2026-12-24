@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import styles from "./AdminMobileNav.module.css";
 
 export interface AdminNavItem {
   href: string;
@@ -41,14 +43,14 @@ export function NavLinks({ groups }: { groups: AdminNavGroup[] }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+                  className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/50 ${
                     active
                       ? "border-r-2 border-tart-red bg-tart-red/15 text-white"
                       : "text-admin-sidebar-text hover:bg-admin-sidebar-hover hover:text-white"
                   }`}
                 >
-                  <span aria-hidden="true" className="w-5 text-center">{item.icon}</span>
-                  {item.label}
+                  <span aria-hidden="true" className="w-5 shrink-0 text-center">{item.icon}</span>
+                  <span className="min-w-0">{item.label}</span>
                 </Link>
               );
             })}
@@ -59,10 +61,16 @@ export function NavLinks({ groups }: { groups: AdminNavGroup[] }) {
   );
 }
 
-/** کشوی منوی موبایل با دکمهٔ همبرگری در هدر؛ بستن با Escape و کلیک بیرون */
-export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
+/**
+ * کشوی منوی موبایل با دکمهٔ همبرگری در هدر؛ بستن با Escape، کلیک بیرون و دکمهٔ بستن.
+ * کشو با Portal بیرون از هدر رندر می‌شود تا backdrop-blur هدر که برای عنصرهای
+ * position: fixed قاب مرجع می‌سازد، ارتفاع کشو را به قد هدر محدود نکند.
+ */
+export function AdminMobileNav({ groups, userLabel }: { groups: AdminNavGroup[]; userLabel?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -70,21 +78,34 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 30);
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus();
+    };
   }, [open]);
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="admin-mobile-nav"
-        className="inline-flex items-center gap-1.5 rounded-full border border-tart-charcoal/10 bg-white px-3.5 py-2 text-xs font-bold text-tart-charcoal lg:hidden"
+        aria-haspopup="dialog"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-tart-charcoal/10 bg-white px-3.5 py-2 text-xs font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40 lg:hidden"
       >
         <svg
           viewBox="0 0 24 24"
@@ -99,37 +120,40 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
         </svg>
         منو
       </button>
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
           id="admin-mobile-nav"
           role="dialog"
           aria-modal="true"
           aria-label="منوی مدیریت"
-          className="fixed inset-0 z-[60] bg-tart-charcoal/40 backdrop-blur-sm lg:hidden"
+          className={`fixed inset-0 z-[80] flex justify-start bg-tart-charcoal/50 backdrop-blur-sm lg:hidden ${styles.backdrop}`}
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="h-full w-72 max-w-[85%] overflow-y-auto bg-admin-sidebar-bg p-4">
-            <div className="mb-4 flex items-center justify-between border-b border-admin-sidebar-border pb-3">
+          <div className={`flex h-dvh w-[min(20rem,88vw)] flex-col bg-admin-sidebar-bg shadow-[0_16px_48px_rgba(0,0,0,.35)] ${styles.drawer}`}>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-admin-sidebar-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
               <strong className="text-sm text-admin-sidebar-text">منوی مدیریت</strong>
               <button
+                ref={closeRef}
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="بستن منو"
-                className="rounded-full bg-admin-sidebar-hover px-3 py-1.5 text-xs font-bold text-admin-sidebar-text"
+                className="min-h-11 rounded-full bg-admin-sidebar-hover px-4 text-xs font-bold text-admin-sidebar-text transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/50"
               >
                 بستن ×
               </button>
             </div>
-            <div onClick={() => setOpen(false)}>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" onClick={() => setOpen(false)}>
               <NavLinks groups={groups} />
             </div>
-            <div className="mt-4 border-t border-admin-sidebar-border pt-3 text-[11px] text-admin-sidebar-muted">
-              <Link href="/" className="text-admin-sidebar-accent">نمایش سایت ↗</Link>
+            <div className="shrink-0 border-t border-admin-sidebar-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-[11px] leading-6 text-admin-sidebar-muted">
+              {userLabel && <p className="mb-2 truncate font-bold text-admin-sidebar-text">{userLabel}</p>}
+              <Link href="/" className="inline-flex min-h-11 items-center text-admin-sidebar-accent">نمایش سایت ↗</Link>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

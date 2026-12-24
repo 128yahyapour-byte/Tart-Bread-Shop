@@ -82,7 +82,7 @@ export default function AdminRecentChips() {
   return (
     <nav
       aria-label="صفحه‌های باز‌شدهٔ اخیر این نشست"
-      className="flex flex-wrap items-center gap-1.5 border-b border-tart-charcoal/6 bg-tart-cream/90 px-5 py-2 backdrop-blur lg:px-7"
+      className="flex flex-wrap items-center gap-1.5 border-b border-tart-charcoal/6 bg-tart-cream/90 px-4 py-2 backdrop-blur sm:px-5 lg:px-7"
     >
       <span className="text-[10px] font-bold text-tart-muted">در حال بررسی:</span>
       {entries.map((entry) => (

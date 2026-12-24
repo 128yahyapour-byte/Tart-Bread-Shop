@@ -379,13 +379,13 @@ export default async function AdminDashboardPage({
           aria-label="اقدام سریع"
           className="rounded-2xl border border-tart-charcoal/6 bg-white p-3 shadow-[0_4px_24px_rgba(26,26,26,.05)]"
         >
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-            <span className="hidden shrink-0 px-1 text-[11px] font-bold text-tart-muted sm:inline">اقدام سریع</span>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <span className="col-span-2 px-1 text-[11px] font-bold text-tart-muted sm:col-span-1 sm:inline">اقدام سریع</span>
             {quickActions.map((action) => (
               <Link
                 key={action.href}
                 href={action.href}
-                className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-tart-red/15 bg-tart-cream px-4 py-2 text-xs font-bold whitespace-nowrap text-tart-charcoal transition hover:border-tart-red/45 hover:bg-tart-red/5 hover:text-tart-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40"
+                className="flex min-h-12 min-w-0 items-center gap-2 rounded-2xl border border-tart-red/15 bg-tart-cream px-3 py-2 text-right text-xs font-bold leading-5 text-tart-charcoal transition hover:border-tart-red/45 hover:bg-tart-red/5 hover:text-tart-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40 sm:shrink-0 sm:rounded-full sm:px-4 sm:whitespace-nowrap"
               >
                 <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tart-red/10 text-tart-red-dark">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
@@ -417,7 +417,7 @@ export default async function AdminDashboardPage({
                     )}
                   </svg>
                 </span>
-                {action.label}
+                <span className="min-w-0">{action.label}</span>
               </Link>
             ))}
           </div>

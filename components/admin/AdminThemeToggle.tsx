@@ -75,7 +75,7 @@ export default function AdminThemeToggle() {
       aria-label={label}
       aria-pressed={theme === "dark"}
       title={theme === null ? "حالت روشن/تاریک" : dark ? "حالت روشن" : "حالت تاریک"}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-tart-charcoal/10 bg-white text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-tart-charcoal/10 bg-white text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tart-red/40"
     >
       {dark ? (
         /* خورشید — رفتن به حالت روشن */

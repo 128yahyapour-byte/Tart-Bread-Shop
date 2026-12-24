@@ -2,6 +2,7 @@
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -221,41 +222,42 @@ export default function DiscountDetailView({
         {usage.length === 0 ? (
           <p className="p-10 text-center text-sm leading-7 text-tart-muted">این کد تخفیف هنوز در هیچ سفارشی استفاده نشده است.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
-                  <th scope="col" className="px-4 py-2.5">شماره سفارش</th>
-                  <th scope="col" className="px-4 py-2.5">مشتری</th>
-                  <th scope="col" className="px-4 py-2.5">مبلغ تخفیف</th>
-                  <th scope="col" className="px-4 py-2.5">تاریخ</th>
+          <AdminResponsiveTable
+            wrapperClassName="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0"
+            tableClassName="w-full min-w-[640px] text-sm"
+          >
+            <thead>
+              <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                <th scope="col" className="px-4 py-2.5">شماره سفارش</th>
+                <th scope="col" className="px-4 py-2.5">مشتری</th>
+                <th scope="col" className="px-4 py-2.5">مبلغ تخفیف</th>
+                <th scope="col" className="px-4 py-2.5">تاریخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usage.map((row) => (
+                <tr key={row.id} className="border-b border-tart-charcoal/5 last:border-0">
+                  <td data-label="شماره سفارش" data-card="primary" className="whitespace-nowrap px-4 py-3">
+                    {row.order_id ? (
+                      <a href={`/admin/orders/${row.order_id}`} dir="ltr" className="font-latin font-bold text-tart-red-dark hover:underline">
+                        {row.order_number}
+                      </a>
+                    ) : (
+                      <span dir="ltr" className="font-latin">{row.order_number}</span>
+                    )}
+                  </td>
+                  <td data-label="مشتری" className="px-4 py-3">
+                    <span className="font-bold">{row.customer_name}</span>
+                    <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${customerTypeChipClasses[row.customer_type]}`}>
+                      {customerTypeLabels[row.customer_type]}
+                    </span>
+                  </td>
+                  <td data-label="مبلغ تخفیف" data-card="amount" className="whitespace-nowrap px-4 py-3 font-nums">{formatToman(row.discount_amount, false)} تومان</td>
+                  <td data-label="تاریخ" className="whitespace-nowrap px-4 py-3 font-nums text-xs text-tart-muted">{row.used_at_label}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {usage.map((row) => (
-                  <tr key={row.id} className="border-b border-tart-charcoal/5 last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {row.order_id ? (
-                        <a href={`/admin/orders/${row.order_id}`} dir="ltr" className="font-latin font-bold text-tart-red-dark hover:underline">
-                          {row.order_number}
-                        </a>
-                      ) : (
-                        <span dir="ltr" className="font-latin">{row.order_number}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-bold">{row.customer_name}</span>
-                      <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${customerTypeChipClasses[row.customer_type]}`}>
-                        {customerTypeLabels[row.customer_type]}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-nums">{formatToman(row.discount_amount, false)} تومان</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-nums text-xs text-tart-muted">{row.used_at_label}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </AdminResponsiveTable>
         )}
       </section>
     </div>
