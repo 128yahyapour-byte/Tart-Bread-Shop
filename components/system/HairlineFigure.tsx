@@ -12,12 +12,14 @@ import { createFigure, HAIRLINE_FIGURES, type HairlineFigureName, type HairlineO
  * answering the pointer with isometric hairline drawings; reduced motion rests.
  */
 export type HairlineFigureProps = HairlineOptions & { figure: HairlineFigureName } & Omit<ComponentPropsWithoutRef<"div">, "children" | keyof HairlineOptions | "figure">;
-type HairlineComponent = ForwardRefExoticComponent<HairlineFigureProps & RefAttributes<HTMLDivElement>>;
+/* خودِ کامپوننت‌های ساخته‌شده نام شکل را در closure دارند و figure را از پراپ نمی‌گیرند. */
+type HairlineComponentProps = Omit<HairlineFigureProps, "figure">;
+type HairlineComponent = ForwardRefExoticComponent<HairlineComponentProps & RefAttributes<HTMLDivElement>>;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function make(name: string, figure: HairlineFigureName): HairlineComponent {
-  const Component = forwardRef<HTMLDivElement, HairlineFigureProps>(function Hairline(props, ref) {
+  const Component = forwardRef<HTMLDivElement, HairlineComponentProps>(function Hairline(props, ref) {
     const { intensity, theme, label, onRead, play, style, "aria-label": ariaLabel, ...attrs } = props;
     const named = label ?? ariaLabel;
 
