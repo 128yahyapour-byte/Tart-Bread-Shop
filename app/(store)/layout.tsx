@@ -8,12 +8,16 @@ import { shopNav, contentSubmenu } from "@/lib/shop-content";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getB2BBuyer } from "@/lib/b2b";
+import { toJalali } from "@/lib/jalali";
+import { faNumber } from "@/lib/money";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const session = await getCustomerSession();
   const supabase = getSupabaseAdmin();
   const buyer = session && supabase ? await getB2BBuyer(supabase, session.customer.id) : null;
   const hasApprovedB2B = buyer?.status === "approved";
+  /* سال جاری شمسی در پابرگ با تقویم جلالی هم‌گام می‌ماند */
+  const jalaliYear = faNumber(toJalali(new Date()).jy);
 
   return (
     <CartProvider>
@@ -175,7 +179,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             </div>
           </div>
           <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 text-xs text-[#a99e90]">
-            <span>© ۱۴۰۴ مجتمع نان تارت · کاشمر</span>
+            <span>© {jalaliYear} مجتمع نان تارت · کاشمر</span>
             <span>طراحی با ❤ در کاشمر</span>
             <a href="#main" className="inline-flex min-h-11 items-center hover:text-white">بازگشت به بالا ↑</a>
           </div>
