@@ -44,7 +44,8 @@ const actionLabels: Record<string, string> = {
   customer_wallet_refund: "ثبت بازگشت وجه کیف پول",
   wallet_topup: "شارژ آنلاین کیف پول",
   subscription_basket_update: "ویرایش سبد اشتراک",
-  update_setting: "تغییر تنظیمات"
+  update_setting: "تغییر تنظیمات",
+  update_announcement: "ویرایش اطلاعیهٔ فروشگاه"
 };
 
 export default async function AuditLogPage({

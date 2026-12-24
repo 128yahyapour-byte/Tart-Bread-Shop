@@ -10,6 +10,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getB2BBuyer } from "@/lib/b2b";
 import { toJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
+import { loadActiveAnnouncement, type AnnouncementItem } from "@/lib/announcements";
+import AnnouncementBar from "@/components/system/AnnouncementBar";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const session = await getCustomerSession();
@@ -18,6 +20,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const hasApprovedB2B = buyer?.status === "approved";
   /* سال جاری شمسی در پابرگ با تقویم جلالی هم‌گام می‌ماند */
   const jalaliYear = faNumber(toJalali(new Date()).jy);
+  /* نوار اطلاعیهٔ فروشگاه: فقط وقتی چیزی در بازهٔ امروز فعال است */
+  let announcement: AnnouncementItem | null = null;
+  if (supabase) {
+    try {
+      announcement = await loadActiveAnnouncement(supabase);
+    } catch {
+      announcement = null;
+    }
+  }
 
   return (
     <CartProvider>
@@ -130,6 +141,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             </Link>
           </nav>
         </header>
+        {announcement && <AnnouncementBar announcement={announcement} />}
         <main id="main" className="flex-1">{children}</main>
         <footer data-print-hide className="mt-16 bg-tart-charcoal pb-[calc(92px+env(safe-area-inset-bottom))] pt-14 text-[#efe6d8] md:pb-8">
           <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 lg:grid-cols-4">

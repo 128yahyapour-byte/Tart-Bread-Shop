@@ -65,7 +65,9 @@ export default function SettingsForm({ settings, deliveryZones }: { settings: Se
     if (result.ok) router.refresh();
   }
 
-  const groups = [...new Set(settings.map((row) => row.group_name ?? "general"))];
+  /* تنظیم «announcement» با بخش مخصوص خودش ویرایش می‌شود، نه با JSON خام */
+  const visibleSettings = settings.filter((row) => row.key !== "announcement");
+  const groups = [...new Set(visibleSettings.map((row) => (row.group_name ?? "general")))];
 
   return (
     <div className="space-y-5">
@@ -78,7 +80,7 @@ export default function SettingsForm({ settings, deliveryZones }: { settings: Se
         <div key={group} className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
           <h2 className="mb-4 text-base font-extrabold">{groupTitles[group] ?? group}</h2>
           <div className="space-y-3">
-            {settings
+            {visibleSettings
               .filter((row) => (row.group_name ?? "general") === group)
               .map((row) => (
                 <div key={row.key} className="flex flex-wrap items-end gap-2">
