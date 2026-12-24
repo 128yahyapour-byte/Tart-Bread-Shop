@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import ProductGallery from "@/components/cart/ProductGallery";
 import ProductOrderBox from "@/components/cart/ProductOrderBox";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import RelatedBreads from "@/components/cart/RelatedBreads";
 import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import ProductReviews from "@/components/content/ProductReviews";
@@ -11,6 +12,7 @@ import { getCustomerSession } from "@/lib/auth/session";
 import { formatToman } from "@/lib/money";
 import { dailyStockRemaining, dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { productIsUnavailableToday } from "@/lib/waitlist";
+import { getRelatedBreads, type RelatedBread } from "@/lib/related-breads";
 import { breadSrcSet } from "@/lib/images";
 import { fallbackProducts } from "@/lib/catalog-fallback";
 import { cleanBrandTitle } from "@/lib/seo";
@@ -43,6 +45,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
   let product: any = null;
   let images: any[] = [];
   let relatedProducts: any[] = [];
+  let companionBreads: RelatedBread[] = [];
   let reviews: any[] = [];
 
   if (supabase) {
@@ -54,7 +57,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
       .maybeSingle();
     product = data;
     if (product) {
-      const [imagesResult, relatedResult, reviewsResult] = await Promise.all([
+      const [imagesResult, relatedResult, reviewsResult, companionResult] = await Promise.all([
         supabase.from("product_images").select("id, url, alt_text, is_cover").eq("product_id", product.id).order("sort_order").order("created_at"),
         supabase
           .from("products")
@@ -68,11 +71,13 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           .eq("product_id", product.id)
           .eq("status", "approved")
           .order("created_at", { ascending: false })
-          .limit(20)
+          .limit(20),
+        getRelatedBreads(supabase, [product.id], [product.id])
       ]);
       images = (imagesResult.data ?? []) as any[];
       relatedProducts = relatedResult.data ?? [];
       reviews = (reviewsResult.data ?? []) as any[];
+      companionBreads = companionResult;
     }
   }
 
@@ -245,6 +250,8 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           )}
         </div>
       </div>
+
+      <RelatedBreads productId={product.id} initialItems={companionBreads} className="mt-10" />
 
       <ProductReviews
         productId={product.id}

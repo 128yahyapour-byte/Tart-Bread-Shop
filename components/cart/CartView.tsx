@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import RelatedBreads from "@/components/cart/RelatedBreads";
 import { formatToman } from "@/lib/money";
 import type { CartQuotePayload } from "@/lib/cart-quote";
 import { breadSrcSet } from "@/lib/images";
@@ -106,6 +107,7 @@ export default function CartView() {
   }
 
   return (
+    <>
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-4 lg:col-span-2">
         {hasZeroPrice && (
@@ -221,5 +223,7 @@ export default function CartView() {
         </div>
       </aside>
     </div>
+    <RelatedBreads className="mt-10" />
+    </>
   );
 }
