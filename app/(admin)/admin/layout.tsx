@@ -7,6 +7,7 @@ import AdminQuickSearch from "@/components/admin/AdminQuickSearch";
 import AdminConfirmHost from "@/components/admin/AdminConfirm";
 import AdminToastHost from "@/components/admin/AdminToast";
 import AdminAlertsBell from "@/components/admin/AdminAlertsBell";
+import AdminRecentChips from "@/components/admin/AdminRecentChips";
 import AdminLiveProvider, { AdminLiveIndicator } from "@/components/admin/AdminLive";
 
 /* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
@@ -131,6 +132,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <LogoutButton sessionType="admin" />
           </div>
         </header>
+        <AdminRecentChips />
         <main id="admin-main" tabIndex={-1} className="min-w-0 p-4 sm:p-5 lg:p-7">{children}</main>
         </div>
       </AdminLiveProvider>
