@@ -207,7 +207,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
               <strong className="font-nums text-left">{product.bake_time_minutes ? `${Number(product.bake_time_minutes).toLocaleString("fa-IR")} دقیقه` : "پس از تأیید مجتمع"}</strong>
             </li>
             <li className="flex items-start justify-between gap-4 px-4 py-3">
-              <span className="text-tart-muted">شناسهٔ بهداشتی</span>
+              <span className="text-tart-muted">{product.health_id?.startsWith("دارای") ? "وضعیت بهداشتی" : "شناسهٔ بهداشتی"}</span>
               <strong className="text-left">{product.health_id || "پس از تأیید مجتمع"}</strong>
             </li>
             {product.shelf_life_days ? (
