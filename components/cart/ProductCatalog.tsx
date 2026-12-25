@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type PointerEvent } from "react";
 import { formatToman, faNumber } from "@/lib/money";
 import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
@@ -36,6 +36,13 @@ type CatalogProduct = {
 type CatalogCategory = { id: string; name: string; slug: string };
 type FilterState = { category: string; q: string; availability: string; min: string; max: string; sort: string; page: number };
 
+type CategoryGroup = {
+  key: string;
+  id: string | null;
+  name: string;
+  products: CatalogProduct[];
+};
+
 const sortOptions = [
   ["featured", "پیشنهاد تارت"],
   ["new", "تازه‌ترین"],
@@ -46,12 +53,15 @@ const sortOptions = [
 
 function ProductSkeletons() {
   return (
-    <div className={styles.skeletonGrid} aria-label="در حال بارگذاری محصولات" aria-live="polite">
-      {Array.from({ length: 8 }, (_, index) => (
-        <div className={styles.skeletonCard} key={index} aria-hidden="true">
+    <div className={styles.skeletonList} aria-label="در حال بارگذاری محصولات" aria-live="polite">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div className={styles.skeletonRow} key={index} aria-hidden="true">
           <div className={`${styles.skeletonBlock} ${styles.skeletonImage}`} />
-          <div className={`${styles.skeletonBlock} ${styles.skeletonLine}`} />
-          <div className={`${styles.skeletonBlock} ${styles.skeletonShortLine}`} />
+          <div className={styles.skeletonLines}>
+            <div className={`${styles.skeletonBlock} ${styles.skeletonLine}`} />
+            <div className={`${styles.skeletonBlock} ${styles.skeletonShortLine}`} />
+          </div>
+          <div className={`${styles.skeletonBlock} ${styles.skeletonPrice}`} />
           <div className={`${styles.skeletonBlock} ${styles.skeletonButton}`} />
         </div>
       ))}
@@ -59,10 +69,23 @@ function ProductSkeletons() {
   );
 }
 
+/** برچسب وزن یا تعداد بسته؛ همان شکل کوتاه «یک بسته» یا «۱ کیلوگرم» */
+function packageLabel(product: CatalogProduct): string {
+  if (product.weightGrams && product.weightGrams > 0) {
+    if (product.weightGrams >= 1000 && product.weightGrams % 1000 === 0) {
+      return `${faNumber(product.weightGrams / 1000)} کیلوگرم`;
+    }
+    return `${faNumber(product.weightGrams)} گرم`;
+  }
+  if (product.piecesCount && product.piecesCount > 0) {
+    return product.piecesCount === 1 ? "یک بسته" : `${faNumber(product.piecesCount)} عدد`;
+  }
+  return "یک بسته";
+}
+
 export default function ProductCatalog({
   products,
   categories,
-  featuredProduct,
   filters,
   totalCount,
   pages,
@@ -72,7 +95,7 @@ export default function ProductCatalog({
 }: {
   products: CatalogProduct[];
   categories: CatalogCategory[];
-  featuredProduct: CatalogProduct | null;
+  featuredProduct?: CatalogProduct | null;
   filters: FilterState;
   totalCount: number;
   pages: number;
@@ -85,6 +108,10 @@ export default function ProductCatalog({
   const [isPending, startTransition] = useTransition();
   const [minPrice, setMinPrice] = useState(filters.min);
   const [maxPrice, setMaxPrice] = useState(filters.max);
+  const [searchQuery, setSearchQuery] = useState(filters.q);
+  const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState(filters.category || categories[0]?.id || "");
   const [sheetProduct, setSheetProduct] = useState<CatalogProduct | null>(null);
   const [sheetClosing, setSheetClosing] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -101,7 +128,45 @@ export default function ProductCatalog({
   useEffect(() => {
     setMinPrice(filters.min);
     setMaxPrice(filters.max);
-  }, [filters.min, filters.max]);
+    setSearchQuery(filters.q);
+    if (filters.q) setSearchOpen(true);
+  }, [filters.min, filters.max, filters.q]);
+
+  const groups = useMemo<CategoryGroup[]>(() => {
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    const map = new Map<string, CategoryGroup>();
+    for (const product of products) {
+      const key = product.categoryId ?? "other";
+      const existing = map.get(key);
+      if (existing) {
+        existing.products.push(product);
+        continue;
+      }
+      map.set(key, {
+        key,
+        id: product.categoryId,
+        name: (product.categoryId && categoryNames.get(product.categoryId)) || product.categoryName || "سایر نان‌ها",
+        products: [product]
+      });
+    }
+    const categoryOrder = new Map(categories.map((category, index) => [category.id, index]));
+    return [...map.values()].sort((a, b) => {
+      const orderA = a.id && categoryOrder.has(a.id) ? Number(categoryOrder.get(a.id)) : 999;
+      const orderB = b.id && categoryOrder.has(b.id) ? Number(categoryOrder.get(b.id)) : 999;
+      return orderA - orderB;
+    });
+  }, [categories, products]);
+
+  useEffect(() => {
+    if (filters.category) {
+      setActiveTab(filters.category);
+      return;
+    }
+    setActiveTab((current) => {
+      if (current && groups.some((group) => group.id === current)) return current;
+      return groups[0]?.id ?? categories[0]?.id ?? "";
+    });
+  }, [categories, filters.category, groups]);
 
   useEffect(() => {
     if (!sheetProduct) return;
@@ -140,9 +205,29 @@ export default function ProductCatalog({
     startTransition(() => router.push(buildUrl(changes), { scroll: false }));
   }
 
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    navigate({ q: searchQuery.trim(), page: 1 });
+  }
+
   function submitFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     navigate({ min: minPrice, max: maxPrice, page: 1 });
+    setFiltersOpen(false);
+  }
+
+  function selectCategory(category: CatalogCategory) {
+    setActiveTab(category.id);
+    const target = groups.find((group) => group.id === category.id);
+    if (!filters.category && target) {
+      document.getElementById(`category-${target.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (filters.category === category.id) {
+      navigate({ category: "", page: 1 });
+      return;
+    }
+    navigate({ category: category.id, page: 1 });
   }
 
   function openSheet(product: CatalogProduct, opener: HTMLElement) {
@@ -217,149 +302,231 @@ export default function ProductCatalog({
     if (product.remaining > 0 && product.remaining <= 5) return { text: `فقط ${faNumber(product.remaining)} عدد`, tone: "low" };
     return { text: "موجود امروز", tone: "in" };
   };
+  const hasActiveFilters = Boolean(filters.q || filters.category || filters.availability || filters.min || filters.max || filters.sort !== "featured");
+  const orderedCategories = categories;
 
   return (
     <div className={`${styles.catalogRoot} product-catalog-root`}>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 md:py-10">
-        <div className={styles.pageHeading}>
-          <div>
-            <h1 className="text-[clamp(1.75rem,4.6vw,2rem)] font-semibold">نان تازه، انتخاب شما</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-tart-muted">دسته‌تان را انتخاب کنید و موجودی امروز را ببینید.</p>
+      <div className={styles.pageShell}>
+        <div className={styles.topBar}>
+          <div className={styles.topActions}>
+            <button
+              type="button"
+              className={`${styles.iconButton} ${styles.menuButton}`}
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-label="فیلتر و مرتب‌سازی نان‌ها"
+              aria-expanded={filtersOpen}
+              aria-controls="catalog-filters"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="7" cy="6" r="1" fill="currentColor" stroke="none" />
+                <circle cx="7" cy="12" r="1" fill="currentColor" stroke="none" />
+                <circle cx="7" cy="18" r="1" fill="currentColor" stroke="none" />
+              </svg>
+              {hasActiveFilters && <span className={styles.filterDot} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-label="جست‌وجوی نان"
+              aria-expanded={searchOpen}
+              aria-controls="catalog-search"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
+            </button>
+          </div>
+          <div className={styles.tabs} role="tablist" aria-label="دسته‌بندی نان‌ها">
+            {orderedCategories.map((category) => {
+              const selected = activeTab === category.id;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`${styles.tab} ${selected ? styles.tabActive : ""}`}
+                  onClick={() => selectCategory(category)}
+                >
+                  {category.name}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <section className={styles.bento} aria-label="پیشنهاد و دسته‌بندی نان‌ها">
-          {featuredProduct ? (
-            <button type="button" className={styles.featureTile} onClick={(event) => openSheet(featuredProduct, event.currentTarget)}>
-              <span className={styles.featureCopy}>
-                <strong>{featuredProduct.name}</strong>
-                <span className={styles.featurePrice}>{featuredProduct.price > 0 ? formatToman(featuredProduct.price, false) : "قیمت روز تماس"}</span>
-                <span className={styles.featureLink}>مشاهده و انتخاب</span>
-              </span>
-              {featuredProduct.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={featuredProduct.imageUrl} srcSet={featuredProduct.imageSrcSet ?? undefined} sizes="(min-width: 640px) 36vw, 44vw" alt={featuredProduct.imageAlt} className={styles.featureImage} />
-              ) : <span className={styles.featureMark} aria-hidden="true">نان تارت</span>}
-            </button>
-          ) : (
-            <div className={`${styles.featureTile} ${styles.featureFallback}`}>
-              <strong>هر روز، نان تازه</strong>
-              <span>انتخابی ساده از تنور نان تارت</span>
-            </div>
-          )}
-          {categories.map((category, index) => (
-            <button
-              key={category.id}
-              type="button"
-              data-tone={index % 4}
-              className={`${styles.categoryTile} ${filters.category === category.id ? styles.categoryTileActive : ""}`}
-              onClick={() => navigate({ category: filters.category === category.id ? "" : category.id, page: 1 })}
-              aria-pressed={filters.category === category.id}
-            >
-              <span className={styles.categoryMark} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 12c0-3.3 3.6-6 8-6s8 2.7 8 6c0 1.6-.9 3-2.4 3.9-.9.5-1.4 1.3-1.6 2.1H9.9c-.1-.8-.7-1.6-1.6-2.1C6.9 15 4 13.6 4 12Z" />
-                  <path d="M9 9.5c1.4-1.4 5-1.9 6.6-.6" />
-                </svg>
-              </span>
-              <span>{category.name}</span>
-            </button>
-          ))}
-        </section>
-
-        {filters.category && (
-          <div className="mt-3 flex items-center gap-2">
-            <span className="text-xs text-tart-muted">دستهٔ فعال:</span>
-            <button
-              type="button"
-              onClick={() => navigate({ category: "", page: 1 })}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-tart-red bg-tart-red/8 px-3.5 text-xs font-bold text-tart-red-dark transition hover:bg-tart-red/15"
-            >
-              {categories.find((category) => category.id === filters.category)?.name}
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
+        {(searchOpen || filters.q) && (
+          <form id="catalog-search" className={styles.searchPanel} onSubmit={submitSearch} role="search">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="جست‌وجوی نان…"
+              aria-label="جست‌وجوی نان"
+            />
+            <button type="submit" className={styles.searchSubmit}>جست‌وجو</button>
+            {filters.q && (
+              <button
+                type="button"
+                className={styles.clearButton}
+                onClick={() => {
+                  setSearchQuery("");
+                  navigate({ q: "", page: 1 });
+                  setSearchOpen(false);
+                }}
+              >
+                پاک کردن
+              </button>
+            )}
+          </form>
         )}
 
-        <form className={styles.filters} onSubmit={submitFilters}>
-          <label className={styles.selectField}>
-            <span>مرتب‌سازی</span>
-            <select value={filters.sort} onChange={(event) => navigate({ sort: event.target.value, page: 1 })}>
-              {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className={styles.selectField}>
-            <span>موجودی</span>
-            <select value={filters.availability} onChange={(event) => navigate({ availability: event.target.value, page: 1 })}>
-              <option value="">همه</option>
-              <option value="today">موجود امروز</option>
-            </select>
-          </label>
-          <div className={styles.priceFilters}>
-            <label><span className="sr-only">قیمت از</span><input type="number" min={0} inputMode="numeric" dir="ltr" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="قیمت از" /></label>
-            <span aria-hidden="true">تا</span>
-            <label><span className="sr-only">قیمت تا</span><input type="number" min={0} inputMode="numeric" dir="ltr" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="قیمت تا" /></label>
-          </div>
-          <button className={styles.applyButton} type="submit">اعمال فیلتر</button>
-        </form>
+        {filtersOpen && (
+          <form id="catalog-filters" className={styles.filterPanel} onSubmit={submitFilters}>
+            <label className={styles.selectField}>
+              <span>مرتب‌سازی</span>
+              <select value={filters.sort} onChange={(event) => navigate({ sort: event.target.value, page: 1 })}>
+                {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className={styles.selectField}>
+              <span>موجودی</span>
+              <select value={filters.availability} onChange={(event) => navigate({ availability: event.target.value, page: 1 })}>
+                <option value="">همه</option>
+                <option value="today">موجود امروز</option>
+              </select>
+            </label>
+            <div className={styles.priceFilters}>
+              <label><span className="sr-only">قیمت از</span><input type="number" min={0} inputMode="numeric" dir="ltr" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="قیمت از" /></label>
+              <span aria-hidden="true">تا</span>
+              <label><span className="sr-only">قیمت تا</span><input type="number" min={0} inputMode="numeric" dir="ltr" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="قیمت تا" /></label>
+            </div>
+            <div className={styles.filterActions}>
+              <button className={styles.applyButton} type="submit">اعمال فیلتر</button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className={styles.clearButton}
+                  onClick={() => {
+                    setMinPrice("");
+                    setMaxPrice("");
+                    setSearchQuery("");
+                    setFiltersOpen(false);
+                    navigate({ category: "", q: "", availability: "", min: "", max: "", sort: "featured", page: 1 });
+                  }}
+                >
+                  پاک کردن فیلترها
+                </button>
+              )}
+            </div>
+          </form>
+        )}
 
-        <div className={styles.listHeading}>
-          <h2 id="product-grid-title">همهٔ نان‌ها</h2>
-          <span>{faNumber(totalCount)} نتیجه، صفحهٔ {faNumber(filters.page)} از {faNumber(pages)}</span>
-        </div>
+        <h1 className="sr-only">نان‌های تارت</h1>
 
-        <div id="product-grid" className={styles.productGrid} aria-labelledby="product-grid-title" aria-busy={isPending}>
-          {isPending ? <ProductSkeletons /> : products.length ? products.map((product) => {
-            const stock = stockLabel(product);
-            return (
-              <div className={`${styles.cardContainer} scroll-reveal`} key={product.id}>
-              <article className={styles.productCard}>
-                <div className={styles.productMedia}>
-                  <button type="button" className={styles.quickImage} onClick={(event) => openSheet(product, event.currentTarget)} aria-label={`مشاهدهٔ سریع ${product.name}`}>
-                    {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.imageUrl} srcSet={product.imageSrcSet ?? undefined} sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw" alt={product.imageAlt} loading="lazy" decoding="async" />
-                    ) : <span className={styles.imageFallback}>نان تارت</span>}
-                  </button>
-                  <FavoriteButton productId={product.id} isSignedIn={isSignedIn} initialFavorite={favoriteSet.has(product.id)} returnTo="/products" className="absolute left-3 top-3 z-10" />
-                  <span className={`${styles.stockChip} ${styles[`stock_${stock.tone}`]}`}>{stock.text}</span>
+        <div id="product-grid" className={styles.productListRoot} aria-busy={isPending}>
+          {isPending ? (
+            <ProductSkeletons />
+          ) : products.length ? (
+            groups.map((group) => (
+              <section
+                key={group.key}
+                id={`category-${group.key}`}
+                className={styles.categorySection}
+                aria-labelledby={`category-title-${group.key}`}
+              >
+                <h2 id={`category-title-${group.key}`} className={styles.categoryTitle}>{group.name}</h2>
+                <div className={styles.productList}>
+                  {group.products.map((product) => {
+                    const out = !product.availableToday || product.remaining === 0;
+                    return (
+                      <article className={styles.productRow} key={product.id}>
+                        <div className={styles.productMedia}>
+                          <button
+                            type="button"
+                            className={styles.imageButton}
+                            onClick={(event) => openSheet(product, event.currentTarget)}
+                            aria-label={`مشاهدهٔ ${product.name}`}
+                          >
+                            {product.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={product.imageUrl}
+                                srcSet={product.imageSrcSet ?? undefined}
+                                sizes="(min-width: 768px) 140px, 108px"
+                                alt={product.imageAlt}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            ) : (
+                              <span className={styles.imageFallback}>نان تارت</span>
+                            )}
+                          </button>
+                        </div>
+                        <div className={styles.productInfo}>
+                          <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
+                          {product.description && <p className={styles.productDescription}>{product.description}</p>}
+                          {(product.featured || product.isNew || product.isPopular) && (
+                            <div className={styles.productTags}>
+                              {product.featured && <span className={styles.tagFeatured}>پیشنهاد تارت</span>}
+                              {product.isNew && <span>جدید</span>}
+                              {product.isPopular && <span>پرطرفدار</span>}
+                            </div>
+                          )}
+                        </div>
+                        <div className={styles.productMeta}>
+                          <span className={styles.packageLabel}>{packageLabel(product)}</span>
+                          <strong className={styles.price}>{product.price > 0 ? formatToman(product.price) : "قیمت روز تماس"}</strong>
+                        </div>
+                        <div className={styles.productAction}>
+                          {out ? (
+                            <NotifyMeButton
+                              productId={product.id}
+                              isSignedIn={isSignedIn}
+                              initialWaiting={waitingSet.has(product.id)}
+                              returnTo="/products"
+                              className={styles.notifyWrap}
+                            />
+                          ) : product.price > 0 ? (
+                            <button
+                              type="button"
+                              className={styles.addButton}
+                              onClick={(event) => openSheet(product, event.currentTarget)}
+                              aria-label={`افزودن ${product.name} به سبد`}
+                            >
+                              <span className={styles.addIcon} aria-hidden="true">+</span>
+                              افزودن
+                            </button>
+                          ) : (
+                            <a className={styles.addButton} href="tel:+985155253510">تماس</a>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
-                <div className={styles.productInfo}>
-                  <div className={styles.productTags}>
-                    {product.categoryName && <span>{product.categoryName}</span>}
-                    {product.featured && <span className={styles.featureTag}>پیشنهاد تارت</span>}
-                    {product.isNew && <span>جدید</span>}
-                    {product.isPopular && <span>محبوب</span>}
-                    {product.healthId && (
-                      <span title="شناسهٔ بهداشتی محصول">
-                        {product.healthId.startsWith("دارای")
-                          ? product.healthId
-                          : `شناسهٔ بهداشتی ${product.healthId.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}`}
-                      </span>
-                    )}
-                  </div>
-                  <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
-                  {product.description && <p className={styles.productDescription}>{product.description}</p>}
-                  <div className={styles.weightPrice}>
-                    <span>{product.weightGrams ? `${faNumber(product.weightGrams)} گرم` : product.piecesCount ? `بستهٔ ${faNumber(product.piecesCount)} عددی` : "وزن بسته"}</span>
-                    <strong>{product.price > 0 ? formatToman(product.price, false) : "قیمت روز"}</strong>
-                  </div>
-                  <button type="button" className={styles.quickButton} onClick={(event) => openSheet(product, event.currentTarget)}>
-                    {product.price > 0 ? "انتخاب وزن و تعداد" : "مشاهدهٔ سریع"}
-                  </button>
-                  {product.remaining === 0 && (
-                    <NotifyMeButton productId={product.id} isSignedIn={isSignedIn} initialWaiting={waitingSet.has(product.id)} returnTo="/products" className={styles.notifyButton} />
-                  )}
-                </div>
-              </article>
-              </div>
-            );
-          }) : (
+              </section>
+            ))
+          ) : (
             <div className={styles.emptyState}>
               <HairlineFigure figure="terrain" label="جست‌وجوی بی‌نتیجه" intensity={0.55} />
               <h3>نانی با این مشخصات پیدا نشد</h3>
               <p>دسته یا فیلتر قیمت را عوض کنید تا انتخاب‌های بیشتری ببینید.</p>
-              <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); navigate({ category: "", q: "", min: "", max: "", availability: "", page: 1 }); }}>پاک کردن فیلترها</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMinPrice("");
+                  setMaxPrice("");
+                  setSearchQuery("");
+                  navigate({ category: "", q: "", min: "", max: "", availability: "", sort: "featured", page: 1 });
+                }}
+              >
+                پاک کردن فیلترها
+              </button>
             </div>
           )}
         </div>
@@ -370,6 +537,9 @@ export default function ProductCatalog({
             <span>صفحهٔ {faNumber(filters.page)} از {faNumber(pages)}</span>
             {filters.page < pages && <button type="button" onClick={() => navigate({ page: filters.page + 1 })}>بعدی</button>}
           </div>
+        )}
+        {!isPending && totalCount > 0 && (
+          <p className={styles.resultsCount}>{faNumber(totalCount)} نان</p>
         )}
       </div>
 
@@ -409,12 +579,18 @@ export default function ProductCatalog({
                   ) : <span className={styles.imageFallback}>نان تارت</span>}
                 </div>
                 <div className={styles.sheetDetails}>
-                  {activeProduct.categoryName && <span className={styles.sheetCategory}>{activeProduct.categoryName}</span>}
+                  <div className={styles.sheetBadgeRow}>
+                    {activeProduct.categoryName && <span className={styles.sheetCategory}>{activeProduct.categoryName}</span>}
+                    <FavoriteButton productId={activeProduct.id} isSignedIn={isSignedIn} initialFavorite={favoriteSet.has(activeProduct.id)} returnTo="/products" />
+                  </div>
                   <h2 id="quick-view-title">{activeProduct.name}</h2>
                   {activeProduct.description && <p>{activeProduct.description}</p>}
                   <div className={styles.sheetFacts}>
-                    <span><small>وزن</small><strong>{activeProduct.weightGrams ? `${faNumber(activeProduct.weightGrams)} گرم` : activeProduct.piecesCount ? `بستهٔ ${faNumber(activeProduct.piecesCount)} عددی` : "ثبت نشده"}</strong></span>
+                    <span><small>وزن / بسته</small><strong>{packageLabel(activeProduct)}</strong></span>
                     <span><small>وضعیت امروز</small><strong>{stockLabel(activeProduct).text}</strong></span>
+                    {activeProduct.healthId && (
+                      <span><small>شناسهٔ بهداشتی</small><strong>{activeProduct.healthId}</strong></span>
+                    )}
                   </div>
                 </div>
               </div>
