@@ -24,16 +24,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: بررسی secretها
+        id: check
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
           VM_USER: ${{ secrets.VM_USER }}
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
         run: |
-          [ -n "$VM_HOST" ] || { echo "::error::secret «VM_HOST» تنظیم نشده است."; exit 1; }
-          [ -n "$VM_USER" ] || { echo "::error::secret «VM_USER» تنظیم نشده است."; exit 1; }
-          [ -n "$VM_SSH_KEY" ] || { echo "::error::secret «VM_SSH_KEY» تنظیم نشده است."; exit 1; }
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_SSH_KEY" ]; then
+            echo "::notice::سروری تنظیم نشده است؛ تا ثبت secretهای VM_HOST و VM_USER و VM_SSH_KEY استقرار رد می‌شود."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: استقرار روی سرور
+        if: steps.check.outputs.ready == 'true'
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
           VM_USER: ${{ secrets.VM_USER }}
