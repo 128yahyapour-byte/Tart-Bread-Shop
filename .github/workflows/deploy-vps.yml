@@ -1,0 +1,65 @@
+name: Deploy VPS
+
+# استقرار خودکار روی هر سرور لینوکسی با Docker — مثلاً ماشین مجازی رایگان Oracle Cloud
+# یا هر VPS دیگری که جای اپ لیارا می‌نشیند.
+# secretهای لازم: VM_HOST (نشانی سرور)، VM_USER (کاربر SSH)، VM_SSH_KEY (کلید خصوصی)
+# اختیاری: VM_PORT (پیش‌فرض ۲۲)، VM_APP_DIR (پیش‌فرض /opt/tart-bread)
+# روی سرور یک بار: کلون مخزن در VM_APP_DIR و فایل /etc/tart-bread.env با متغیرهای اپ
+# (نمونه در .env.example؛ مقدارها هرگز در مخزن نمی‌آیند) طبق DEPLOYMENT.md.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: بررسی secretها
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          [ -n "$VM_HOST" ] || { echo "::error::secret «VM_HOST» تنظیم نشده است."; exit 1; }
+          [ -n "$VM_USER" ] || { echo "::error::secret «VM_USER» تنظیم نشده است."; exit 1; }
+          [ -n "$VM_SSH_KEY" ] || { echo "::error::secret «VM_SSH_KEY» تنظیم نشده است."; exit 1; }
+
+      - name: استقرار روی سرور
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_PORT: ${{ secrets.VM_PORT || '22' }}
+          VM_APP_DIR: ${{ secrets.VM_APP_DIR || '/opt/tart-bread' }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -p "$VM_PORT" -o StrictHostKeyChecking=accept-new \
+            "$VM_USER@$VM_HOST" "VM_APP_DIR='$VM_APP_DIR' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$VM_APP_DIR"
+          git pull --ff-only
+          docker compose -f deploy/docker-compose.yml up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              echo
+              echo "health: ok"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "health: failed" >&2
+          docker compose -f deploy/docker-compose.yml logs --tail=80 web >&2 || true
+          exit 1
+          REMOTE

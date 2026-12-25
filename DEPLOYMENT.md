@@ -92,6 +92,23 @@ curl -fsS https://example.com/api/health
 
 برای استقرار روی VPS شخصی با cron هم همان `deploy/backup.sh` (قالب custom و ۱۴ روز) در دسترس است؛ روی اپ لیارا زمان‌بند داخلی جای آن را می‌گیرد.
 
+## جایگزین لیارا: ماشین مجازی رایگان + استقرار خودکار
+
+پایگاه‌داده از لیارا به Supabase منتقل شده (`DATABASE_URL` همان رشتهٔ Session pooler است؛ جزئیات در [DATABASE.md](DATABASE.md)). برای اجرای خود اپ بدون لیارا، هر سرور لینوکسی با Docker کافی است — ارزان‌ترین گزینهٔ همیشه‌رایگان Oracle Cloud (Ampere A1) است که با همان `Dockerfile` پلتفرم (nginx + فروشگاه + سایت‌های استاتیک + دیسک `/data`) کار می‌کند.
+
+آماده‌سازی یک‌بارهٔ سرور:
+
+```sh
+sudo install -d -m 0750 /opt/tart-bread && cd /opt/tart-bread
+git clone https://github.com/128yahyapour-byte/Tart-Bread-Shop.git .
+sudo install -m 0600 /path/to/tart-bread.env /etc/tart-bread.env   # از .env.example؛ شامل PLATFORM_NGINX=1
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+سپس Nginx و Certbot میزبان طبق بخش‌های بالا روی `127.0.0.1:8080` تنظیم می‌شوند و دامنه‌ها به IP سرور اشاره می‌کنند. از این پس workflow «Deploy VPS» با هر push به `main` روی سرور `git pull` می‌زند، تصویر را بازمی‌سازد و `/api/health` را تا سی ثانیه بررسی می‌کند. سه secret لازم است: `VM_HOST`، `VM_USER` و `VM_SSH_KEY` (اختیاری: `VM_PORT`، `VM_APP_DIR`).
+
+پشتیبان شبانه روی سرور همان `BACKUP_DIR` روی دیسک است؛ برای سرور شخصی می‌توانید `deploy/backup.sh` را در cron بگذارید.
+
 ## کنترل‌های پس از استقرار
 
 - `https://example.com/api/health` پاسخ می‌دهد و `database` برابر `ok` است.
