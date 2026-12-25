@@ -4,6 +4,9 @@ import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { shopHomeCopy } from "@/lib/shop-content";
 import { fallbackProducts } from "@/lib/catalog-fallback";
 import HomeShop, { type HomeProduct } from "@/components/cart/HomeShop";
+import HomeHero, { type HeroProduct } from "@/components/store/HomeHero";
+import HomeStory from "@/components/store/HomeStory";
+import { fallbackFaqs, loadActiveFaqsCached, type ContentFaq } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -61,11 +64,41 @@ export default async function HomePage() {
     products = fallbackProducts as unknown as any[];
   }
 
+  let faqs: ContentFaq[] = [];
+  try {
+    faqs = (await loadActiveFaqsCached()) ?? fallbackFaqs;
+  } catch {
+    faqs = fallbackFaqs;
+  }
+
+  const homeProducts = products.map(toHomeProduct);
+  const heroSource =
+    products.find((product: any) => Boolean(product.is_featured) && (product.product_images?.length ?? 0) > 0) ??
+    products.find((product: any) => (product.product_images?.length ?? 0) > 0) ??
+    null;
+  const heroProduct: HeroProduct | null = heroSource
+    ? {
+        name: heroSource.name,
+        slug: heroSource.slug,
+        price: Number(heroSource.price) || 0,
+        imageUrl: heroSource.product_images?.find((image: any) => image.is_cover)?.url ?? heroSource.product_images?.[0]?.url ?? null,
+        imageAlt:
+          heroSource.product_images?.find((image: any) => image.is_cover)?.alt_text ??
+          heroSource.product_images?.[0]?.alt_text ??
+          heroSource.name,
+        categoryName: heroSource.categories?.name ?? null
+      }
+    : null;
+
   return (
-    <HomeShop
-      products={products.map(toHomeProduct)}
-      showMissingConfig={!isSupabaseConfigured() && products.length === 0}
-      showLoadError={loadFailed && products.length === 0}
-    />
+    <>
+      <HomeHero product={heroProduct} />
+      <HomeShop
+        products={homeProducts}
+        showMissingConfig={!isSupabaseConfigured() && products.length === 0}
+        showLoadError={loadFailed && products.length === 0}
+      />
+      <HomeStory faqs={faqs.slice(0, 4).map((faq) => ({ id: faq.id, question: faq.question, answer: faq.answer }))} />
+    </>
   );
 }

@@ -104,11 +104,13 @@
   }
 }
 
-/* Pass «وزن و تایپ» آن‌اسلاپ: در فروشگاه حداکثر وزن ۶۰۰ و شکستن امن عنوان‌ها */
+/* Pass «وزن و تایپ»: در فروشگاه تیترها وزن نمایشی می‌گیرند و شکستن عنوان‌ها امن می‌ماند */
 .store-scope .font-black,
-.store-scope .font-extrabold,
+.store-scope .font-extrabold {
+  font-weight: 800;
+}
 .store-scope .font-bold {
-  font-weight: 600;
+  font-weight: 700;
 }
 .store-scope h1,
 .store-scope h2,
@@ -557,6 +559,196 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
 
   .admin-responsive-table tbody tr:has(td[colspan]) td::before {
     display: none;
+  }
+}
+
+/* ─── تجربهٔ فروشگاه نان تارت ۲۰۲۷ — ریشه‌های گرم‌تر، کاغذ روشن‌تر و موشن سینمایی ─── */
+.store-scope {
+  --tart-red: #c91f1f;
+  --tart-red-dark: #9e1717;
+  --tart-red-light: #fbe6e1;
+  --tart-charcoal: #171310;
+  --tart-cream: #f7efe1;
+  --tart-wheat: #ecdbc1;
+  --tart-gold: #c88a3b;
+  --tart-brown: #7c4d27;
+  --tart-muted: #6d5e50;
+  --tart-green: #2d7a42;
+  --tart-surface: #fffdf8;
+  --tart-surface-raised: #fff9ef;
+  --tart-surface-sunken: #f1e5d3;
+  --tart-line: rgba(23, 19, 16, 0.11);
+  --tart-line-strong: rgba(23, 19, 16, 0.22);
+  --tart-ink: #1a1511;
+  --tart-ink-soft: #5f5044;
+  --tart-accent: var(--tart-red);
+  --tart-accent-strong: var(--tart-red-dark);
+  --tart-accent-soft: var(--tart-red-light);
+  --tart-shadow-sm: 0 1px 2px rgba(23, 19, 16, 0.05), 0 10px 28px rgba(74, 47, 24, 0.07);
+  --tart-shadow-md: 0 18px 48px rgba(74, 47, 24, 0.13);
+  --tart-radius-control: 12px;
+  --tart-radius-inner: 14px;
+  --tart-radius-card: 18px;
+  --tart-radius-panel: 26px;
+  --nf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--tart-cream);
+  background-image:
+    radial-gradient(95% 50% at 88% -4%, rgba(200, 138, 59, 0.13), transparent 62%),
+    radial-gradient(70% 46% at -4% 28%, rgba(201, 31, 31, 0.05), transparent 64%);
+  color: var(--tart-ink);
+}
+
+.store-scope ::selection {
+  background: rgba(201, 31, 31, 0.2);
+}
+
+.store-scope ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.store-scope ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(23, 19, 16, 0.22);
+  background-clip: content-box;
+}
+
+.store-scope ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.store-scope h1,
+.store-scope h2 {
+  letter-spacing: -0.015em;
+}
+
+.store-scope a,
+.store-scope button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* حرکت‌های مشترک فروشگاه؛ همه با احترام به کاهش حرکت */
+@keyframes nf-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nf-shine {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: -200% center;
+  }
+}
+
+.nf-rise {
+  animation: nf-rise 780ms var(--nf-ease) both;
+}
+
+@keyframes nf-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.store-scope main {
+  animation: nf-page-in 360ms ease-out both;
+}
+
+/* نثر تحریریهٔ صفحات محتوا: تیترهای ارجاعی، نقل‌قول و فاصلهٔ خوانا */
+.store-scope .nf-prose h2 {
+  margin-top: 2.2rem;
+  color: var(--tart-ink);
+  font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+
+.store-scope .nf-prose h3 {
+  margin-top: 1.9rem;
+  color: var(--tart-ink);
+  font-size: clamp(1.1rem, 2.2vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.store-scope .nf-prose h4 {
+  margin-top: 1.6rem;
+  color: var(--tart-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.store-scope .nf-prose p {
+  color: var(--tart-ink-soft);
+  line-height: 2.1;
+}
+
+.store-scope .nf-prose a {
+  color: var(--tart-red-dark);
+  text-decoration-color: rgba(201, 31, 31, 0.35);
+  text-underline-offset: 4px;
+}
+
+.store-scope .nf-prose strong {
+  color: var(--tart-ink);
+  font-weight: 700;
+}
+
+.store-scope .nf-prose blockquote {
+  margin-block: 1.8rem;
+  border-right: 3px solid var(--tart-red);
+  border-radius: 0 16px 16px 0;
+  background: rgba(236, 219, 193, 0.4);
+  padding: 16px 20px;
+  color: #4b382b;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 2;
+}
+
+.store-scope .nf-prose ul {
+  padding-right: 1.4rem;
+}
+
+.store-scope .nf-prose li {
+  line-height: 2.05;
+}
+
+.nf-underline {
+  background-image: linear-gradient(90deg, currentColor 0 50%, transparent 50%);
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0 2px;
+  transition: background-size 280ms var(--nf-ease);
+}
+
+.nf-underline:hover {
+  background-size: 100% 2px;
+  background-position: 0 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-rise {
+    animation: none;
+  }
+  .nf-underline {
+    transition: none;
+  }
+  .store-scope main {
+    animation: none;
   }
 }
 

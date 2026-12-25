@@ -77,66 +77,69 @@ export default function StoreMenu({
       {open && (
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="store-menu-title">
           <button type="button" aria-label="بستن منوی سایت" onClick={close} className="absolute inset-0 h-full w-full cursor-default bg-tart-charcoal/40 backdrop-blur-sm" />
-          <aside id="store-menu-panel" className="absolute inset-y-0 right-0 flex w-[min(88vw,340px)] flex-col overflow-y-auto bg-white p-4 shadow-[0_16px_48px_rgba(26,26,26,.22)]">
-            <div className="flex items-center justify-between gap-3 border-b border-tart-line pb-3">
-              <h2 id="store-menu-title" className="text-base font-semibold text-tart-charcoal">منوی سایت</h2>
+          <aside id="store-menu-panel" className="absolute inset-y-0 right-0 flex w-[min(88vw,360px)] flex-col overflow-y-auto bg-[#15110e] p-5 text-[#f8f1e4] shadow-[0_16px_48px_rgba(0,0,0,.38)]">
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <p className="text-[10px] font-bold text-[#e3b36f]">نان تارت کاشمر</p>
+                <h2 id="store-menu-title" className="mt-1 text-lg font-extrabold text-[#f8f1e4]">منوی سایت</h2>
+              </div>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={close}
                 aria-label="بستن منو"
-                className="grid h-11 w-11 place-items-center rounded-control border border-tart-line bg-white text-lg text-tart-charcoal"
+                className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-lg text-[#f8f1e4] transition-colors hover:bg-white/10"
               >
                 ×
               </button>
             </div>
 
-            <nav aria-label="منوی اصلی" className="mt-3 space-y-1">
+            <nav aria-label="منوی اصلی" className="mt-4 space-y-1">
               {shopNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={close}
-                  className="flex min-h-12 items-center rounded-control px-3 text-sm font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
+                  className="flex min-h-12 items-center rounded-xl px-3 text-[15px] font-semibold text-[#f3e9da] transition-colors hover:bg-white/6 hover:text-white"
                 >
                   {item.label}
                 </Link>
               ))}
               {hasApprovedB2B && (
-                <Link href="/account/b2b" onClick={close} className="flex min-h-12 items-center rounded-control px-3 text-sm font-semibold text-tart-charcoal transition-colors hover:bg-tart-red/8">
+                <Link href="/account/b2b" onClick={close} className="flex min-h-12 items-center rounded-xl px-3 text-[15px] font-semibold text-[#e3b36f] transition-colors hover:bg-white/6">
                   سبد عمده‌فروشی
                 </Link>
               )}
               {ready && count > 0 && (
-                <Link href="/cart" onClick={close} className="flex min-h-12 items-center justify-between gap-2 rounded-control px-3 text-sm font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft">
+                <Link href="/cart" onClick={close} className="flex min-h-12 items-center justify-between gap-2 rounded-xl px-3 text-[15px] font-semibold text-[#f3e9da] transition-colors hover:bg-white/6">
                   <span>سبد خرید</span>
-                  <span className="rounded-full bg-tart-accent px-2.5 py-0.5 font-nums text-[11px] font-semibold text-white">{count.toLocaleString("fa-IR")}</span>
+                  <span className="rounded-full bg-tart-red px-2.5 py-0.5 font-nums text-[11px] font-semibold text-white">{count.toLocaleString("fa-IR")}</span>
                 </Link>
               )}
               <Link
                 href={isSignedIn ? "/account" : "/login"}
                 onClick={close}
-                className="flex min-h-12 items-center rounded-control px-3 text-sm font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
+                className="flex min-h-12 items-center rounded-xl px-3 text-[15px] font-semibold text-[#f3e9da] transition-colors hover:bg-white/6 hover:text-white"
               >
                 {isSignedIn ? "حساب من" : "ورود به حساب"}
               </Link>
             </nav>
 
-            <div className="my-4 h-px bg-tart-line" />
+            <div className="my-5 h-px bg-white/10" />
 
-            <p className="px-3 pb-1 text-[11px] font-semibold text-tart-muted">اطلاعات و دسترسی‌ها</p>
-            <nav aria-label="اطلاعات" className="space-y-1">
+            <p className="px-3 pb-2 text-[10px] font-bold text-[#e3b36f]">اطلاعات و دسترسی‌ها</p>
+            <nav aria-label="اطلاعات" className="space-y-0.5">
               {infoLinks.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={close}
-                  className="flex min-h-12 items-center rounded-control px-3 text-sm font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
+                  className="flex min-h-11 items-center rounded-xl px-3 text-[13px] font-medium text-[#cfc2b2] transition-colors hover:bg-white/6 hover:text-white"
                 >
                   {item.label}
                 </Link>
               ))}
-              <a href="tel:+985155253510" className="flex min-h-12 items-center rounded-control px-3 text-sm font-semibold text-tart-accent-strong">
+              <a href="tel:+985155253510" className="mt-2 flex min-h-12 items-center rounded-xl border border-white/15 px-3 text-sm font-bold text-[#e3b36f]">
                 ۰۵۱-۵۵۲۵۳۵۱۰
               </a>
             </nav>

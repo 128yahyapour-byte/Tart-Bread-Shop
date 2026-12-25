@@ -76,5 +76,5 @@ export default function MarkdownContent({ content }: { content: string | null | 
   flushParagraph();
   flushList();
 
-  return <div className="space-y-5 text-sm leading-8 text-[#3d3d3d]">{blocks}</div>;
+  return <div className="nf-prose space-y-5 text-[15px] leading-9 text-tart-ink-soft">{blocks}</div>;
 }

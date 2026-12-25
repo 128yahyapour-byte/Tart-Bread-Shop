@@ -104,9 +104,16 @@ export default function HomeShop({
   const visibleProducts = products;
 
   return (
-    <div className={`${styles.homeRoot} home-shop-root`}>
-      <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-5">
-        <h1 className="text-[clamp(1.25rem,3.2vw,1.5rem)] font-semibold">{shopHomeCopy.title}</h1>
+    <div id="products" className={`${styles.homeRoot} home-shop-root scroll-mt-32`}>
+      <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-5">
+        <div className={styles.sectionTop}>
+          <div>
+            <p className={styles.sectionEyebrow}>ویترین امروز</p>
+            <h2 className={styles.sectionTitle}>{shopHomeCopy.title}</h2>
+            <p className={styles.sectionHint}>موجودی و قیمت هر نان، همان لحظه از تنور تارت</p>
+          </div>
+          <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink} ←</Link>
+        </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-2 pt-3 sm:px-5">
@@ -121,18 +128,13 @@ export default function HomeShop({
           </p>
         )}
 
-        <div className={styles.gridHeading}>
-          <h2 id="home-products-title">{shopHomeCopy.allTitle}</h2>
-          <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink}</Link>
-        </div>
-
         {visibleProducts.length === 0 ? (
           <div id="home-products" className={styles.emptyState}>
             <HairlineFigure figure="terrain" label="قفسه‌های خالی نان" intensity={0.55} />
             <p>{shopHomeCopy.empty}</p>
           </div>
         ) : (
-          <div id="home-products" className={styles.productList} aria-labelledby="home-products-title">
+          <div id="home-products" className={styles.productList} aria-label={shopHomeCopy.title}>
             {visibleProducts.map((product) => (
               <div className={`${styles.listItem} scroll-reveal`} key={product.id}>
                 <HomeProductRow product={product} />
