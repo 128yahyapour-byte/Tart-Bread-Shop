@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- خوشهٔ گندم برند از public/favicon.svg، وسط ناحیهٔ امن آیکن تطبیقی ۱۰۸dp -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="21"
+        android:translateY="21"
+        android:scaleX="1.03"
+        android:scaleY="1.03">
+        <path
+            android:pathData="M32,53 V15"
+            android:strokeColor="#F0D9A8"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M32,27c-9-1-13-6-12-11 7,1 12,5 12,11Z"
+            android:strokeColor="#F0D9A8"
+            android:strokeWidth="2.4"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M32,36c9-1 13-6 12-11-7-1-12,3-12,11Z"
+            android:strokeColor="#F0D9A8"
+            android:strokeWidth="2.4"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M32,19c-5-2-7-6-6-10 5,1 8,4 8,9"
+            android:strokeColor="#E2BD7F"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M32,45c-5-1-8-4-8-8 5,0 8,3 8,8Z"
+            android:strokeColor="#E2BD7F"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M32,45c5-1 8-4 8-8-5,0-8,3-8,8Z"
+            android:strokeColor="#E2BD7F"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

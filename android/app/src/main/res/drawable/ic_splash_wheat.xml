@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نشان گندم برند برای صفحهٔ اسپلش و صفحهٔ آفلاین -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M32,53 V15"
+        android:strokeColor="#F97316"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M32,27c-9-1-13-6-12-11 7,1 12,5 12,11Z"
+        android:strokeColor="#F97316"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32,36c9-1 13-6 12-11-7-1-12,3-12,11Z"
+        android:strokeColor="#F97316"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32,19c-5-2-7-6-6-10 5,1 8,4 8,9"
+        android:strokeColor="#FB923C"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32,45c-5-1-8-4-8-8 5,0 8,3 8,8Z"
+        android:strokeColor="#FB923C"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32,45c5-1 8-4 8-8-5,0-8,3-8,8Z"
+        android:strokeColor="#FB923C"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- پالت روشن‌ورنگ سربرگ/پس‌زمینهٔ اپ؛ مقادیر از modules/shared/tokens.json -->
+    <color name="splash_background">#F5F2EE</color>
+    <color name="launcher_background">#3F4F31</color>
+</resources>

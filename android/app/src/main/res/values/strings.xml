@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">نان تارت</string>
+    <string name="splash_tagline">مجتمع نان تارت کاشمر</string>
+    <string name="nav_home">فروشگاه</string>
+    <string name="nav_products">محصولات</string>
+    <string name="nav_cart">سبد خرید</string>
+    <string name="nav_account">حساب من</string>
+    <string name="nav_info">اطلاعات</string>
+    <string name="offline_title">اتصال قطع است</string>
+    <string name="offline_body">برای دیدن تازه‌ترین نان‌ها و ثبت سفارش، اتصال اینترنت را بررسی و دوباره تلاش کنید.</string>
+    <string name="retry">تلاش دوباره</string>
+    <string name="choose_file">انتخاب فایل</string>
+    <string name="download_started">در حال دانلود…</string>
+</resources>
