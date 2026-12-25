@@ -1,6 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
-import { getCustomerSession } from "@/lib/auth/session";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { shopHomeCopy } from "@/lib/shop-content";
 import { fallbackProducts } from "@/lib/catalog-fallback";
@@ -42,7 +41,6 @@ function toHomeProduct(product: any): HomeProduct {
 /** صفحهٔ اصلی = فقط ماژول فروشگاه: محصولات، قیمت، جست‌وجو و سبد خرید */
 export default async function HomePage() {
   const supabase = getSupabaseAdmin();
-  const session = await getCustomerSession();
   let products: any[] = [];
   let dbError: string | null = null;
 
@@ -63,29 +61,9 @@ export default async function HomePage() {
     products = fallbackProducts as unknown as any[];
   }
 
-  let previousOrderIds: string[] = [];
-  if (session && supabase) {
-    const { data: lastOrder } = await supabase
-      .from("orders")
-      .select("id")
-      .eq("customer_id", session.customer.id)
-      .neq("status", "cancelled")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (lastOrder?.id) {
-      const { data: orderItems } = await supabase
-        .from("order_items")
-        .select("product_id")
-        .eq("order_id", lastOrder.id);
-      previousOrderIds = (orderItems ?? []).map((item: any) => String(item.product_id ?? "")).filter(Boolean);
-    }
-  }
-
   return (
     <HomeShop
       products={products.map(toHomeProduct)}
-      previousOrderIds={previousOrderIds}
       showMissingConfig={!isSupabaseConfigured() && products.length === 0}
       showLoadError={loadFailed && products.length === 0}
     />

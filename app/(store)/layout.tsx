@@ -4,7 +4,8 @@ import CartBadge from "@/components/cart/CartBadge";
 import ViewTransitions from "@/components/system/ViewTransitions";
 import BrandMark from "@/components/system/BrandMark";
 import StoreSearch from "@/components/system/StoreSearch";
-import { shopNav, contentSubmenu } from "@/lib/shop-content";
+import StoreMenu from "@/components/system/StoreMenu";
+import StoreCategoryNav from "@/components/system/StoreCategoryNav";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getB2BBuyer } from "@/lib/b2b";
@@ -12,6 +13,7 @@ import { toJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
 import { loadActiveAnnouncement, type AnnouncementItem } from "@/lib/announcements";
 import AnnouncementBar from "@/components/system/AnnouncementBar";
+import { fallbackCategories } from "@/lib/catalog-fallback";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const session = await getCustomerSession();
@@ -29,6 +31,19 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       announcement = null;
     }
   }
+  /* دسته‌بندی محصولات برای نوار بالای فروشگاه */
+  let categories: { id: string; name: string; slug: string }[] = [];
+  if (supabase) {
+    try {
+      const { data } = await supabase.from("categories").select("id, name, slug").eq("is_active", true).order("sort_order");
+      categories = data ?? [];
+    } catch {
+      categories = [];
+    }
+  }
+  if (!categories.length) {
+    categories = fallbackCategories.map((category) => ({ id: category.id, name: category.name, slug: category.slug }));
+  }
 
   return (
     <CartProvider>
@@ -37,109 +52,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <a href="#main" className="fixed -top-16 left-1/2 z-50 -translate-x-1/2 rounded-b-2xl bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(217,38,38,.35)] focus:top-0 focus:outline-none focus:ring-2 focus:ring-tart-charcoal/40">
           رفتن به محتوای اصلی
         </a>
-        <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-tart-cream shadow-[0_1px_0_rgba(26,26,26,.04)]">
-          <Link
-            href="/about"
-            aria-label="آشنایی با مجتمع نان تارت"
-            className="flex min-h-12 items-center justify-center gap-2 border-b border-tart-charcoal/10 bg-tart-charcoal px-4 py-2 text-xs font-bold text-tart-cream transition hover:bg-tart-charcoal/90"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 text-tart-gold">
-              <path d="M4 21V9.5L12 4l8 5.5V21" />
-              <path d="M9 21v-5.5h6V21" />
-              <path d="M9.5 11.5h5" />
-            </svg>
-            مجتمع نان تارت
-            <span aria-hidden="true" className="text-tart-gold">←</span>
-          </Link>
-          <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-5">
+        <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/5 bg-white shadow-[0_1px_0_rgba(26,26,26,.04)]">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
             <BrandMark />
-            <nav aria-label="ناوبری اصلی" className="hidden items-center gap-2 lg:flex">
-              {shopNav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="inline-flex min-h-12 items-center justify-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              {hasApprovedB2B && (
-                <Link
-                  href="/account/b2b"
-                  className="inline-flex min-h-12 items-center justify-center rounded-full px-3 py-2 text-[13px] font-semibold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
-                >
-                  سبد عمده‌فروشی
-                </Link>
-              )}
-              <div className="group relative">
-                <Link
-                  href="/info"
-                  aria-haspopup="true"
-                  className="inline-flex min-h-12 items-center justify-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
-                >
-                  اطلاعات
-                </Link>
-                <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                  <div className="w-48 rounded-2xl border border-tart-charcoal/8 bg-white p-2 shadow-[0_12px_40px_rgba(26,26,26,.14)]">
-                    {contentSubmenu.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="flex min-h-12 items-center rounded-control px-3 py-2 text-[13px] font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </nav>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <StoreSearch />
-              <a
-                href="tel:+985155253510"
-                className="hidden min-h-12 items-center justify-center rounded-control border border-tart-line bg-tart-surface px-4 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong xl:inline-flex"
-              >
-                ۰۵۱-۵۵۲۵۳۵۱۰
-              </a>
-              <Link
-                href={session ? "/account" : "/login"}
-                aria-label={session ? "حساب من" : "ورود به حساب"}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-control border border-tart-line bg-tart-surface px-3 py-2.5 text-sm font-medium text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong sm:px-4"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 sm:hidden">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4.5 20c1.2-3.5 4-5.5 7.5-5.5s6.3 2 7.5 5.5" />
-                </svg>
-                <span className="hidden sm:inline">{session ? "حساب من" : "ورود"}</span>
-              </Link>
+              <StoreMenu isSignedIn={Boolean(session)} hasApprovedB2B={hasApprovedB2B} />
             </div>
           </div>
-          <nav aria-label="ناوبری موبایل" className="flex gap-2 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">
-            {shopNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-control px-3 py-2 text-xs font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {hasApprovedB2B && (
-              <Link
-                href="/account/b2b"
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-bold text-tart-charcoal transition hover:bg-tart-red/8 hover:text-tart-red-dark"
-              >
-                سبد عمده‌فروشی
-              </Link>
-            )}
-            <Link
-              href="/info"
-              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-control px-3 py-2 text-xs font-medium text-tart-ink transition-colors hover:bg-tart-accent-soft hover:text-tart-accent-strong"
-            >
-              اطلاعات
-            </Link>
-          </nav>
+          <StoreCategoryNav categories={categories} />
         </header>
         {announcement && <AnnouncementBar announcement={announcement} />}
         <main id="main" className="flex-1">{children}</main>

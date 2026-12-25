@@ -37,8 +37,7 @@ function stockLabel(product: HomeProduct): { tone: StockTone; text: string } {
   return { tone: "in", text: shopHomeCopy.availableToday };
 }
 
-/** ردیف محصول صفحهٔ اصلی، هم‌شکل کارت‌های سبد خرید: یک محصول در هر ردیف */
-function HomeProductCard({ product }: { product: HomeProduct }) {
+function HomeProductRow({ product }: { product: HomeProduct }) {
   const stock = stockLabel(product);
   const href = `/products/${product.slug}`;
   return (
@@ -91,68 +90,16 @@ function HomeProductCard({ product }: { product: HomeProduct }) {
   );
 }
 
-function ProductList({ title, products }: { title: string; products: HomeProduct[] }) {
-  const headingId = `home-row-${title.replace(/\s+/g, "-")}`;
-  return (
-    <section className={styles.rowSection} aria-labelledby={headingId}>
-      <div className={styles.rowHeader}>
-        <h2 id={headingId}>{title}</h2>
-      </div>
-      <div className={styles.productList} role="list" aria-label={title}>
-        {products.map((product) => (
-          <div className={styles.listItem} role="listitem" key={product.id}>
-            <HomeProductCard product={product} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default function HomeShop({
   products,
-  previousOrderIds,
   showMissingConfig,
   showLoadError
 }: {
   products: HomeProduct[];
-  previousOrderIds: string[];
   showMissingConfig: boolean;
   showLoadError: boolean;
 }) {
-  const { items: cartItems, count, ready } = useCart();
-
-  const productById = new Map(products.map((product) => [product.id, product]));
-  const cartIds = cartItems.map((item) => item.productId);
-  const previousIds = cartIds.length ? cartIds : previousOrderIds;
-  const seen = new Set<string>();
-  const previousProducts = previousIds.flatMap((id) => {
-    if (seen.has(id)) return [];
-    seen.add(id);
-    const product = productById.get(id);
-    if (product) return [product];
-    const cartItem = cartItems.find((item) => item.productId === id);
-    if (!cartItem) return [];
-    return [
-      {
-        id: cartItem.productId,
-        name: cartItem.name,
-        slug: cartItem.slug,
-        price: cartItem.price,
-        availableToday: true,
-        remaining: cartItem.remaining ?? -1,
-        minQty: 1,
-        maxQty: cartItem.maxQty,
-        isFeatured: false,
-        isNew: false,
-        isPopular: false,
-        imageUrl: cartItem.image ?? null,
-        imageAlt: cartItem.name
-      } satisfies HomeProduct
-    ];
-  });
-  const previousSet = new Set(previousProducts.map((product) => product.id));
-  const suggestedProducts = products.filter((product) => !previousSet.has(product.id)).slice(0, 8);
+  const { count, ready } = useCart();
 
   const visibleProducts = products;
 
@@ -174,13 +121,6 @@ export default function HomeShop({
           </p>
         )}
 
-        {(previousProducts.length > 0 || suggestedProducts.length > 0) && (
-          <div className={styles.rows}>
-            {previousProducts.length > 0 && <ProductList title={shopHomeCopy.continueTitle} products={previousProducts} />}
-            {suggestedProducts.length > 0 && <ProductList title={shopHomeCopy.suggestTitle} products={suggestedProducts} />}
-          </div>
-        )}
-
         <div className={styles.gridHeading}>
           <h2 id="home-products-title">{shopHomeCopy.allTitle}</h2>
           <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink}</Link>
@@ -195,7 +135,7 @@ export default function HomeShop({
           <div id="home-products" className={styles.productList} aria-labelledby="home-products-title">
             {visibleProducts.map((product) => (
               <div className={`${styles.listItem} scroll-reveal`} key={product.id}>
-                <HomeProductCard product={product} />
+                <HomeProductRow product={product} />
               </div>
             ))}
           </div>
