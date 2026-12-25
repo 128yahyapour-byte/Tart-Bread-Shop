@@ -1,13 +1,16 @@
 import { test, expect } from "@playwright/test";
 
-test("خانه: پیشنهادهای فروشگاه دیده می‌شود", async ({ page }) => {
+test("خانه: ویترین نان‌های امروز دیده می‌شود", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("پیشنهاد برای شما").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "نان‌های امروز" })).toBeVisible();
+  await expect(page.locator('a[href^="/products/"]').first()).toBeVisible();
 });
 
-test("فهرست محصولات: کارت‌ها با دکمهٔ انتخاب رندر می‌شوند", async ({ page }) => {
+test("فهرست محصولات: دسته‌ها و کارت‌ها با دکمهٔ افزودن رندر می‌شوند", async ({ page }) => {
   await page.goto("/products");
-  await expect(page.getByText("مشاهده و انتخاب").first()).toBeVisible();
+  await expect(page.getByRole("tab").first()).toBeVisible();
+  await expect(page.locator('a[href^="/products/"]').first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^افزودن .+ به سبد$/ }).first()).toBeVisible();
 });
 
 test("سبد خرید: سربرگ و حالت خالی", async ({ page }) => {

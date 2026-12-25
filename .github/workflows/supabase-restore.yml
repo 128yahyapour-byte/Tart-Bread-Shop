@@ -1,0 +1,50 @@
+name: Supabase restore
+
+# انتقال کامل پایگاه‌داده از Postgres لیارا به پروژهٔ Supabase (پلن رایگان).
+# secretهای لازم:
+#   LIARA_DATABASE_URL — رشتهٔ اتصال Postgres لیارا (همان که DB migrate دارد)
+#   SUPABASE_DB_URL    — رشتهٔ اتصال «Session pooler» پروژهٔ Supabase (IPv4) با رمز واقعی؛
+#                        Supabase → Connect → Session pooler
+# حالت report فقط شمارش جدول‌ها را مقایسه می‌کند؛ حالت copy اسکیمای public مقصد را از نو
+# می‌سازد و همهٔ داده‌ها را می‌نویسد. مقدارها هرگز در مخزن نمی‌آیند.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "حالت اجرا: report (فقط شمارش) یا copy (انتقال کامل)"
+        type: choice
+        options: [report, copy]
+        default: report
+
+concurrency:
+  group: supabase-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: نصب کلاینت PostgreSQL ۱۸ (هم‌نسخه با سرور لیارا)
+        run: |
+          sudo apt-get update -qq
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+      - name: بررسی secretها
+        env:
+          SOURCE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+          TARGET_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          [ -n "$SOURCE_URL" ] || { echo "::error::secret «LIARA_DATABASE_URL» تنظیم نشده است."; exit 1; }
+          [ -n "$TARGET_URL" ] || { echo "::error::secret «SUPABASE_DB_URL» تنظیم نشده است؛ رشتهٔ اتصال Session pooler پروژهٔ Supabase را در Secrets مخزن بگذارید."; exit 1; }
+      - name: انتقال پایگاه‌داده به Supabase
+        env:
+          SOURCE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+          TARGET_URL: ${{ secrets.SUPABASE_DB_URL }}
+          MODE: ${{ github.event.inputs.mode || 'report' }}
+        run: bash deploy/db/copy-to-supabase.sh
