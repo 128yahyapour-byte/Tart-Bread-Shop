@@ -217,8 +217,9 @@ fun StoreApp(startUrl: String) {
             }
 
             webViewClient = object : WebViewClient() {
+                @Suppress("DEPRECATION")
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.uri ?: return false
+                    val uri = request?.url ?: return false
                     val scheme = uri.scheme?.lowercase() ?: return false
                     if (scheme == "http" || scheme == "https") {
                         val host = uri.host?.lowercase().orEmpty()
