@@ -36,6 +36,12 @@ Postgres سرور شخصی (اپ DBaaS روی Liara) با متغیر محیطی 
 - سقف اعتبار و مهلت پرداخت خریدار عمده در تسویهٔ B2B روی سرور بررسی می‌شود.
 - اعتبار و مصرف کدهای تخفیف در `discount_usage` ثبت می‌شود و سقف‌های مصرف عمومی و فردی همان‌جا کنترل می‌شوند.
 
+## انتقال به Supabase (پلن رایگان)
+
+- workflow «Supabase restore» با اسکریپت `deploy/db/copy-to-supabase.sh` پایگاه‌داده را از Postgres لیارا به پروژهٔ Supabase منتقل می‌کند: حالت `report` فقط شمارش جدول‌ها را در دو طرف مقایسه می‌کند و حالت `copy` اسکیمای `public` مقصد را از نو می‌سازد، dump کامل منبع را بازیابی می‌کند و در پایان شمارش‌ها را دوباره بررسی می‌کند.
+- secretهای لازم: `LIARA_DATABASE_URL` (موجود) و `SUPABASE_DB_URL` — رشتهٔ اتصال **Session pooler** پروژهٔ Supabase (IPv4، با رمز واقعی) از Supabase → Connect → Session pooler. اتصال Direct در پلن رایگان فقط IPv6 است و از runner گیت‌هاب جواب نمی‌دهد.
+- پس از موفق‌شدن انتقال، مقدار `DATABASE_URL` اپ باید به همان رشتهٔ Session pooler سوپابیس تغییر کند و بعد دیتابیس لیارا خاموش شود.
+
 ## پشتیبان و بازیابی
 
 - هر شب pg_dump کامل گرفته و فشرده در `BACKUP_DIR` نگه‌داری می‌شود (۳۰ روز). روش اجرا و بازیابی در [BACKUP-RESTORE.md](BACKUP-RESTORE.md) و [DEPLOYMENT.md](DEPLOYMENT.md) آمده است و تست دورهٔ بازیابی (`scripts/restore-test.mjs`) در CI چک سینتکس می‌شود.
