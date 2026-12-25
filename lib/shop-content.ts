@@ -7,7 +7,6 @@
 export const shopNav = [
   { href: "/", label: "فروشگاه" },
   { href: "/products", label: "محصولات" },
-  { href: "/cart", label: "سبد خرید" },
   { href: "/b2b", label: "فروش عمده" }
 ] as const;
 

@@ -664,25 +664,19 @@
   text-align: center;
 }
 
-/* نوار شناور سبد خرید در دسکتاپ */
-@media (max-width: 767.98px) {
-  .stickyBar {
-    display: none;
-  }
-}
-
+/* نوار شناور سبد خرید؛ فقط وقتی محصولی در سبد است رندر می‌شود */
 .stickyBar {
   position: fixed;
   z-index: 55;
   right: 0;
-  bottom: 0;
+  bottom: calc(58px + env(safe-area-inset-bottom));
   left: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   border-top: 1px solid #ececf0;
-  background: rgba(255, 255, 255, 0.96);
-  padding: 12px max(16px, calc((100dvw - 760px) / 2)) calc(12px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  padding: 10px 12px;
   backdrop-filter: blur(16px);
 }
 
@@ -1042,12 +1036,14 @@
   }
   .stickyBar {
     right: 50%;
+    bottom: 0;
     left: auto;
     width: min(calc(100% - 48px), 760px);
     transform: translateX(50%);
     border: 1px solid #ececf0;
     border-bottom: 0;
     border-radius: 18px 18px 0 0;
+    padding: 12px max(16px, calc((100dvw - 850px) / 2)) calc(12px + env(safe-area-inset-bottom));
   }
 }
 

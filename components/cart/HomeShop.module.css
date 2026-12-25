@@ -1,4 +1,4 @@
-/* فروشگاه خانه — رنگ‌ها، فاصله‌ها و شعاع‌ها فقط از توکن‌های معنایی تارت */
+/* فروشگاه خانه — فهرست تک‌ستونی محصولات، هر محصول در یک ردیف مانند سبد خرید */
 .homeRoot {
   min-height: 70dvh;
   padding-bottom: 0;
@@ -7,7 +7,7 @@
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   padding-top: 8px;
 }
 
@@ -20,36 +20,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .rowHeader h2 {
   margin: 0;
   color: var(--tart-ink);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 
-.scroller {
+.productList {
   display: flex;
+  flex-direction: column;
   gap: 12px;
-  overflow-x: auto;
-  padding: 4px 2px 12px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
 }
 
-.scroller:focus-visible {
-  outline: 3px solid var(--tart-focus);
-  outline-offset: 2px;
-  border-radius: var(--tart-radius-card);
-}
-
-.scrollItem {
-  flex: none;
-  width: 176px;
-  scroll-snap-align: start;
+.listItem {
+  min-width: 0;
+  width: 100%;
 }
 
 .gridHeading {
@@ -57,14 +46,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 20px 0 12px;
+  margin: 22px 0 12px;
 }
 
 .gridHeading h2 {
   margin: 0;
   color: var(--tart-ink);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .headingLink {
@@ -78,60 +67,44 @@
   padding: 0 4px;
   color: var(--tart-accent-strong);
   font-family: inherit;
-  font-size: .8125rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
-}
-
-.productGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 12px;
-}
-
-.gridItem {
-  min-width: 0;
 }
 
 .productCard {
   display: flex;
   min-width: 0;
-  height: 100%;
+  width: 100%;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--tart-line);
-  border-radius: var(--tart-radius-card);
-  background: var(--tart-surface);
+  gap: 12px;
+  border: 1px solid rgba(31, 27, 24, 0.09);
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow: var(--tart-shadow-sm);
-  padding: 8px;
-  transition: border-color var(--tart-duration-base) var(--tart-ease), box-shadow var(--tart-duration-base) var(--tart-ease);
-}
-
-.productCard:hover {
-  border-color: var(--tart-line-strong);
-  box-shadow: var(--tart-shadow-md);
+  padding: 12px;
 }
 
 .productLink {
   display: flex;
-  min-height: 48px;
-  flex-direction: column;
-  gap: 8px;
-  border-radius: var(--tart-radius-inner);
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
 }
 
 .productMedia {
   display: grid;
-  width: 100%;
-  aspect-ratio: 1.15 / 1;
+  width: 80px;
+  height: 80px;
+  flex: none;
   place-items: center;
   overflow: hidden;
-  border-radius: var(--tart-radius-inner);
-  background: var(--tart-surface-sunken);
-  padding: 8px;
+  border-radius: 12px;
+  background: #f4f4f5;
+  padding: 6px;
 }
 
 .productMedia img {
@@ -143,8 +116,16 @@
 .imageFallback {
   color: var(--tart-brown);
   font-family: var(--font-vazirmatn, inherit);
-  font-size: .75rem;
+  font-size: 0.7rem;
   font-weight: 600;
+}
+
+.productInfo {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .productName {
@@ -152,19 +133,11 @@
   overflow: hidden;
   margin: 0;
   color: var(--tart-ink);
-  font-size: .9375rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.productBottom {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 .priceRow {
@@ -177,20 +150,20 @@
 
 .price {
   color: var(--tart-accent-strong);
-  font-size: clamp(1.25rem, 5vw, 1.5rem);
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .currency {
   color: var(--tart-accent-strong);
-  font-size: .75rem;
+  font-size: 0.72rem;
   font-weight: 500;
 }
 
 .priceCall {
   color: var(--tart-accent-strong);
-  font-size: .9375rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.6;
 }
@@ -201,7 +174,7 @@
   gap: 6px;
   align-self: flex-start;
   color: var(--tart-muted);
-  font-size: .75rem;
+  font-size: 0.72rem;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -215,12 +188,21 @@
   background: currentColor;
 }
 
-.stock_in { color: var(--tart-green); }
-.stock_low { color: var(--tart-brown); }
-.stock_out { color: var(--tart-accent-strong); }
+.stock_in {
+  color: var(--tart-green);
+}
+.stock_low {
+  color: var(--tart-brown);
+}
+.stock_out {
+  color: var(--tart-accent-strong);
+}
 
-.addWrap {
-  margin-top: auto;
+.addWrap > button,
+.addWrap > div,
+.addWrap > a {
+  margin-top: 0 !important;
+  width: 100%;
 }
 
 .emptyState {
@@ -240,29 +222,23 @@
   max-width: 22rem;
   margin: 12px 0 0;
   color: var(--tart-muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
   line-height: 1.9;
 }
 
-/* در موبایل نوار ناوبری سراسری کفایت می‌کند تا همیشه یک نوار پایین داشته باشیم */
-@media (max-width: 767.98px) {
-  .stickyBar {
-    display: none;
-  }
-}
-
+/* نوار سبد و پرداخت فقط وقتی محصولی در سبد است رندر می‌شود */
 .stickyBar {
   position: fixed;
   z-index: 55;
   right: 0;
-  bottom: 0;
+  bottom: calc(58px + env(safe-area-inset-bottom));
   left: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--tart-line);
-  background: rgba(253, 248, 240, .96);
-  padding: 12px max(16px, calc((100dvw - 850px) / 2)) calc(12px + env(safe-area-inset-bottom));
+  background: rgba(253, 248, 240, 0.97);
+  padding: 10px 12px;
   backdrop-filter: blur(16px);
 }
 
@@ -278,7 +254,7 @@
   border: 0;
   border-radius: var(--tart-radius-control);
   font-family: inherit;
-  font-size: .875rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   transition: background-color var(--tart-duration-fast) var(--tart-ease), border-color var(--tart-duration-fast) var(--tart-ease);
@@ -304,7 +280,7 @@
   background: var(--tart-accent);
   padding-inline: 4px;
   color: #fff;
-  font-size: .75rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -318,39 +294,38 @@
   background: var(--tart-accent-strong);
 }
 
-@media (min-width: 480px) {
-  .productGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .scrollItem {
-    width: 196px;
-  }
-}
-
 @media (min-width: 768px) {
   .homeRoot {
     padding-bottom: 112px;
   }
 
-  .productGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .productList {
+    gap: 14px;
+  }
+
+  .productCard {
+    padding: 14px;
+  }
+
+  .productMedia {
+    width: 88px;
+    height: 88px;
   }
 
   .stickyBar {
     right: 50%;
+    bottom: 0;
     left: auto;
     width: min(calc(100% - 48px), 760px);
     transform: translateX(50%);
     border: 1px solid var(--tart-line);
     border-bottom: 0;
     border-radius: var(--tart-radius-panel) var(--tart-radius-panel) 0 0;
+    padding: 12px max(16px, calc((100dvw - 850px) / 2)) calc(12px + env(safe-area-inset-bottom));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .productCard,
   .primaryCta,
   .cartButton {
     transition: none;

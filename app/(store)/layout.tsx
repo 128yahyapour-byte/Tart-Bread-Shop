@@ -113,11 +113,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 </svg>
                 <span className="hidden sm:inline">{session ? "حساب من" : "ورود"}</span>
               </Link>
-              <Link href="/cart" data-view-transition="product-cart" className="flex min-h-12 min-w-12 flex-none items-center justify-center gap-2 rounded-control bg-tart-accent px-3 py-2.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-tart-accent-strong sm:px-4 sm:text-sm">
-                <span className="hidden sm:inline">سبد خرید</span>
-                <span className="sm:hidden">سبد</span>
-                <CartBadge />
-              </Link>
             </div>
           </div>
           <nav aria-label="ناوبری موبایل" className="flex gap-2 overflow-x-auto border-t border-tart-charcoal/5 px-4 py-2 lg:hidden">

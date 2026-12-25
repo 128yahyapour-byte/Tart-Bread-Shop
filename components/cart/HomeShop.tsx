@@ -37,6 +37,7 @@ function stockLabel(product: HomeProduct): { tone: StockTone; text: string } {
   return { tone: "in", text: shopHomeCopy.availableToday };
 }
 
+/** ردیف محصول صفحهٔ اصلی، هم‌شکل کارت‌های سبد خرید: یک محصول در هر ردیف */
 function HomeProductCard({ product }: { product: HomeProduct }) {
   const stock = stockLabel(product);
   const href = `/products/${product.slug}`;
@@ -49,7 +50,7 @@ function HomeProductCard({ product }: { product: HomeProduct }) {
             <img
               src={product.imageUrl}
               srcSet={breadSrcSet(product.imageUrl)}
-              sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw"
+              sizes="80px"
               alt={product.imageAlt}
               loading="lazy"
               decoding="async"
@@ -58,48 +59,48 @@ function HomeProductCard({ product }: { product: HomeProduct }) {
             <span className={styles.imageFallback}>نان تارت</span>
           )}
         </span>
-        <h3 className={styles.productName}>{product.name}</h3>
+        <span className={styles.productInfo}>
+          <h3 className={styles.productName}>{product.name}</h3>
+          <span className={styles.priceRow}>
+            {product.price > 0 ? (
+              <>
+                <strong className={styles.price}>{formatToman(product.price, false)}</strong>
+                <span className={styles.currency}>{shopHomeCopy.currency}</span>
+              </>
+            ) : (
+              <strong className={styles.priceCall}>{shopHomeCopy.priceByCall}</strong>
+            )}
+          </span>
+          <span className={`${styles.stockChip} ${styles[`stock_${stock.tone}`]}`}>{stock.text}</span>
+        </span>
       </Link>
-      <div className={styles.productBottom}>
-        <p className={styles.priceRow}>
-          {product.price > 0 ? (
-            <>
-              <strong className={styles.price}>{formatToman(product.price, false)}</strong>
-              <span className={styles.currency}>{shopHomeCopy.currency}</span>
-            </>
-          ) : (
-            <strong className={styles.priceCall}>{shopHomeCopy.priceByCall}</strong>
-          )}
-        </p>
-        <span className={`${styles.stockChip} ${styles[`stock_${stock.tone}`]}`}>{stock.text}</span>
-        <div className={styles.addWrap}>
-          <AddToCartButton
-            productId={product.id}
-            slug={product.slug}
-            name={product.name}
-            price={product.price}
-            image={product.imageUrl}
-            minQty={product.minQty}
-            maxQty={product.maxQty}
-            remaining={product.remaining}
-            hasPrice={product.price > 0}
-          />
-        </div>
+      <div className={styles.addWrap}>
+        <AddToCartButton
+          productId={product.id}
+          slug={product.slug}
+          name={product.name}
+          price={product.price}
+          image={product.imageUrl}
+          minQty={product.minQty}
+          maxQty={product.maxQty}
+          remaining={product.remaining}
+          hasPrice={product.price > 0}
+        />
       </div>
     </article>
   );
 }
 
-function ProductScroller({ title, products }: { title: string; products: HomeProduct[] }) {
+function ProductList({ title, products }: { title: string; products: HomeProduct[] }) {
   const headingId = `home-row-${title.replace(/\s+/g, "-")}`;
   return (
     <section className={styles.rowSection} aria-labelledby={headingId}>
       <div className={styles.rowHeader}>
         <h2 id={headingId}>{title}</h2>
       </div>
-      <div className={styles.scroller} role="group" aria-label={title} tabIndex={0}>
+      <div className={styles.productList} role="list" aria-label={title}>
         {products.map((product) => (
-          <div className={styles.scrollItem} key={product.id}>
+          <div className={styles.listItem} role="listitem" key={product.id}>
             <HomeProductCard product={product} />
           </div>
         ))}
@@ -175,8 +176,8 @@ export default function HomeShop({
 
         {(previousProducts.length > 0 || suggestedProducts.length > 0) && (
           <div className={styles.rows}>
-            {previousProducts.length > 0 && <ProductScroller title={shopHomeCopy.continueTitle} products={previousProducts} />}
-            {suggestedProducts.length > 0 && <ProductScroller title={shopHomeCopy.suggestTitle} products={suggestedProducts} />}
+            {previousProducts.length > 0 && <ProductList title={shopHomeCopy.continueTitle} products={previousProducts} />}
+            {suggestedProducts.length > 0 && <ProductList title={shopHomeCopy.suggestTitle} products={suggestedProducts} />}
           </div>
         )}
 
@@ -191,9 +192,9 @@ export default function HomeShop({
             <p>{shopHomeCopy.empty}</p>
           </div>
         ) : (
-          <div id="home-products" className={styles.productGrid} aria-labelledby="home-products-title">
+          <div id="home-products" className={styles.productList} aria-labelledby="home-products-title">
             {visibleProducts.map((product) => (
-              <div className={`${styles.gridItem} scroll-reveal`} key={product.id}>
+              <div className={`${styles.listItem} scroll-reveal`} key={product.id}>
                 <HomeProductCard product={product} />
               </div>
             ))}
@@ -201,30 +202,20 @@ export default function HomeShop({
         )}
       </div>
 
-      <div className={styles.stickyBar} role="region" aria-label={shopHomeCopy.cartRegion}>
-        <Link href="/cart" data-view-transition="product-cart" className={styles.cartButton}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 4h2l2 11h11l3-8H6" />
-            <circle cx="9" cy="19" r="1.4" />
-            <circle cx="18" cy="19" r="1.4" />
-          </svg>
-          <span>{shopHomeCopy.cartLabel}</span>
-          <span className={styles.cartCount} aria-live="polite">{ready ? faNumber(count) : "۰"}</span>
-        </Link>
-        {ready && count > 0 ? (
+      {ready && count > 0 && (
+        <div className={styles.stickyBar} role="region" aria-label={shopHomeCopy.cartRegion}>
+          <Link href="/cart" data-view-transition="product-cart" className={styles.cartButton}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 4h2l2 11h11l3-8H6" />
+              <circle cx="9" cy="19" r="1.4" />
+              <circle cx="18" cy="19" r="1.4" />
+            </svg>
+            <span>{shopHomeCopy.cartLabel}</span>
+            <span className={styles.cartCount} aria-live="polite">{faNumber(count)}</span>
+          </Link>
           <Link href="/checkout" className={styles.primaryCta}>{shopHomeCopy.ctaCheckout}</Link>
-        ) : (
-          <button
-            type="button"
-            className={styles.primaryCta}
-            onClick={() => {
-              document.getElementById("home-products")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-          >
-            {shopHomeCopy.ctaBrowse}
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

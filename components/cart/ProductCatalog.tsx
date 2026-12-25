@@ -104,7 +104,7 @@ export default function ProductCatalog({
   waitingIds: string[];
 }) {
   const router = useRouter();
-  const { add, count, items } = useCart();
+  const { add, count, items, ready } = useCart();
   const [isPending, startTransition] = useTransition();
   const [minPrice, setMinPrice] = useState(filters.min);
   const [maxPrice, setMaxPrice] = useState(filters.max);
@@ -543,18 +543,16 @@ export default function ProductCatalog({
         )}
       </div>
 
-      <div className={styles.stickyBar} role="region" aria-label="سبد و ادامهٔ سفارش">
-        <Link href="/cart" data-view-transition="product-cart" className={styles.cartButton}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 4h2l2 11h11l3-8H6" /><circle cx="9" cy="19" r="1.4" /><circle cx="18" cy="19" r="1.4" /></svg>
-          <span>سبد خرید</span>
-          <span className={styles.cartCount} aria-live="polite">{faNumber(count)}</span>
-        </Link>
-        {count > 0 ? (
+      {ready && count > 0 && (
+        <div className={styles.stickyBar} role="region" aria-label="سبد و ادامهٔ سفارش">
+          <Link href="/cart" data-view-transition="product-cart" className={styles.cartButton}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 4h2l2 11h11l3-8H6" /><circle cx="9" cy="19" r="1.4" /><circle cx="18" cy="19" r="1.4" /></svg>
+            <span>سبد خرید</span>
+            <span className={styles.cartCount} aria-live="polite">{faNumber(count)}</span>
+          </Link>
           <Link href="/checkout" className={styles.continueButton}>پرداخت</Link>
-        ) : (
-          <button type="button" className={styles.continueButton} onClick={() => document.getElementById("product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" })}>ادامه خرید</button>
-        )}
-      </div>
+        </div>
+      )}
 
       {activeProduct && (
         <div className={`${styles.sheetOverlay} ${sheetClosing ? styles.overlayClosing : ""}`} onClick={(event) => { if (event.target === event.currentTarget) closeSheet(); }}>
