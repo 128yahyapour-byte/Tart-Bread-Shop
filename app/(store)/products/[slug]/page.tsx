@@ -149,24 +149,33 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-5 md:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav className="mb-6 text-xs text-tart-muted" aria-label="مسیر">
-        <Link href="/" className="hover:text-tart-red">خانه</Link> / <Link href="/products" className="hover:text-tart-red">نان‌های تارت</Link>
-        {product.categories?.name && <> / <Link href={`/products?category=${product.category_id}`} className="hover:text-tart-red">{product.categories.name}</Link></>}
+      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-tart-muted" aria-label="مسیر">
+        <Link href="/" className="hover:text-tart-red">خانه</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/products" className="hover:text-tart-red">نان‌های تارت</Link>
+        {product.categories?.name && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link href={`/products?category=${product.category_id}`} className="hover:text-tart-red">{product.categories.name}</Link>
+          </>
+        )}
       </nav>
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <ProductGallery images={images} name={product.name} viewTransitionId={`cart-item-${product.id}`} />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] md:items-start md:gap-10">
+        <div className="md:sticky md:top-24">
+          <ProductGallery images={images} name={product.name} viewTransitionId={`cart-item-${product.id}`} />
+        </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div>
             <div className="mb-2 flex flex-wrap gap-2 text-xs font-bold">
               {product.categories?.name && <span className="rounded-full bg-tart-red/8 px-3 py-1 text-tart-red-dark">{product.categories.name}</span>}
               {product.is_featured && <span className="rounded-full bg-tart-gold/15 px-3 py-1 text-tart-brown">ویژهٔ تارت</span>}
             </div>
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-[clamp(1.75rem,4.2vw,2rem)] font-semibold">{product.name}</h1>
+              <h1 className="text-[clamp(1.7rem,4.6vw,2.35rem)] font-extrabold leading-[1.4] tracking-[-0.015em]">{product.name}</h1>
               <FavoriteButton
                 productId={product.id}
                 isSignedIn={Boolean(session)}
@@ -174,7 +183,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                 returnTo={`/products/${product.slug}`}
               />
             </div>
-            {product.short_description && <p className="mt-3 text-sm leading-7 text-tart-ink-soft">{product.short_description}</p>}
+            {product.short_description && <p className="mt-2.5 text-sm leading-8 text-tart-ink-soft">{product.short_description}</p>}
           </div>
 
           <div className="flex flex-wrap gap-2 text-xs font-medium">
@@ -191,7 +200,34 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
             {product.weight_grams && <span className="rounded-full bg-tart-cream px-3 py-1.5 font-nums text-tart-brown">{product.weight_grams.toLocaleString("fa-IR")} گرم</span>}
           </div>
 
-          {product.description && <p className="text-sm leading-8 text-tart-ink-soft">{product.description}</p>}
+          {/* جعبهٔ سفارش پیش از توضیحات و جدول مشخصات می‌آید تا قیمت و افزودن به سبد در دسترس باشد */}
+          <ProductOrderBox
+            productId={product.id}
+            slug={product.slug}
+            name={product.name}
+            price={product.price}
+            image={images.find((image: any) => image.is_cover)?.url ?? images[0]?.url ?? null}
+            minQty={product.min_order_qty ?? 1}
+            maxQty={product.max_order_qty ?? 20}
+            remaining={!product.is_available_today ? 0 : remaining < 0 ? 99 : remaining}
+          />
+
+          {productIsUnavailableToday(product, today) && (
+            <NotifyMeButton
+              productId={product.id}
+              isSignedIn={Boolean(session)}
+              initialWaiting={waitingIds.has(product.id)}
+              returnTo={`/products/${product.slug}`}
+              className="mt-3"
+            />
+          )}
+
+          {product.description && (
+            <div className="rounded-card border border-tart-line bg-tart-surface p-5">
+              <h2 className="text-sm font-extrabold text-tart-ink">دربارهٔ این نان</h2>
+              <p className="mt-2 text-sm leading-8 text-tart-ink-soft">{product.description}</p>
+            </div>
+          )}
 
           <ul className="divide-y divide-tart-line overflow-hidden rounded-card border border-tart-line bg-tart-surface text-sm">
             <li className="flex items-start justify-between gap-4 px-4 py-3">
@@ -223,27 +259,6 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
               </li>
             ) : null}
           </ul>
-
-          <ProductOrderBox
-            productId={product.id}
-            slug={product.slug}
-            name={product.name}
-            price={product.price}
-            image={images.find((image: any) => image.is_cover)?.url ?? images[0]?.url ?? null}
-            minQty={product.min_order_qty ?? 1}
-            maxQty={product.max_order_qty ?? 20}
-            remaining={!product.is_available_today ? 0 : remaining < 0 ? 99 : remaining}
-          />
-
-          {productIsUnavailableToday(product, today) && (
-            <NotifyMeButton
-              productId={product.id}
-              isSignedIn={Boolean(session)}
-              initialWaiting={waitingIds.has(product.id)}
-              returnTo={`/products/${product.slug}`}
-              className="mt-3"
-            />
-          )}
 
           {product.storage_instructions && (
             <p className="rounded-2xl bg-tart-cream p-4 text-xs leading-7 text-tart-brown">نگهداری: {product.storage_instructions}</p>

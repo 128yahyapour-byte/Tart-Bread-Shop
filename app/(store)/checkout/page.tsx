@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCustomerSession } from "@/lib/auth/session";
 import CheckoutFlow from "@/components/cart/CheckoutFlow";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -29,8 +30,20 @@ export default async function CheckoutPage() {
     : [{ data: [] }, { data: null }, { data: null }, { data: null }];
   const cardPaymentDetails = getCardPaymentDetails(paymentSetting?.value);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-5">
-      <h1 className="mb-7 text-[clamp(1.75rem,4.2vw,2rem)] font-semibold">تسویه سفارش</h1>
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-5 lg:pt-10">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold text-tart-red-dark">مرحلهٔ ۲ از ۲</p>
+          <h1 className="mt-1 text-[clamp(1.7rem,4.2vw,2.1rem)] font-extrabold leading-[1.4]">تسویه سفارش</h1>
+        </div>
+        <Link
+          href="/cart"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-tart-line bg-tart-surface px-4 text-xs font-bold text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-red-dark"
+        >
+          <span aria-hidden="true">→</span>
+          بازگشت به سبد
+        </Link>
+      </div>
       <CheckoutFlow
         session={
           session

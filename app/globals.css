@@ -284,12 +284,11 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   opacity: 0.75;
 }
 
-/* وقتی نوار چسبان فروشگاه (صفحهٔ اصلی یا محصولات) پایین صفحه هست، نوار سریع
-   سفارش پنهان می‌شود تا دو نوار ثابت روی هم نیفتند و CTA در Thumb Zone تنها بماند */
+/* نوار سریع پایین همیشه می‌ماند؛ اگر سبد محصولی داشته باشد نوار شناور سبد
+   بالای آن می‌نشیند و محتوای پایین صفحه کمی فضای بیشتر می‌گیرد */
 @media (max-width: 767px) {
-  body:has(.product-catalog-root) nav[aria-label="نوار سریع سفارش"],
-  body:has(.home-shop-root) nav[aria-label="نوار سریع سفارش"] {
-    display: none !important;
+  body:has(.tart-sticky-bar) footer {
+    padding-bottom: calc(152px + env(safe-area-inset-bottom));
   }
 }
 
@@ -335,7 +334,7 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   position: fixed;
   z-index: 90;
   inset-inline: 0;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: calc(142px + env(safe-area-inset-bottom));
   display: flex;
   width: fit-content;
   max-width: calc(100dvw - 2rem);
@@ -559,6 +558,111 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
 
   .admin-responsive-table tbody tr:has(td[colspan]) td::before {
     display: none;
+  }
+}
+
+/* ─── حرکت‌های ریز فروشگاه: منوهای کشویی، نوار سبد، گام‌های سفارش و سایهٔ سربرگ ─── */
+@keyframes tart-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tart-dropdown-panel {
+  animation: tart-menu-in 170ms var(--tart-ease) both;
+  transform-origin: top right;
+}
+
+@keyframes tart-drawer-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.tart-drawer {
+  animation: tart-drawer-in 280ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes tart-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tart-fade-in {
+  animation: tart-fade-in 200ms ease-out both;
+}
+
+@keyframes tart-sticky-up {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.tart-sticky-up {
+  animation: tart-sticky-up 240ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes tart-step-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.tart-step-in {
+  animation: tart-step-in 280ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.motion-press {
+  transition: transform 140ms var(--tart-ease), background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.motion-press:active {
+  transform: scale(.97);
+}
+
+#store-header {
+  transition: box-shadow 200ms var(--tart-ease), background-color 200ms var(--tart-ease);
+}
+
+#store-header[data-scrolled="true"] {
+  background-color: rgba(247, 239, 225, 0.97);
+  box-shadow: 0 10px 28px rgba(23, 19, 16, 0.08);
+}
+
+@media (min-width: 768px) {
+  .tart-toast {
+    bottom: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tart-dropdown-panel,
+  .tart-drawer,
+  .tart-fade-in,
+  .tart-sticky-up,
+  .tart-step-in {
+    animation: none !important;
+  }
+  #store-header {
+    transition: none;
   }
 }
 

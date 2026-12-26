@@ -102,11 +102,11 @@ export default function CartView() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-panel border border-tart-line bg-tart-surface p-8 text-center">
+      <div className="rounded-panel border border-tart-line bg-tart-surface p-8 text-center shadow-soft">
         <HairlineFigure figure="basket" label="سبد خرید خالی" intensity={0.6} />
-        <h2 className="text-xl font-semibold">سبدتان خالی است</h2>
+        <h2 className="text-xl font-extrabold">سبدتان خالی است</h2>
         <p className="mt-2 text-sm text-tart-muted">از میان نان‌های تازهٔ تارت انتخاب کنید.</p>
-        <Link href="/products" className="mt-5 inline-flex min-h-12 items-center rounded-control bg-tart-accent px-6 text-sm font-semibold text-white transition-colors hover:bg-tart-accent-strong">
+        <Link href="/products" className="motion-press mt-5 inline-flex min-h-12 items-center rounded-control bg-tart-accent px-6 text-sm font-bold text-white transition-colors hover:bg-tart-accent-strong">
           دیدن نان‌ها
         </Link>
       </div>
@@ -126,9 +126,9 @@ export default function CartView() {
           const itemImage = item.image ?? thumbs[item.productId] ?? null;
           const transitionStyle = { viewTransitionName: `cart-item-${item.productId}` } as CSSProperties;
           return (
-            <div key={item.productId} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
+            <div key={item.productId} className="tart-fade-in rounded-2xl border border-tart-line bg-tart-surface p-4 shadow-soft">
               <div className="flex items-start gap-3">
-                <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-white">
+                <div className="h-16 w-16 flex-none overflow-hidden rounded-inner bg-tart-surface-sunken">
                   {itemImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img style={transitionStyle} src={itemImage} srcSet={breadSrcSet(itemImage)} sizes="64px" alt={item.name} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" />
@@ -171,7 +171,7 @@ export default function CartView() {
         </button>
       </div>
 
-      <aside className="space-y-4">
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <div className="rounded-2xl border border-tart-line bg-tart-surface p-4 shadow-soft">
           <button
             type="button"
@@ -246,12 +246,27 @@ export default function CartView() {
           </div>
           <Link
             href="/checkout"
-            className="mt-4 flex min-h-12 items-center justify-center rounded-control bg-tart-accent px-4 text-center font-semibold text-white shadow-soft transition-colors hover:bg-tart-accent-strong"
+            className="motion-press mt-4 flex min-h-12 items-center justify-center gap-2 rounded-control bg-tart-accent px-4 text-center font-bold text-white shadow-soft transition-colors hover:bg-tart-accent-strong"
           >
             ادامه به تسویه
+            <span aria-hidden="true">←</span>
           </Link>
         </div>
       </aside>
+    </div>
+    <div className="tart-sticky-bar tart-sticky-up fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-tart-line bg-tart-cream/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <div className="min-w-0 flex-1">
+        <span className="block text-[11px] text-tart-muted">مبلغ نهایی</span>
+        <strong className="block font-nums text-base text-tart-red-dark">
+          {formatToman(Math.max(0, subtotal - discountAmount), false)} تومان
+        </strong>
+      </div>
+      <Link
+        href="/checkout"
+        className="motion-press inline-flex min-h-12 shrink-0 items-center justify-center rounded-control bg-tart-accent px-5 text-sm font-bold text-white shadow-soft transition-colors hover:bg-tart-accent-strong"
+      >
+        ادامه به تسویه
+      </Link>
     </div>
     <RelatedBreads className="mt-10" />
     </>

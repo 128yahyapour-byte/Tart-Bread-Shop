@@ -1,11 +1,11 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { faNumber, formatToman } from "@/lib/money";
 import { breadSrcSet } from "@/lib/images";
 import { shopHomeCopy } from "@/lib/shop-content";
 import AddToCartButton from "@/components/cart/AddToCartButton";
-import { useCart } from "@/components/cart/CartProvider";
 import HairlineFigure from "@/components/system/HairlineFigure";
 import styles from "./HomeShop.module.css";
 
@@ -13,6 +13,7 @@ export interface HomeProduct {
   id: string;
   name: string;
   slug: string;
+  description: string | null;
   price: number;
   availableToday: boolean;
   remaining: number;
@@ -21,11 +22,24 @@ export interface HomeProduct {
   isFeatured: boolean;
   isNew: boolean;
   isPopular: boolean;
+  categoryId: string | null;
+  categoryName: string | null;
   imageUrl: string | null;
   imageAlt: string;
 }
 
+type HomeCategory = { id: string; name: string; slug: string };
 type StockTone = "in" | "low" | "out";
+
+/** یکدست‌سازی جست‌وجوی فارسی: ی/ك عربی و نیم‌فاصله */
+function normalizeSearch(value: string): string {
+  return value
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/\u200c/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function stockLabel(product: HomeProduct): { tone: StockTone; text: string } {
   if (!product.availableToday || product.remaining === 0) {
@@ -49,7 +63,7 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
             <img
               src={product.imageUrl}
               srcSet={breadSrcSet(product.imageUrl)}
-              sizes="80px"
+              sizes="88px"
               alt={product.imageAlt}
               loading="lazy"
               decoding="async"
@@ -59,7 +73,8 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
           )}
         </span>
         <span className={styles.productInfo}>
-          <h3 className={styles.productName}>{product.name}</h3>
+          <h2 className={styles.productName}>{product.name}</h2>
+          {product.description && <span className={styles.productDescription}>{product.description}</span>}
           <span className={styles.priceRow}>
             {product.price > 0 ? (
               <>
@@ -92,31 +107,98 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
 
 export default function HomeShop({
   products,
+  categories,
   showMissingConfig,
   showLoadError
 }: {
   products: HomeProduct[];
+  categories: HomeCategory[];
   showMissingConfig: boolean;
   showLoadError: boolean;
 }) {
-  const { count, ready } = useCart();
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [query, setQuery] = useState("");
 
-  const visibleProducts = products;
+  /* فقط دسته‌هایی که نانی در این منو دارند، با ترتیب تعریف‌شده در فروشگاه */
+  const menuCategories = useMemo(() => {
+    const present = new Set(products.map((product) => product.categoryId).filter(Boolean) as string[]);
+    return categories.filter((category) => present.has(category.id));
+  }, [categories, products]);
+
+  const normalizedQuery = normalizeSearch(query);
+  const visibleProducts = useMemo(() => {
+    return products.filter((product) => {
+      if (activeCategory !== "all" && product.categoryId !== activeCategory) return false;
+      if (!normalizedQuery) return true;
+      const haystack = normalizeSearch(`${product.name} ${product.description ?? ""} ${product.categoryName ?? ""}`);
+      return haystack.includes(normalizedQuery);
+    });
+  }, [activeCategory, normalizedQuery, products]);
 
   return (
     <div id="products" className={`${styles.homeRoot} home-shop-root scroll-mt-32`}>
-      <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-5">
-        <div className={styles.sectionTop}>
-          <div>
-            <p className={styles.sectionEyebrow}>ویترین امروز</p>
-            <h2 className={styles.sectionTitle}>{shopHomeCopy.title}</h2>
-            <p className={styles.sectionHint}>موجودی و قیمت هر نان، همان لحظه از تنور تارت</p>
-          </div>
-          <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink} ←</Link>
+      <div className={styles.shopHead}>
+        <div>
+          <h1 className={styles.sectionTitle}>{shopHomeCopy.title}</h1>
+          <p className={styles.sectionHint}>نان تازهٔ روز · تحویل حضوری یا پیک کاشمر</p>
         </div>
+        <Link href="/products" className={styles.headingLink}>{shopHomeCopy.allLink} ←</Link>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-2 pt-3 sm:px-5">
+      <div className={styles.searchRow}>
+        <label className={styles.searchBox}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 flex-none text-tart-muted">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+          <input
+            type="search"
+            inputMode="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="جست‌وجوی نان؛ مثلاً تنوری یا باگت"
+            aria-label="جست‌وجوی نان در ویترین امروز"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="پاک کردن جست‌وجو"
+              className={styles.searchClear}
+            >
+              ×
+            </button>
+          )}
+        </label>
+      </div>
+
+      {menuCategories.length > 0 && (
+        <div className={styles.tabs} role="tablist" aria-label="دسته‌بندی نان‌ها">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === "all"}
+            className={`${styles.tab} ${activeCategory === "all" ? styles.tabActive : ""}`}
+            onClick={() => setActiveCategory("all")}
+          >
+            همه
+          </button>
+          {menuCategories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === category.id}
+              className={`${styles.tab} ${activeCategory === category.id ? styles.tabActive : ""}`}
+              onClick={() => setActiveCategory(category.id)}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.shopBody}>
         {showMissingConfig && (
           <p role="status" className="mb-3 rounded-2xl border border-dashed border-tart-gold/40 bg-tart-gold/8 p-4 text-sm leading-7 text-tart-brown">
             {shopHomeCopy.missingConfig}
@@ -131,7 +213,12 @@ export default function HomeShop({
         {visibleProducts.length === 0 ? (
           <div id="home-products" className={styles.emptyState}>
             <HairlineFigure figure="terrain" label="قفسه‌های خالی نان" intensity={0.55} />
-            <p>{shopHomeCopy.empty}</p>
+            <p>{normalizedQuery ? "نانی با این نام پیدا نشد؛ عبارت دیگری را امتحان کنید." : shopHomeCopy.empty}</p>
+            {normalizedQuery && (
+              <button type="button" onClick={() => setQuery("")} className={styles.emptyAction}>
+                پاک کردن جست‌وجو
+              </button>
+            )}
           </div>
         ) : (
           <div id="home-products" className={styles.productList} aria-label={shopHomeCopy.title}>
@@ -143,21 +230,6 @@ export default function HomeShop({
           </div>
         )}
       </div>
-
-      {ready && count > 0 && (
-        <div className={styles.stickyBar} role="region" aria-label={shopHomeCopy.cartRegion}>
-          <Link href="/cart" data-view-transition="product-cart" className={styles.cartButton}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 4h2l2 11h11l3-8H6" />
-              <circle cx="9" cy="19" r="1.4" />
-              <circle cx="18" cy="19" r="1.4" />
-            </svg>
-            <span>{shopHomeCopy.cartLabel}</span>
-            <span className={styles.cartCount} aria-live="polite">{faNumber(count)}</span>
-          </Link>
-          <Link href="/checkout" className={styles.primaryCta}>{shopHomeCopy.ctaCheckout}</Link>
-        </div>
-      )}
     </div>
   );
 }

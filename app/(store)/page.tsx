@@ -2,11 +2,9 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { dailyStockRemaining, dailyStockUsedToday } from "@/lib/admin/tehran";
 import { shopHomeCopy } from "@/lib/shop-content";
-import { fallbackProducts } from "@/lib/catalog-fallback";
+import { fallbackCategories, fallbackProducts } from "@/lib/catalog-fallback";
 import HomeShop, { type HomeProduct } from "@/components/cart/HomeShop";
-import HomeHero, { type HeroProduct } from "@/components/store/HomeHero";
-import HomeStory from "@/components/store/HomeStory";
-import { fallbackFaqs, loadActiveFaqsCached, type ContentFaq } from "@/lib/content";
+import HomeHero from "@/components/store/HomeHero";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +15,7 @@ export const metadata = {
 };
 
 const PRODUCT_SELECT =
-  "id, name, slug, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, is_featured, is_new, is_popular, categories(name), product_images(url, alt_text, is_cover, sort_order)";
+  "id, name, slug, category_id, short_description, price, health_id, is_available_today, daily_stock, daily_stock_used, daily_stock_date, min_order_qty, max_order_qty, is_featured, is_new, is_popular, categories(name), product_images(url, alt_text, is_cover, sort_order)";
 
 function toHomeProduct(product: any): HomeProduct {
   const cover = product.product_images?.find((image: any) => image.is_cover) ?? product.product_images?.[0];
@@ -28,6 +26,7 @@ function toHomeProduct(product: any): HomeProduct {
     id: product.id,
     name: product.name,
     slug: product.slug,
+    description: product.short_description ?? null,
     price: Number(product.price) || 0,
     availableToday: Boolean(product.is_available_today),
     remaining,
@@ -36,18 +35,28 @@ function toHomeProduct(product: any): HomeProduct {
     isFeatured: Boolean(product.is_featured),
     isNew: Boolean(product.is_new),
     isPopular: Boolean(product.is_popular),
+    categoryId: product.category_id ?? null,
+    categoryName: product.categories?.name ?? product.category_name ?? null,
     imageUrl: cover?.url ?? null,
     imageAlt: cover?.alt_text ?? product.name
   };
 }
 
-/** صفحهٔ اصلی = فقط ماژول فروشگاه: محصولات، قیمت، جست‌وجو و سبد خرید */
+/** صفحهٔ اصلی = فقط ویترین یک فروشگاه نانوایی: منوی محصولات، دسته‌ها و سبد خرید */
 export default async function HomePage() {
   const supabase = getSupabaseAdmin();
   let products: any[] = [];
+  let categories: { id: string; name: string; slug: string }[] = [];
   let dbError: string | null = null;
 
   if (supabase) {
+    const { data: categoryRows } = await supabase
+      .from("categories")
+      .select("id, name, slug")
+      .eq("is_active", true)
+      .order("sort_order");
+    categories = categoryRows ?? [];
+
     const { data, error } = await supabase
       .from("products")
       .select(PRODUCT_SELECT)
@@ -63,42 +72,23 @@ export default async function HomePage() {
   if (!supabase || dbError) {
     products = fallbackProducts as unknown as any[];
   }
-
-  let faqs: ContentFaq[] = [];
-  try {
-    faqs = (await loadActiveFaqsCached()) ?? fallbackFaqs;
-  } catch {
-    faqs = fallbackFaqs;
+  if (!categories.length) {
+    categories = fallbackCategories.map((category) => ({ id: category.id, name: category.name, slug: category.slug }));
   }
 
   const homeProducts = products.map(toHomeProduct);
-  const heroSource =
-    products.find((product: any) => Boolean(product.is_featured) && (product.product_images?.length ?? 0) > 0) ??
-    products.find((product: any) => (product.product_images?.length ?? 0) > 0) ??
-    null;
-  const heroProduct: HeroProduct | null = heroSource
-    ? {
-        name: heroSource.name,
-        slug: heroSource.slug,
-        price: Number(heroSource.price) || 0,
-        imageUrl: heroSource.product_images?.find((image: any) => image.is_cover)?.url ?? heroSource.product_images?.[0]?.url ?? null,
-        imageAlt:
-          heroSource.product_images?.find((image: any) => image.is_cover)?.alt_text ??
-          heroSource.product_images?.[0]?.alt_text ??
-          heroSource.name,
-        categoryName: heroSource.categories?.name ?? null
-      }
-    : null;
 
   return (
-    <>
-      <HomeHero product={heroProduct} />
-      <HomeShop
-        products={homeProducts}
-        showMissingConfig={!isSupabaseConfigured() && products.length === 0}
-        showLoadError={loadFailed && products.length === 0}
-      />
-      <HomeStory faqs={faqs.slice(0, 4).map((faq) => ({ id: faq.id, question: faq.question, answer: faq.answer }))} />
-    </>
+    <div className="mx-auto w-full max-w-5xl sm:px-5 sm:pt-5">
+      <div className="bg-tart-surface shadow-[0_18px_60px_rgba(23,19,16,.07)] sm:rounded-[28px]">
+        <HomeHero />
+        <HomeShop
+          products={homeProducts}
+          categories={categories}
+          showMissingConfig={!isSupabaseConfigured() && products.length === 0}
+          showLoadError={loadFailed && products.length === 0}
+        />
+      </div>
+    </div>
   );
 }

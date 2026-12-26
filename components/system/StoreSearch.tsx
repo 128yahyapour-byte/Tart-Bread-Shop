@@ -192,11 +192,11 @@ export default function StoreSearch() {
             type="button"
             onClick={close}
             aria-label="بستن جست‌وجو"
-            className="absolute inset-0 h-full w-full cursor-default bg-tart-charcoal/50 backdrop-blur-sm"
+            className="tart-fade-in absolute inset-0 h-full w-full cursor-default bg-tart-charcoal/50 backdrop-blur-sm"
           />
           <div
             ref={sheetRef}
-            className="absolute inset-x-0 inset-y-0 mx-auto flex max-w-3xl flex-col bg-tart-cream shadow-card"
+            className="tart-fade-in absolute inset-x-0 inset-y-0 mx-auto flex max-w-3xl flex-col bg-tart-cream shadow-card"
           >
             <div className="flex items-start justify-between gap-3 border-b border-tart-line px-5 pb-4 pt-5">
               <div className="relative w-full">

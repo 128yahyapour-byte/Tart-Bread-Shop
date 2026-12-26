@@ -86,7 +86,7 @@ export default function AddToCartButton({
         setAdded(true);
         window.setTimeout(() => setAdded(false), 1400);
       }}
-      className={`motion-press mt-3 min-h-12 w-full rounded-control px-3 py-2.5 text-xs font-semibold transition-colors duration-150 active:scale-[.98] ${
+      className={`motion-press mt-3 min-h-12 w-full rounded-control px-3 py-2.5 text-xs font-bold transition-colors duration-150 active:scale-[.98] ${
         added ? "bg-tart-green text-white" : "bg-tart-accent-soft text-tart-accent-strong hover:bg-tart-accent hover:text-white"
       }`}
     >

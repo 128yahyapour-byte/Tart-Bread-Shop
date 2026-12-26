@@ -76,7 +76,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <LogoutButton sessionType="customer" />
         </div>
       </div>
-      <nav data-print-hide aria-label="بخش‌های حساب" className="mb-7 flex flex-wrap gap-2">
+      <nav data-print-hide aria-label="بخش‌های حساب" className="mb-7 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden">
         {accountNav.map((item) =>
           (item.href === "/account/b2b" || item.href === "/account/b2b/weekly") && !hasApprovedB2B ? null : item.href === "/account/wholesale" && !wholesaleTerms ? null : item.href === "/account/reviews" && !showReviewsLink ? null : item.href === "/account/notifications" ? (
             <AccountNotificationsBell key={item.href} initialUnreadCount={unreadCount} variant="nav" />
@@ -84,7 +84,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-tart-charcoal/10 bg-white px-4 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark"
             >
               {item.label}
             </Link>

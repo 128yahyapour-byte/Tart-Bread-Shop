@@ -4,21 +4,25 @@ export default function ProductsLoading() {
   return (
     <div className={`${styles.catalogRoot} product-catalog-root`} aria-busy="true" aria-label="در حال بارگذاری محصولات">
       <div className={styles.pageShell}>
-        <div className={styles.topBar}>
-          <div className={styles.topActions}>
-            <div className={`${styles.skeletonBlock} ${styles.iconButton}`} />
-            <div className={`${styles.skeletonBlock} ${styles.iconButton}`} />
+        <div className={styles.catalogHead}>
+          <div>
+            <div className={styles.skeletonBlock} style={{ height: 12, width: 110 }} />
+            <div className={styles.skeletonBlock} style={{ height: 28, width: 160, marginTop: 10 }} />
           </div>
-          <div className={styles.tabs}>
-            <div className={`${styles.skeletonBlock} w-24`} style={{ height: 18, margin: "15px 12px" }} />
-            <div className={`${styles.skeletonBlock} w-20`} style={{ height: 18, margin: "15px 12px" }} />
-            <div className={`${styles.skeletonBlock} w-28`} style={{ height: 18, margin: "15px 12px" }} />
+          <div className={styles.skeletonBlock} style={{ height: 28, width: 64 }} />
+        </div>
+        <div className={styles.stickyTools}>
+          <div className={styles.toolbar}>
+            <div className={`${styles.skeletonBlock} ${styles.skeletonSearch}`} />
+            <div className={`${styles.skeletonBlock} ${styles.skeletonFilter}`} />
+          </div>
+          <div className={styles.tabs} aria-hidden="true">
+            <div className={`${styles.skeletonBlock} ${styles.skeletonTab}`} />
+            <div className={`${styles.skeletonBlock} ${styles.skeletonTab}`} />
+            <div className={`${styles.skeletonBlock} ${styles.skeletonTab}`} />
           </div>
         </div>
         <div className={styles.skeletonList}>
-          <div style={{ padding: "16px 16px 0" }}>
-            <div className={`${styles.skeletonBlock}`} style={{ height: 20, width: 112 }} />
-          </div>
           {Array.from({ length: 4 }, (_, index) => (
             <div className={styles.skeletonRow} key={index} aria-hidden="true">
               <div className={`${styles.skeletonBlock} ${styles.skeletonImage}`} />

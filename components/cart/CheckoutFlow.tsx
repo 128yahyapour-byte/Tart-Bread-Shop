@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman, faNumber } from "@/lib/money";
 import type { CardPaymentDetails } from "@/lib/payment-details";
@@ -114,6 +114,18 @@ export default function CheckoutFlow({
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
   }, []);
+
+  /* با رفتن به گام بعد، صفحه تا بالای فرم برمی‌گردد تا پیام خطا و گام تازه دیده شوند */
+  const stepTopRef = useRef<HTMLDivElement | null>(null);
+  const stepHasMounted = useRef(false);
+  useEffect(() => {
+    if (!stepHasMounted.current) {
+      stepHasMounted.current = true;
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stepTopRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [step]);
 
   const signedInPhone = session?.phone ?? "";
   useEffect(() => {
@@ -441,19 +453,33 @@ export default function CheckoutFlow({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div ref={stepTopRef} className="grid scroll-mt-24 gap-6 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
-        <ol className="flex gap-2 text-xs font-bold">
-          {stepTitles.map((entry, index) => (
-            <li key={entry.id} className={`flex-1 rounded-full px-3 py-2 text-center font-nums ${step === entry.id ? "bg-tart-red text-white" : step > entry.id ? "bg-tart-green/10 text-tart-green" : "bg-white text-tart-muted"}`}>
-              {`${(index + 1).toLocaleString("fa-IR")}، ${entry.title}`}
-            </li>
-          ))}
+        <ol className="flex gap-2 text-[11px] font-bold sm:text-xs" aria-label="مراحل تکمیل سفارش">
+          {stepTitles.map((entry, index) => {
+            const active = step === entry.id;
+            const done = step > entry.id;
+            return (
+              <li
+                key={entry.id}
+                aria-current={active ? "step" : undefined}
+                className={`flex-1 rounded-full border px-2 py-2 text-center font-nums transition-colors duration-300 ${
+                  active
+                    ? "border-tart-red bg-tart-red text-white shadow-soft"
+                    : done
+                      ? "border-tart-green/25 bg-tart-green/10 text-tart-green"
+                      : "border-tart-line bg-white text-tart-muted"
+                }`}
+              >
+                {(index + 1).toLocaleString("fa-IR")}، {entry.title}
+              </li>
+            );
+          })}
         </ol>
         {error && <p role="alert" className="rounded-2xl bg-tart-red/8 p-3 text-sm text-tart-red-dark">{error}</p>}
 
         {step === 1 && (
-          <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
+          <div className="tart-step-in space-y-4 rounded-2xl border border-tart-line bg-white p-5">
             <p className="text-xs leading-6 text-tart-muted">
               به‌عنوان مهمان سفارش می‌دهی؛ با ورود به حساب، شماره و نشانی‌هایت خودکار پر می‌شود و امتیاز و کیف پول هم در دسترس است.
               <Link href="/login?next=/checkout" className="mr-2 inline-flex min-h-11 items-center rounded-full px-2 font-bold text-tart-red-dark underline underline-offset-4">ورود به حساب</Link>
@@ -477,7 +503,7 @@ export default function CheckoutFlow({
         )}
 
         {step === 2 && (
-          <div className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5">
+          <div className="tart-step-in space-y-4 rounded-2xl border border-tart-line bg-white p-5">
             {isSignedIn && (
               <div className="rounded-2xl border border-tart-charcoal/8 bg-tart-cream/70 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -729,7 +755,7 @@ export default function CheckoutFlow({
         )}
 
         {step === 3 && (
-          <div className="space-y-4">
+          <div className="tart-step-in space-y-4">
             <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5">
               <h2 className="text-base font-extrabold">امتیاز وفاداری</h2>
               {session ? (
@@ -936,8 +962,54 @@ export default function CheckoutFlow({
         )}
       </div>
 
-      <aside className="space-y-4">
-        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <div className="rounded-2xl border border-tart-line bg-tart-surface p-5 shadow-soft">
+          <h2 className="text-base font-extrabold">خلاصهٔ سفارش</h2>
+          <div className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-tart-muted">جمع اقلام</span><span className="font-nums">{formatToman(subtotal, false)}</span></div>
+            {displayedPromoDiscount > 0 && (
+              <div className="flex justify-between text-tart-green"><span>تخفیف</span><span className="font-nums">− {formatToman(displayedPromoDiscount, false)}</span></div>
+            )}
+            {referralDiscount > 0 && (
+              <div className="flex justify-between text-tart-green"><span>تخفیف معرفی دوستان</span><span className="font-nums">− {formatToman(referralDiscount, false)}</span></div>
+            )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between text-tart-green"><span>تخفیف امتیاز</span><span className="font-nums">− {formatToman(pointsDiscount, false)}</span></div>
+            )}
+            {walletUsed > 0 && (
+              <div className="flex justify-between text-tart-green"><span>کیف پول</span><span className="font-nums">− {formatToman(walletUsed, false)}</span></div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-tart-muted">ارسال</span>
+              <span className="font-nums text-xs">{delivery.method === "pickup" ? "حضوری — رایگان" : shippingEstimate > 0 ? formatToman(shippingEstimate, false) : "رایگان"}</span>
+            </div>
+            <div className="flex justify-between border-t border-tart-charcoal/8 pt-2 text-base font-extrabold">
+              <span>مبلغ نهایی</span>
+              <span className="font-nums text-tart-red">{formatToman(estimatedTotal, false)}</span>
+            </div>
+          </div>
+          {step < 3 ? (
+            <button
+              type="button"
+              onClick={next}
+              className="motion-press mt-4 min-h-12 w-full rounded-full bg-tart-red px-5 text-sm font-bold text-white shadow-soft transition hover:bg-tart-red-dark"
+            >
+              ادامه
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void submit()}
+              disabled={busy || !terms || !idempotencyKey || quoteStatus !== "ready" || !quote || pointsToRedeem > (quote?.maxRedeemablePoints ?? 0) || walletToUse > usableWallet || !paymentOptions.some((option) => option.id === paymentMethod)}
+              className="motion-press mt-4 min-h-12 w-full rounded-full bg-tart-red px-5 text-sm font-bold text-white shadow-soft transition hover:bg-tart-red-dark disabled:opacity-50"
+            >
+              {busy ? "در حال ثبت…" : paymentMethod === "online" ? "ثبت و رفتن به درگاه" : paymentMethod === "wholesale_credit" ? "ثبت سفارش اعتباری" : "ثبت نهایی سفارش"}
+            </button>
+          )}
+          <p className="mt-2 text-center text-[11px] leading-6 text-tart-muted">پرداخت امن؛ سفارش پس از تأیید مجتمع قطعی می‌شود.</p>
+        </div>
+
+        <div className="rounded-2xl border border-tart-line bg-tart-surface p-4 shadow-soft">
           <button
             type="button"
             onClick={() => setDiscountOpen((open) => !open)}

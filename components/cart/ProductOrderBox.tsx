@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatToman } from "@/lib/money";
 
@@ -71,8 +72,11 @@ export default function ProductOrderBox({
       )}
 
       {status && (
-        <p role="status" className={`rounded-control px-3 py-2 text-xs font-semibold ${status.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
+        <p role="status" className={`tart-fade-in rounded-control px-3 py-2 text-xs font-semibold ${status.type === "ok" ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>
           {status.text}
+          {status.type === "ok" && (
+            <Link href="/cart" className="mr-2 inline-flex items-center font-bold underline underline-offset-4">مشاهدهٔ سبد</Link>
+          )}
         </p>
       )}
 
