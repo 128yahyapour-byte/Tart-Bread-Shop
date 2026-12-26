@@ -54,11 +54,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <CartProvider>
       <ViewTransitions />
       <HeaderScrollEffect />
-      <div className="store-scope store-shell flex min-h-dvh flex-col pb-[calc(108px+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="store-scope store-shell flex min-h-dvh flex-col pb-[calc(124px+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="store-ambient" aria-hidden="true" />
         <a href="#main" className="fixed -top-16 left-1/2 z-50 -translate-x-1/2 rounded-b-2xl bg-tart-red px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(217,38,38,.35)] focus:top-0 focus:outline-none focus:ring-2 focus:ring-tart-charcoal/40">
           رفتن به محتوای اصلی
         </a>
-        <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/8 bg-tart-cream/85 backdrop-blur-xl">
+        <header id="store-header" data-print-hide className="sticky top-0 z-40 border-b border-tart-charcoal/8 bg-tart-cream/80 shadow-[0_12px_32px_-26px_rgba(23,19,16,.55)] backdrop-blur-2xl backdrop-saturate-150">
           <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-1 lg:gap-2">
               <BrandMark />
@@ -83,10 +84,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             </div>
           </div>
           <StoreCategoryNav categories={categories} />
+          <div aria-hidden="true" className="h-px bg-gradient-to-l from-transparent via-tart-red/25 to-transparent" />
         </header>
-        {announcement && <AnnouncementBar announcement={announcement} />}
+        {announcement && (
+          <div className="relative z-10">
+            <AnnouncementBar announcement={announcement} />
+          </div>
+        )}
         <main id="main" className="flex-1">{children}</main>
-        <footer data-print-hide className="mt-16 bg-[#15110e] pb-[calc(84px+env(safe-area-inset-bottom))] text-[#f8f1e4] md:pb-0">
+        <footer data-print-hide className="mt-16 bg-[#15110e] pb-[calc(104px+env(safe-area-inset-bottom))] text-[#f8f1e4] md:pb-0">
           <div className="mx-auto max-w-6xl px-5">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-7">
               <div>

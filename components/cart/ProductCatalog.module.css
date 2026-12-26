@@ -1137,3 +1137,109 @@
     animation: none;
   }
 }
+
+
+/* ─── لایهٔ بصری ۲۰۲۷ کاتالوگ: شیشه، نور گرم و کارت‌های شناور ─── */
+.stickyTools {
+  border-bottom-color: rgba(23, 19, 16, 0.06);
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+}
+
+.searchPanel {
+  border-color: rgba(23, 19, 16, 0.09);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(250, 244, 234, 0.9));
+  box-shadow: 0 12px 30px -22px rgba(74, 47, 24, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.searchPanel:focus-within {
+  border-color: rgba(201, 31, 31, 0.45);
+  background: #fffdf8;
+  box-shadow: 0 0 0 4px rgba(201, 31, 31, 0.1), 0 16px 34px -20px rgba(201, 31, 31, 0.5);
+}
+
+.filterToggle {
+  border-color: rgba(23, 19, 16, 0.09);
+  background: linear-gradient(180deg, #ffffff, #fbf5ea);
+  box-shadow: 0 8px 18px -16px rgba(74, 47, 24, 0.55);
+}
+
+.tab {
+  border-color: rgba(23, 19, 16, 0.09);
+  background: linear-gradient(180deg, #ffffff, #fbf5ea);
+  box-shadow: 0 8px 18px -16px rgba(74, 47, 24, 0.55);
+}
+
+.tabActive {
+  border-color: transparent;
+  background: linear-gradient(160deg, #d92626 0%, #c91f1f 55%, #9e1717 100%);
+  box-shadow: 0 12px 24px -10px rgba(201, 31, 31, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.tabActive:hover {
+  border-color: transparent;
+}
+
+.productList {
+  gap: 12px;
+  padding: 12px 14px 6px;
+}
+
+.productRow,
+.productRow:last-child {
+  border: 1px solid rgba(23, 19, 16, 0.08);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffcf6 100%);
+  box-shadow: 0 18px 40px -28px rgba(74, 47, 24, 0.6);
+  transition: transform 240ms var(--nf-ease), box-shadow 240ms var(--nf-ease), border-color 180ms var(--tart-ease), background-color 180ms var(--tart-ease);
+}
+
+@media (hover: hover) {
+  .productRow:hover,
+  .productRow:last-child:hover {
+    border-color: rgba(201, 31, 31, 0.24);
+    background: linear-gradient(180deg, #ffffff 0%, #fffcf6 100%);
+    box-shadow: 0 24px 50px -26px rgba(74, 47, 24, 0.55), 0 0 0 1px rgba(201, 31, 31, 0.06);
+    transform: translateY(-3px);
+  }
+}
+
+.imageButton {
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(150deg, #f9efdd, #efdcc2 60%, #e9d2b4);
+  box-shadow: inset 0 0 0 1px rgba(200, 138, 59, 0.14);
+}
+
+.imageButton img {
+  filter: drop-shadow(0 10px 14px rgba(74, 47, 24, 0.22));
+}
+
+.price {
+  font-size: clamp(1.16rem, 3.8vw, 1.36rem);
+  letter-spacing: -0.02em;
+}
+
+.addButton {
+  background: linear-gradient(160deg, #d92626 0%, #c91f1f 58%, #941515 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 24px -12px rgba(201, 31, 31, 0.8);
+}
+
+.addButton:hover {
+  background: linear-gradient(160deg, #e52e2e 0%, #d12222 58%, #a51818 100%);
+  color: #ffffff;
+}
+
+.sheetAddButton {
+  background: linear-gradient(160deg, #d92626 0%, #c91f1f 58%, #941515 100%);
+  box-shadow: 0 16px 30px -14px rgba(201, 31, 31, 0.8);
+}
+
+@media (min-width: 640px) {
+  .productList {
+    padding: 14px 20px 8px;
+  }
+}

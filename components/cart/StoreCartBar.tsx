@@ -30,11 +30,11 @@ export default function StoreCartBar() {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   return (
-    <div className="tart-sticky-bar tart-sticky-up fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 border-t border-tart-line bg-tart-cream/95 px-3 py-2.5 backdrop-blur-xl md:bottom-5 md:left-1/2 md:right-auto md:w-[min(760px,calc(100%-40px))] md:-translate-x-1/2 md:rounded-full md:border md:px-3 md:py-2 md:shadow-hover">
+    <div className="tart-sticky-bar tart-sticky-up fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-2 py-2 shadow-[0_20px_44px_-14px_rgba(23,19,16,.42),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-2xl backdrop-saturate-150 md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(760px,calc(100%-40px))] md:-translate-x-1/2">
       <Link
         href="/cart"
         data-view-transition="product-cart"
-        className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-tart-line-strong bg-tart-surface px-3 text-[13px] font-bold text-tart-ink transition-colors hover:border-tart-accent/40 md:rounded-full"
+        className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-tart-line bg-tart-surface px-3 text-[13px] font-bold text-tart-ink transition-colors hover:border-tart-accent/40"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 flex-none">
           <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6" />
@@ -53,7 +53,7 @@ export default function StoreCartBar() {
       </Link>
       <Link
         href="/checkout"
-        className="motion-press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-control bg-tart-red px-4 text-[13px] font-bold text-white transition-colors hover:bg-tart-red-dark md:rounded-full md:flex-none"
+        className="motion-press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(165deg,#d92626_0%,#c91f1f_58%,#941515_100%)] px-4 text-[13px] font-bold text-white shadow-[0_12px_24px_-10px_rgba(201,31,31,.8)] transition-all hover:brightness-110 md:flex-none"
       >
         ادامه و پرداخت
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">

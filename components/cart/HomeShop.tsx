@@ -54,6 +54,7 @@ function stockLabel(product: HomeProduct): { tone: StockTone; text: string } {
 function HomeProductRow({ product }: { product: HomeProduct }) {
   const stock = stockLabel(product);
   const href = `/products/${product.slug}`;
+  const badge = product.isFeatured ? "ویژهٔ تارت" : product.isNew ? "تازه" : product.isPopular ? "محبوب" : null;
   return (
     <article className={styles.productCard}>
       <Link href={href} className={styles.productLink} aria-label={`مشاهدهٔ ${product.name}`}>
@@ -63,7 +64,7 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
             <img
               src={product.imageUrl}
               srcSet={breadSrcSet(product.imageUrl)}
-              sizes="88px"
+              sizes="96px"
               alt={product.imageAlt}
               loading="lazy"
               decoding="async"
@@ -71,8 +72,10 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
           ) : (
             <span className={styles.imageFallback}>نان تارت</span>
           )}
+          {badge && <span className={styles.mediaBadge}>{badge}</span>}
         </span>
         <span className={styles.productInfo}>
+          {product.categoryName && <span className={styles.categoryChip}>{product.categoryName}</span>}
           <h2 className={styles.productName}>{product.name}</h2>
           {product.description && <span className={styles.productDescription}>{product.description}</span>}
           <span className={styles.priceRow}>
@@ -139,6 +142,10 @@ export default function HomeShop({
     <div id="products" className={`${styles.homeRoot} home-shop-root scroll-mt-32`}>
       <div className={styles.shopHead}>
         <div>
+          <p className={styles.sectionEyebrow}>
+            <span aria-hidden="true" className={styles.liveDot} />
+            ویترین امروز · {faNumber(visibleProducts.length)} نان
+          </p>
           <h1 className={styles.sectionTitle}>{shopHomeCopy.title}</h1>
           <p className={styles.sectionHint}>نان تازهٔ روز · تحویل حضوری یا پیک کاشمر</p>
         </div>

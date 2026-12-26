@@ -81,35 +81,36 @@ export default function StoreBottomNav({ isSignedIn }: { isSignedIn: boolean }) 
   ];
 
   return (
-    <nav
-      aria-label="نوار سریع سفارش"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-tart-charcoal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-    >
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={item.active ? "page" : undefined}
-          className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold transition-colors duration-200 ${
-            item.active ? "text-tart-red-dark" : "text-tart-ink-soft hover:text-tart-ink"
-          }`}
-        >
-          {item.active && (
-            <span aria-hidden="true" className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-tart-red" />
-          )}
-          <span className={`relative grid h-6 w-9 place-items-center rounded-full transition-colors duration-200 ${item.active ? "bg-tart-red/10" : ""}`}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
-              {item.icon}
-            </svg>
-            {item.badge && (
-              <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-tart-red px-1 font-nums text-[9px] font-bold leading-none text-white">
-                {item.badge}
-              </span>
-            )}
-          </span>
-          {item.label}
-        </Link>
-      ))}
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(8px+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:hidden">
+      <nav
+        aria-label="نوار سریع سفارش"
+        className="pointer-events-auto flex w-full max-w-lg items-stretch gap-0.5 rounded-[28px] border border-white/70 bg-white/85 p-1.5 shadow-[0_20px_44px_-14px_rgba(23,19,16,.42),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-2xl backdrop-saturate-150"
+      >
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+            className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10px] font-bold transition-all duration-300 ${
+              item.active
+                ? "bg-[linear-gradient(165deg,#d92626_0%,#c91f1f_58%,#941515_100%)] text-white shadow-[0_12px_22px_-10px_rgba(201,31,31,.75)]"
+                : "text-tart-ink-soft hover:bg-tart-cream/70 hover:text-tart-ink"
+            }`}
+          >
+            <span className="relative grid h-6 w-9 place-items-center">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
+                {item.icon}
+              </svg>
+              {item.badge && (
+                <span className="absolute -left-0.5 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-tart-gold px-1 font-nums text-[9px] font-bold leading-none text-[#1f1710] shadow-[0_4px_10px_-4px_rgba(0,0,0,.5)]">
+                  {item.badge}
+                </span>
+              )}
+            </span>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }

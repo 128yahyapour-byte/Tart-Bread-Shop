@@ -121,10 +121,10 @@ export default function StoreDesktopNav({
               aria-expanded={isOpen}
               aria-haspopup="true"
               aria-controls={panelId}
-              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[13px] font-bold transition-colors duration-200 ${
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3.5 text-[13px] font-bold transition-all duration-200 ${
                 isOpen
-                  ? "bg-tart-wheat/70 text-tart-ink"
-                  : "text-tart-ink-soft hover:bg-tart-wheat/45 hover:text-tart-ink"
+                  ? "bg-[linear-gradient(180deg,rgba(201,31,31,.12),rgba(200,138,59,.16))] text-tart-red-dark shadow-[inset_0_0_0_1px_rgba(201,31,31,.18)]"
+                  : "text-tart-ink-soft hover:bg-tart-wheat/50 hover:text-tart-ink"
               }`}
             >
               {menu.label}
@@ -145,7 +145,7 @@ export default function StoreDesktopNav({
             {isOpen && (
               <div
                 id={panelId}
-                className={`tart-dropdown-panel absolute right-0 top-[calc(100%+10px)] z-50 overflow-hidden rounded-panel border border-tart-line bg-tart-surface p-2.5 shadow-hover ${
+                className={`tart-dropdown-panel absolute right-0 top-[calc(100%+10px)] z-50 overflow-hidden rounded-[24px] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,.95),rgba(252,247,238,.95))] p-3 shadow-[0_28px_60px_-24px_rgba(23,19,16,.45)] backdrop-blur-2xl backdrop-saturate-150 ${
                   menu.categories ? "w-[22rem]" : "w-60"
                 }`}
               >
@@ -158,7 +158,7 @@ export default function StoreDesktopNav({
                           key={category.id}
                           href={`/products?category=${encodeURIComponent(category.id)}`}
                           onClick={() => setOpen(null)}
-                          className="flex min-h-11 items-center rounded-xl px-2.5 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-cream hover:text-tart-red-dark"
+                          className="flex min-h-11 items-center rounded-[14px] px-2.5 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark"
                         >
                           {category.name}
                         </Link>
@@ -173,7 +173,7 @@ export default function StoreDesktopNav({
                       key={`${menu.id}-${link.href}-${link.label}`}
                       href={link.href}
                       onClick={() => setOpen(null)}
-                      className="flex min-h-11 flex-col justify-center rounded-xl px-2.5 py-1 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-cream hover:text-tart-red-dark"
+                      className="flex min-h-11 flex-col justify-center rounded-[14px] px-2.5 py-1 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark"
                     >
                       <span>{link.label}</span>
                       {link.hint && <span className="text-[11px] font-normal text-tart-muted">{link.hint}</span>}

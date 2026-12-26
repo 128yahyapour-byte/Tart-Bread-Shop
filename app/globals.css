@@ -288,7 +288,7 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
    بالای آن می‌نشیند و محتوای پایین صفحه کمی فضای بیشتر می‌گیرد */
 @media (max-width: 767px) {
   body:has(.tart-sticky-bar) footer {
-    padding-bottom: calc(152px + env(safe-area-inset-bottom));
+    padding-bottom: calc(180px + env(safe-area-inset-bottom));
   }
 }
 
@@ -340,7 +340,7 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   position: fixed;
   z-index: 90;
   inset-inline: 0;
-  bottom: calc(142px + env(safe-area-inset-bottom));
+  bottom: calc(166px + env(safe-area-inset-bottom));
   display: flex;
   width: fit-content;
   max-width: calc(100dvw - 2rem);
@@ -710,6 +710,67 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   background-image:
     radial-gradient(95% 50% at 88% -4%, rgba(200, 138, 59, 0.13), transparent 62%),
     radial-gradient(70% 46% at -4% 28%, rgba(201, 31, 31, 0.05), transparent 64%);
+}
+
+/* لایهٔ نور محیطی ۲۰۲۷: هاله‌های گرم شناور پشت محتوای فروشگاه */
+.store-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.store-scope main,
+.store-scope footer {
+  position: relative;
+  z-index: 10;
+}
+
+.store-ambient::before,
+.store-ambient::after {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(84px);
+  content: "";
+}
+
+.store-ambient::before {
+  top: -16vh;
+  right: -18vw;
+  width: 64vw;
+  height: 64vw;
+  max-width: 720px;
+  max-height: 720px;
+  background: radial-gradient(circle, rgba(226, 166, 84, 0.26), transparent 66%);
+  animation: tart-ambient 22s ease-in-out infinite alternate;
+}
+
+.store-ambient::after {
+  bottom: -20vh;
+  left: -20vw;
+  width: 70vw;
+  height: 70vw;
+  max-width: 760px;
+  max-height: 760px;
+  background: radial-gradient(circle, rgba(201, 31, 31, 0.14), transparent 68%);
+  animation: tart-ambient 26s -8s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes tart-ambient {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-4%, 3%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-ambient::before,
+  .store-ambient::after {
+    animation: none;
+  }
 }
 
 .store-scope ::selection {

@@ -254,7 +254,7 @@ export default function CartView() {
         </div>
       </aside>
     </div>
-    <div className="tart-sticky-bar tart-sticky-up fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-tart-line bg-tart-cream/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+    <div className="tart-sticky-bar tart-sticky-up fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-full border border-white/70 bg-white/90 px-3 py-2.5 shadow-[0_20px_44px_-14px_rgba(23,19,16,.42),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
       <div className="min-w-0 flex-1">
         <span className="block text-[11px] text-tart-muted">مبلغ نهایی</span>
         <strong className="block font-nums text-base text-tart-red-dark">

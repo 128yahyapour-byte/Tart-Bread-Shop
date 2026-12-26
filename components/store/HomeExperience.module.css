@@ -1,35 +1,69 @@
-/* ویترین تک‌فروشگاهی سفارش آنلاین نان — سربرگ فشردهٔ فروشگاه */
+/* ویترین تک‌فروشگاهی سفارش آنلاین نان — سربرگ ۲۰۲۷: تصویر ادیتوریال، شیشه و نور گرم */
 
 .storeHeader {
   position: relative;
   background: var(--tart-surface);
-  padding-bottom: 12px;
+  padding-bottom: 14px;
 }
 
 .cover {
   position: relative;
-  height: 164px;
+  height: 196px;
   overflow: hidden;
-  border-radius: 0 0 26px 26px;
-  background: #221a14;
+  border-radius: 0 0 30px 30px;
+  background: #191310;
+}
+
+.cover::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(15, 11, 8, 0.18) 0%, rgba(15, 11, 8, 0.08) 38%, rgba(15, 11, 8, 0.82) 100%),
+    radial-gradient(90% 70% at 80% 0%, rgba(200, 138, 59, 0.22), transparent 60%);
+  content: "";
+  pointer-events: none;
 }
 
 .cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 62%;
+  transform: scale(1.02);
+  animation: store-cover-drift 18s ease-in-out infinite alternate;
 }
 
-.cover::after {
+.orb {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(15, 11, 8, 0.08) 20%, rgba(15, 11, 8, 0.74));
-  content: "";
+  z-index: 1;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: store-orb 12s ease-in-out infinite alternate;
+}
+
+.orbGold {
+  top: -46px;
+  left: -30px;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(224, 166, 86, 0.9), transparent 68%);
+}
+
+.orbRed {
+  right: -34px;
+  bottom: -56px;
+  width: 170px;
+  height: 170px;
+  background: radial-gradient(circle, rgba(201, 31, 31, 0.75), transparent 68%);
+  animation-delay: -5s;
 }
 
 .coverBadges {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   top: 12px;
   right: 14px;
   left: 14px;
@@ -48,16 +82,21 @@
   padding: 6px 12px;
   font-size: 0.72rem;
   font-weight: 700;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
 }
 
 .coverChip {
-  background: rgba(255, 253, 248, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 253, 248, 0.82);
   color: #1c1713;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
 }
 
 .statusChip {
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
 .statusChip::before {
@@ -65,39 +104,71 @@
   height: 7px;
   border-radius: 50%;
   background: currentColor;
+  box-shadow: 0 0 0 0 currentColor;
   content: "";
+  animation: store-pulse 2.2s ease-out infinite;
 }
 
 .statusOpen {
-  background: rgba(45, 122, 66, 0.88);
+  background: linear-gradient(180deg, rgba(52, 138, 76, 0.92), rgba(38, 108, 58, 0.92));
 }
 
 .statusClosed {
-  background: rgba(201, 31, 31, 0.88);
+  background: linear-gradient(180deg, rgba(209, 46, 46, 0.92), rgba(164, 26, 26, 0.92));
+}
+
+.coverNote {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(20, 15, 11, 0.5);
+  padding: 5px 11px;
+  color: #f6e9d8;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.6;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.coverNoteDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #e3b36f;
+  box-shadow: 0 0 10px rgba(227, 179, 111, 0.9);
 }
 
 .identity {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   align-items: flex-end;
   gap: 12px;
-  margin-top: -28px;
+  margin-top: -30px;
   padding: 0 16px;
-  animation: store-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: store-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .logo {
   display: grid;
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   flex: none;
   place-items: center;
   overflow: hidden;
-  border: 3px solid #ffffff;
+  border: 3px solid #fffdf8;
   border-radius: 50%;
   background: #fffdf8;
-  box-shadow: 0 8px 22px rgba(23, 19, 16, 0.18);
+  box-shadow: 0 14px 30px rgba(23, 19, 16, 0.24), 0 0 0 1px rgba(200, 138, 59, 0.28);
 }
 
 .logo img {
@@ -109,16 +180,16 @@
 .identityText {
   min-width: 0;
   flex: 1;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
 }
 
 .storeName {
   margin: 0;
   color: #1a1511;
-  font-size: clamp(1.12rem, 3.6vw, 1.4rem);
+  font-size: clamp(1.18rem, 3.8vw, 1.5rem);
   font-weight: 800;
-  line-height: 1.5;
-  letter-spacing: -0.015em;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
 }
 
 .identityText p + p {
@@ -131,23 +202,49 @@
 .metaRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 12px 16px 0;
-  border: 1px solid rgba(23, 19, 16, 0.08);
-  border-radius: 16px;
-  background: #faf6ee;
-  padding: 9px 10px;
-  animation: store-rise 480ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  gap: 8px;
+  margin: 14px 14px 0;
+  padding: 0;
+  animation: store-rise 600ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .metaItem {
+  position: relative;
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 19, 16, 0.07);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(252, 248, 241, 0.86));
+  padding: 10px 10px 11px;
+  box-shadow: 0 10px 26px -18px rgba(74, 47, 24, 0.4);
 }
 
-.metaItem span {
+.metaItem::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+  content: "";
+}
+
+.metaIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(201, 31, 31, 0.12), rgba(200, 138, 59, 0.16));
+  color: var(--tart-red-dark);
+}
+
+.metaItem span:not(.metaIcon) {
   color: #8a7b6c;
   font-size: 0.62rem;
   font-weight: 500;
@@ -171,25 +268,31 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 9px 16px 0;
-  animation: store-rise 520ms 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  margin: 10px 14px 0;
+  animation: store-rise 640ms 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .trustLine span {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(200, 138, 59, 0.22);
   border-radius: 999px;
-  background: #f6efe3;
-  padding: 4px 10px;
+  background: linear-gradient(180deg, rgba(250, 244, 233, 0.96), rgba(244, 233, 216, 0.9));
+  padding: 5px 10px;
   color: #6d5e50;
   font-size: 0.66rem;
   font-weight: 600;
 }
 
+.trustLine svg {
+  color: var(--tart-gold);
+}
+
 @keyframes store-rise {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -197,28 +300,85 @@
   }
 }
 
+@keyframes store-cover-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes store-orb {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(14px, 10px, 0) scale(1.12);
+  }
+}
+
+@keyframes store-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
 @media (min-width: 640px) {
   .cover {
-    height: 210px;
-    border-radius: 28px 28px 26px 26px;
+    height: 248px;
+    border-radius: 30px 30px 30px 30px;
+  }
+
+  .coverNote {
+    right: 20px;
+    bottom: 26px;
+    font-size: 0.72rem;
   }
 
   .metaRow {
     gap: 10px;
-    margin-top: 14px;
-    padding: 10px 12px;
+    margin: 16px 20px 0;
+  }
+
+  .metaItem {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .metaIcon {
+    margin-bottom: 0;
+  }
+
+  .metaItem span:not(.metaIcon) {
+    display: none;
   }
 
   .metaItem strong,
   .metaItem a {
     font-size: 0.76rem;
   }
+
+  .trustLine {
+    margin: 12px 20px 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .identity,
   .metaRow,
-  .trustLine {
+  .trustLine,
+  .cover img,
+  .orb,
+  .statusChip::before {
     animation: none;
   }
 }
