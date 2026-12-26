@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 type Mode = "otp" | "password";
 
@@ -17,7 +16,6 @@ function getLoginDestination(): string {
 }
 
 export default function LoginForm({ initialReferralCode = "" }: { initialReferralCode?: string }) {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>("otp");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -95,8 +93,8 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
         setStatus({ type: "err", text: result.message ?? "تأیید ناموفق بود." });
         return;
       }
-      router.push(getLoginDestination());
-      router.refresh();
+      /* بارگذاری کامل صفحه تا نشست تازه بلافاصله در همهٔ صفحه‌ها (از جمله تسویه) شناخته شود */
+      window.location.assign(getLoginDestination());
     } catch {
       setStatus({ type: "err", text: "ارتباط برقرار نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید." });
     } finally {
@@ -115,8 +113,7 @@ export default function LoginForm({ initialReferralCode = "" }: { initialReferra
         return;
       }
       rememberPhone(phone);
-      router.push(getLoginDestination());
-      router.refresh();
+      window.location.assign(getLoginDestination());
     } catch {
       setStatus({ type: "err", text: "ارتباط برقرار نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید." });
     } finally {
