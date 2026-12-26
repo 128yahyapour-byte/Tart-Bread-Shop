@@ -9,6 +9,7 @@ import StoreCategoryNav from "@/components/system/StoreCategoryNav";
 import StoreBottomNav from "@/components/system/StoreBottomNav";
 import StoreCartBar from "@/components/cart/StoreCartBar";
 import HeaderCartLink from "@/components/system/HeaderCartLink";
+import HeaderAccountLink from "@/components/system/HeaderAccountLink";
 import HeaderScrollEffect from "@/components/system/HeaderScrollEffect";
 import { getCustomerSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -70,17 +71,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <div className="flex items-center gap-1.5">
               <StoreSearch />
               <HeaderCartLink />
-              <Link
-                href={session ? "/account" : "/login"}
-                aria-label={session ? "حساب من" : "ورود به حساب"}
-                className="hidden min-h-12 min-w-12 items-center justify-center gap-2 rounded-control border border-tart-line bg-tart-surface px-3 text-tart-ink transition-colors hover:border-tart-accent/40 hover:text-tart-accent-strong md:inline-flex"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4.5 20c1.2-3.5 4-5.5 7.5-5.5s6.3 2 7.5 5.5" />
-                </svg>
-                <span className="hidden text-xs font-bold xl:inline">{session ? "حساب من" : "ورود"}</span>
-              </Link>
+              <HeaderAccountLink
+                initialSignedIn={Boolean(session)}
+                initialName={session?.customer.full_name ?? ""}
+              />
               <StoreMenu
                 isSignedIn={Boolean(session)}
                 hasApprovedB2B={hasApprovedB2B}
