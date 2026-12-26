@@ -81,8 +81,9 @@ export function flyToCart(source: HTMLElement | null, fallbackImage?: string | n
   }
 
   const { clone } = createFlyClone(source, fallbackImage);
-  const startRect = clone.getBoundingClientRect();
   document.body.appendChild(clone);
+  /* اندازه‌گیری پس از اتصال به DOM؛ پیش از آن getBoundingClientRect صفر برمی‌گرداند */
+  const startRect = clone.getBoundingClientRect();
 
   /* یک فریم صبر می‌کنیم تا سبد تازه (نوار شناور سبد) در صفحه ساخته شود */
   requestAnimationFrame(() => {
