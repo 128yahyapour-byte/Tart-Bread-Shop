@@ -51,9 +51,9 @@ export default function StoreMenu({
         return;
       }
       if (event.key === "Tab" && panelRef.current) {
-        const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), summary'
-        );
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")
+        ).filter((element) => element.tabIndex >= 0);
         if (!focusable.length) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];

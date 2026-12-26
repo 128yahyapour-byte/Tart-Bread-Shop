@@ -292,6 +292,12 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   }
 }
 
+@media (min-width: 768px) {
+  body:has(.tart-sticky-bar) footer {
+    padding-bottom: 96px;
+  }
+}
+
 /* ─── سیستم موشن هدفمند ۲۰۲۶ ───────────────────────────────────────────────
    موشن به‌عنوان وظیفه: ظاهر شدن کارت‌های محصول با اسکرول (CSS Scroll-Driven،
    بدون JS و روی GPU)، انتقال پیوستهٔ محصول↔سبد (View Transitions)، بازخورد
