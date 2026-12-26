@@ -1,8 +1,8 @@
-# مجتمع نان تارت — تصویر یکپارچهٔ پلتفرم برای اپ لیارا (۱۲۸۱۲۸)
+# مجتمع نان تارت — تصویر یکپارچهٔ پلتفرم (گردو؛ و در صورت نیاز سرور شخصی/VPS)
 # یک اپ، یک پایگاه‌داده: nginx جلوی همه چیز می‌ایستد — فروشگاه Next روی
 # 127.0.0.1:3001 از پشت پرده سرو می‌شود و سایت‌های استاتیک دیگر (حاج‌محمود،
 # وکیل، نهال، ۱۲۸ی) مستقیم از nginx. هر پروژه دامنهٔ خودش را دارد و داده‌ها
-# روی همان Postgres سرور (tart-db) با پایگاه‌داده‌های جدا تفکیک می‌شوند.
+# روی Postgres سرور با پایگاه‌داده‌های جدا تفکیک می‌شوند.
 FROM node:20-slim AS base
 WORKDIR /app
 
@@ -25,14 +25,14 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 STORE_PORT=30
 ENV UPLOAD_DIR=/data/media
 # پشتیبان‌های روزانهٔ پایگاه‌داده روی همان دیسک (gzip، ۳۰ روز)
 ENV BACKUP_DIR=/data/backups
-# nginx و supervisor و pg_dump و psql نسخهٔ ۱۸ برای Postgres 18 سرور
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends nginx supervisor curl ca-certificates gnupg \
-  && install -d /usr/share/postgresql-common/pgdg \
-  && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+# nginx و supervisor و pg_dump و psql نسخهٔ ۱۸ برای Postgres سرور
+# کلید مخزن PGDG از خود مخزن کپی می‌شود تا ساخت ایمیج به دانلود از postgresql.org وابسته نباشد
+COPY deploy/pgdg.asc /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+RUN apt-get -o Acquire::Retries=5 update \
+  && apt-get -o Acquire::Retries=5 install -y --no-install-recommends nginx supervisor ca-certificates gnupg \
   && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
-  && apt-get update \
-  && apt-get install -y --no-install-recommends postgresql-client-18 \
+  && apt-get -o Acquire::Retries=5 update \
+  && apt-get -o Acquire::Retries=5 install -y --no-install-recommends postgresql-client-18 \
   && rm -rf /var/lib/apt/lists/* \
   && rm -f /etc/nginx/sites-enabled/default /etc/nginx/nginx.conf
 RUN mkdir -p /data/media/products /data/media/payment-receipts /data/backups /var/log/supervisor
