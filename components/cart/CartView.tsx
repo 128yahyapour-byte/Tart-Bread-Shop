@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import { shakeCartDown } from "@/components/cart/flyToCart";
 import RelatedBreads from "@/components/cart/RelatedBreads";
 import HairlineFigure from "@/components/system/HairlineFigure";
 import { formatToman } from "@/lib/money";
@@ -155,7 +156,7 @@ export default function CartView() {
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-tart-charcoal/5 pt-3">
                 <div className="flex items-center gap-1 rounded-full border border-tart-charcoal/10 p-1">
-                  <button type="button" onClick={() => update(item.productId, item.qty - 1)} className="grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-tart-cream" aria-label="کم کردن">−</button>
+                  <button type="button" onClick={() => { update(item.productId, item.qty - 1); shakeCartDown(); }} className="grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-tart-cream" aria-label="کم کردن">−</button>
                   <span className="w-8 text-center font-nums text-sm font-bold">{item.qty.toLocaleString("fa-IR")}</span>
                   <button type="button" onClick={() => update(item.productId, item.qty + 1)} disabled={item.qty >= item.maxQty} className="grid h-11 w-11 place-items-center rounded-full text-lg hover:bg-tart-cream disabled:cursor-not-allowed disabled:opacity-35" aria-label="زیاد کردن">+</button>
                 </div>

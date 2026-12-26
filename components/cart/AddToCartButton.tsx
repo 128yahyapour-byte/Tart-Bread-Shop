@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
-import { flyToCart } from "@/components/cart/flyToCart";
+import { flyToCart, shakeCartDown } from "@/components/cart/flyToCart";
 
 export default function AddToCartButton({
   productId,
@@ -42,13 +42,17 @@ export default function AddToCartButton({
 
   if (existing) {
     const stepperMax = remaining >= 0 ? Math.max(1, Math.min(existing.maxQty, remaining)) : existing.maxQty;
+    const productImageSource = (button: HTMLButtonElement) =>
+      button.closest("article, [data-product-card]")?.querySelector<HTMLElement>("img") ??
+      document.querySelector<HTMLElement>("[data-product-gallery] img");
     return (
       <div className="mt-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-full border border-tart-line bg-tart-surface p-1 shadow-[inset_0_1px_0_rgba(255,255,255,.9)]">
         <button
           type="button"
-          onClick={() => {
+          onClick={(event) => {
             if (existing.qty <= 1) remove(productId);
             else update(productId, existing.qty - 1);
+            shakeCartDown();
           }}
           aria-label={existing.qty <= 1 ? "حذف از سبد" : "کم کردن"}
           className="grid h-12 w-12 flex-none place-items-center rounded-full bg-tart-cream text-lg font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark"
@@ -60,7 +64,11 @@ export default function AddToCartButton({
         </span>
         <button
           type="button"
-          onClick={() => update(productId, existing.qty + 1)}
+          onClick={(event) => {
+            const source = productImageSource(event.currentTarget);
+            flyToCart(source, image ?? null);
+            update(productId, existing.qty + 1);
+          }}
           disabled={existing.qty >= stepperMax}
           aria-label="زیاد کردن"
           className="grid h-12 w-12 flex-none place-items-center rounded-full bg-tart-cream text-lg font-bold text-tart-charcoal transition hover:bg-tart-red/10 hover:text-tart-red-dark disabled:cursor-not-allowed disabled:opacity-35"

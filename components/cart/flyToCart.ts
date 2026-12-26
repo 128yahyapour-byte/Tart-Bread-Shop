@@ -20,10 +20,9 @@ function isUsableTarget(element: HTMLElement): boolean {
 }
 
 /** سبد خرید مقصد: اول نوار شناور، بعد ناوبری پایین موبایل، در نهایت آیکن سربرگ */
-export function findCartTarget(): HTMLElement | null {
+export function findCartTarget(order: string[] = ["bar", "nav", "header"]): HTMLElement | null {
   if (typeof document === "undefined") return null;
   const targets = Array.from(document.querySelectorAll<HTMLElement>(`[${TARGET_ATTR}]`));
-  const order = ["bar", "nav", "header"];
   for (const kind of order) {
     const match = targets.find((element) => element.getAttribute(TARGET_ATTR) === kind && isUsableTarget(element));
     if (match) return match;
@@ -31,12 +30,21 @@ export function findCartTarget(): HTMLElement | null {
   return targets.find(isUsableTarget) ?? null;
 }
 
-function bumpTarget(target: HTMLElement) {
-  target.classList.remove("tart-cart-bump");
+function bumpTarget(target: HTMLElement, kind: "bump" | "shake" = "bump") {
+  const className = kind === "shake" ? "tart-cart-shake" : "tart-cart-bump";
+  target.classList.remove("tart-cart-bump", "tart-cart-shake");
   /* اجازه می‌دهیم انیمیشن قبلی پاک شود و دوباره از صفر اجرا شود */
   void target.offsetWidth;
-  target.classList.add("tart-cart-bump");
-  window.setTimeout(() => target.classList.remove("tart-cart-bump"), 520);
+  target.classList.add(className);
+  window.setTimeout(() => target.classList.remove(className), 520);
+}
+
+/** وقتی یک عدد از سبد کم می‌شود، سبد یک تکون کوتاه می‌خورد */
+export function shakeCartDown(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (prefersReducedMotion()) return;
+  const target = findCartTarget(["nav", "bar", "header"]);
+  if (target) bumpTarget(target, "shake");
 }
 
 function createFlyClone(source: HTMLElement | null, fallbackImage?: string | null) {

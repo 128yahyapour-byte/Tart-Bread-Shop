@@ -108,11 +108,6 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
             aria-label={`افزودن سریع ${product.name} به سبد`}
           >
             {media}
-            <span className={styles.mediaPlus} aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
           </button>
         ) : (
           <Link href={href} className={styles.productMedia} aria-label={`مشاهدهٔ ${product.name}`}>

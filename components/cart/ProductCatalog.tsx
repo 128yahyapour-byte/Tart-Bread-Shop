@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent, type PointerEvent } from "react";
 import { formatToman, faNumber } from "@/lib/money";
 import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
@@ -259,6 +259,25 @@ export default function ProductCatalog({
     window.setTimeout(() => setAdded(false), 1500);
   }
 
+  /* افزودن سریع از دکمهٔ «+ افزودن» ردیف محصول: تصویر نان به سبد پرواز می‌کند */
+  function quickAddRow(product: CatalogProduct, event: MouseEvent<HTMLButtonElement>) {
+    const cap = product.remaining < 0 ? product.maxQty : Math.min(product.maxQty, product.remaining);
+    if (product.price <= 0 || cap < product.minQty) {
+      openSheet(product, event.currentTarget);
+      return;
+    }
+    const source = event.currentTarget.closest("article")?.querySelector<HTMLElement>("img") ?? null;
+    flyToCart(source, product.imageUrl);
+    add({
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      price: product.price,
+      maxQty: cap,
+      image: product.imageUrl
+    }, product.minQty);
+  }
+
   const activeProduct = sheetProduct;
   const hasActiveFilters = Boolean(filters.q || filters.category || filters.availability || filters.min || filters.max || filters.sort !== "featured");
   const activeCategory = filters.category || "";
@@ -432,7 +451,7 @@ export default function ProductCatalog({
                         <button
                           type="button"
                           className={`${styles.addButton} motion-press`}
-                          onClick={(event) => openSheet(product, event.currentTarget)}
+                          onClick={(event) => quickAddRow(product, event)}
                           aria-label={`افزودن ${product.name} به سبد`}
                         >
                           <span className={styles.addIcon} aria-hidden="true">+</span>

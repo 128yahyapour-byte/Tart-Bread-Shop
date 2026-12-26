@@ -1007,3 +1007,34 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
     animation: none;
   }
 }
+
+
+/* وقتی یک عدد از سبد کم می‌شود: تکون کوتاه سبد */
+@keyframes tart-cart-shake {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+  18% {
+    transform: translateX(-3px) scale(.96);
+  }
+  42% {
+    transform: translateX(3px) scale(.96);
+  }
+  68% {
+    transform: translateX(-2px) scale(.99);
+  }
+  86% {
+    transform: translateX(1px) scale(1);
+  }
+}
+
+.tart-cart-shake {
+  animation: tart-cart-shake 400ms ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tart-cart-shake {
+    animation: none;
+  }
+}
