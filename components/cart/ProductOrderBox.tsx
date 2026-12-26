@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart/CartProvider";
+import { flyToCart } from "@/components/cart/flyToCart";
 import { formatToman } from "@/lib/money";
 
 /** جعبهٔ سفارش در صفحهٔ محصول: تعداد، موجودی زنده و افزودن به سبد */
@@ -88,6 +89,8 @@ export default function ProductOrderBox({
         type="button"
         disabled={!canOrder}
         onClick={() => {
+          const source = document.querySelector<HTMLElement>("[data-product-gallery] img");
+          flyToCart(source, image ?? null);
           add({ productId, slug, name, price, maxQty: limit, image }, qty);
           setStatus({ type: "ok", text: "به سبد اضافه شد" });
           window.setTimeout(() => setStatus(null), 2500);

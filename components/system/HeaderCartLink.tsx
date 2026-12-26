@@ -12,6 +12,7 @@ export default function HeaderCartLink() {
     <Link
       href="/cart"
       data-view-transition="product-cart"
+      data-cart-target="header"
       aria-label={showCount ? `سبد خرید، ${faNumber(count)} قلم` : "سبد خرید"}
       className="relative hidden min-h-12 min-w-12 items-center justify-center gap-2 rounded-control border border-tart-line bg-tart-surface px-3 text-tart-ink transition-colors duration-200 hover:border-tart-accent/40 hover:text-tart-accent-strong md:inline-flex"
     >

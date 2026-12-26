@@ -48,6 +48,7 @@ export default function ProductGallery({
   return (
     <div className="space-y-3">
       <div
+        data-product-gallery
         className="relative overflow-hidden rounded-panel border border-tart-line bg-tart-surface shadow-soft"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}

@@ -34,6 +34,7 @@ export default function StoreCartBar() {
       <Link
         href="/cart"
         data-view-transition="product-cart"
+        data-cart-target="bar"
         className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-tart-line bg-tart-surface px-3 text-[13px] font-bold text-tart-ink transition-colors hover:border-tart-accent/40"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 flex-none">

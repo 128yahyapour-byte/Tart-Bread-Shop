@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { faNumber, formatToman } from "@/lib/money";
 import { breadSrcSet } from "@/lib/images";
 import { shopHomeCopy } from "@/lib/shop-content";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { useCart } from "@/components/cart/CartProvider";
+import { flyToCart } from "@/components/cart/flyToCart";
 import HairlineFigure from "@/components/system/HairlineFigure";
 import styles from "./HomeShop.module.css";
 
@@ -55,28 +57,73 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
   const stock = stockLabel(product);
   const href = `/products/${product.slug}`;
   const badge = product.isFeatured ? "ویژهٔ تارت" : product.isNew ? "تازه" : product.isPopular ? "محبوب" : null;
+  const { add } = useCart();
+  const canQuickAdd = product.price > 0 && product.availableToday && product.remaining !== 0 && (product.remaining < 0 || product.remaining >= product.minQty);
+
+  /* کلیک روی تصویر نان: افزودن سریع به سبد با انیمیشن پرواز تصویر به داخل سبد */
+  function quickAdd(event: MouseEvent<HTMLButtonElement>) {
+    if (!canQuickAdd) return;
+    const source = event.currentTarget.querySelector("img");
+    flyToCart(source, product.imageUrl);
+    add(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        maxQty: Math.max(1, Math.min(product.maxQty, product.remaining < 0 ? product.maxQty : product.remaining)),
+        image: product.imageUrl
+      },
+      product.minQty
+    );
+  }
+
+  const media = (
+    <>
+      {product.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={product.imageUrl}
+          srcSet={breadSrcSet(product.imageUrl)}
+          sizes="96px"
+          alt={product.imageAlt}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span className={styles.imageFallback}>نان تارت</span>
+      )}
+      {badge && <span className={styles.mediaBadge}>{badge}</span>}
+    </>
+  );
+
   return (
     <article className={styles.productCard}>
-      <Link href={href} className={styles.productLink} aria-label={`مشاهدهٔ ${product.name}`}>
-        <span className={styles.productMedia}>
-          {product.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.imageUrl}
-              srcSet={breadSrcSet(product.imageUrl)}
-              sizes="96px"
-              alt={product.imageAlt}
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <span className={styles.imageFallback}>نان تارت</span>
-          )}
-          {badge && <span className={styles.mediaBadge}>{badge}</span>}
-        </span>
-        <span className={styles.productInfo}>
+      <div className={styles.productRowTop}>
+        {canQuickAdd ? (
+          <button
+            type="button"
+            onClick={quickAdd}
+            className={`${styles.productMedia} ${styles.mediaQuickAdd}`}
+            aria-label={`افزودن سریع ${product.name} به سبد`}
+          >
+            {media}
+            <span className={styles.mediaPlus} aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+          </button>
+        ) : (
+          <Link href={href} className={styles.productMedia} aria-label={`مشاهدهٔ ${product.name}`}>
+            {media}
+          </Link>
+        )}
+        <div className={styles.productInfo}>
           {product.categoryName && <span className={styles.categoryChip}>{product.categoryName}</span>}
-          <h2 className={styles.productName}>{product.name}</h2>
+          <h2 className={styles.productName}>
+            <Link href={href} className={styles.productNameLink}>{product.name}</Link>
+          </h2>
           {product.description && <span className={styles.productDescription}>{product.description}</span>}
           <span className={styles.priceRow}>
             {product.price > 0 ? (
@@ -89,8 +136,8 @@ function HomeProductRow({ product }: { product: HomeProduct }) {
             )}
           </span>
           <span className={`${styles.stockChip} ${styles[`stock_${stock.tone}`]}`}>{stock.text}</span>
-        </span>
-      </Link>
+        </div>
+      </div>
       <div className={styles.addWrap}>
         <AddToCartButton
           productId={product.id}

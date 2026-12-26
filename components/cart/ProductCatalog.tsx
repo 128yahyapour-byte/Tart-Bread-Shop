@@ -7,6 +7,7 @@ import { formatToman, faNumber } from "@/lib/money";
 import FavoriteButton from "@/components/cart/FavoriteButton";
 import NotifyMeButton from "@/components/cart/NotifyMeButton";
 import { useCart } from "@/components/cart/CartProvider";
+import { flyToCart } from "@/components/cart/flyToCart";
 import HairlineFigure from "@/components/system/HairlineFigure";
 import styles from "./ProductCatalog.module.css";
 
@@ -244,6 +245,8 @@ export default function ProductCatalog({
     if (!sheetProduct || sheetProduct.price <= 0 || sheetProduct.remaining === 0) return;
     const cap = sheetProduct.remaining < 0 ? sheetProduct.maxQty : Math.min(sheetProduct.maxQty, sheetProduct.remaining);
     if (cap < sheetProduct.minQty) return;
+    const source = document.querySelector<HTMLElement>("[data-product-gallery] img");
+    flyToCart(source, sheetProduct.imageUrl);
     add({
       productId: sheetProduct.id,
       slug: sheetProduct.slug,
@@ -478,7 +481,7 @@ export default function ProductCatalog({
             <button ref={closeButtonRef} type="button" className={styles.sheetClose} onClick={closeSheet} aria-label="بستن پنجرهٔ محصول">×</button>
             <div className={styles.sheetContent}>
               <div className={styles.sheetProduct}>
-                <div className={styles.sheetImage}>
+                <div className={styles.sheetImage} data-product-gallery>
                   {activeProduct.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={activeProduct.imageUrl} srcSet={activeProduct.imageSrcSet ?? undefined} sizes="(min-width: 640px) 150px, 112px" alt={activeProduct.imageAlt} />

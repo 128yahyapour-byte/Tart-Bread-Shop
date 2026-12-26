@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import { flyToCart } from "@/components/cart/flyToCart";
 
 export default function AddToCartButton({
   productId,
@@ -81,7 +82,10 @@ export default function AddToCartButton({
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={(event) => {
+        const card = event.currentTarget.closest("article, [data-product-card]");
+        const source = card?.querySelector<HTMLElement>("img") ?? document.querySelector<HTMLElement>("[data-product-gallery] img");
+        flyToCart(source, image ?? null);
         add({ productId, slug, name, price, maxQty: maxAvailable, image }, minimum);
         setAdded(true);
         window.setTimeout(() => setAdded(false), 1400);
