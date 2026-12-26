@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useCart } from "@/components/cart/CartProvider";
 import { faNumber } from "@/lib/money";
 
@@ -27,6 +28,7 @@ export default function StoreMenu({
   categories: StoreCategory[];
 }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>("breads");
   const { count, ready } = useCart();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -38,6 +40,11 @@ export default function StoreMenu({
     triggerRef.current?.focus();
   }
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  /* لایهٔ منو به بدنهٔ صفحه پرتال می‌شود تا بلور هدر و لایه‌بندی آن کادر منو را محدود نکند */
   useEffect(() => {
     if (!open) return;
     const oldOverflow = document.body.style.overflow;
@@ -149,8 +156,10 @@ export default function StoreMenu({
         </svg>
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="store-menu-title">
+      {open &&
+        mounted &&
+        createPortal(
+          <div className="store-portal fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="store-menu-title">
           <button
             type="button"
             aria-label="بستن منوی سایت"
@@ -277,7 +286,8 @@ export default function StoreMenu({
               تماس با مجتمع: ۰۵۱-۵۵۲۵۳۵۱۰
             </a>
           </aside>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import HairlineFigure from "@/components/system/HairlineFigure";
@@ -57,6 +58,7 @@ function SkeletonRow() {
 export default function StoreSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -100,6 +102,11 @@ export default function StoreSearch() {
   );
   const visibleResults = normalizedQuery ? results : results.slice(0, 8);
   const active = visibleResults.length ? Math.min(activeIndex, visibleResults.length - 1) : -1;
+
+  /* لایهٔ جست‌وجو به بدنهٔ صفحه پرتال می‌شود تا بلور هدر و لایه‌بندی آن کادر جست‌وجو را محدود نکند */
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
@@ -186,8 +193,10 @@ export default function StoreSearch() {
         </svg>
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="جست‌وجوی نان‌ها">
+      {open &&
+        mounted &&
+        createPortal(
+          <div className="store-portal fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="جست‌وجوی نان‌ها">
           <button
             type="button"
             onClick={close}
@@ -320,7 +329,8 @@ export default function StoreSearch() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

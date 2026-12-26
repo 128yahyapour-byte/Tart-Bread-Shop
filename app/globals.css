@@ -673,7 +673,8 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
 }
 
 /* ─── تجربهٔ فروشگاه نان تارت ۲۰۲۷ — ریشه‌های گرم‌تر، کاغذ روشن‌تر و موشن سینمایی ─── */
-.store-scope {
+.store-scope,
+.store-portal {
   --tart-red: #c91f1f;
   --tart-red-dark: #9e1717;
   --tart-red-light: #fbe6e1;
@@ -701,11 +702,14 @@ html[data-admin-theme="dark"] .admin-shell ::placeholder {
   --tart-radius-card: 18px;
   --tart-radius-panel: 26px;
   --nf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--tart-ink);
+}
+
+.store-scope {
   background-color: var(--tart-cream);
   background-image:
     radial-gradient(95% 50% at 88% -4%, rgba(200, 138, 59, 0.13), transparent 62%),
     radial-gradient(70% 46% at -4% 28%, rgba(201, 31, 31, 0.05), transparent 64%);
-  color: var(--tart-ink);
 }
 
 .store-scope ::selection {
