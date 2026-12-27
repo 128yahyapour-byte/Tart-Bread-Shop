@@ -5,7 +5,6 @@ import { faNumber } from "@/lib/money";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
-import { faNumber } from "@/lib/money";
 import type { BakeSuggestion } from "@/lib/bake-suggest";
 
 export type InventoryProduct = {

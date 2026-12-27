@@ -141,8 +141,13 @@ function NavigationRuntime() {
       });
     }
 
-    if ("requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warmRoutes, { timeout: 2200 });
+    const idleCallback = (
+      window as typeof window & {
+        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      }
+    ).requestIdleCallback;
+    if (typeof idleCallback === "function") {
+      idleId = idleCallback(warmRoutes, { timeout: 2200 });
     } else {
       warmTimer = window.setTimeout(warmRoutes, 900);
     }
