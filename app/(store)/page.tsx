@@ -5,6 +5,7 @@ import { shopHomeCopy } from "@/lib/shop-content";
 import { fallbackCategories, fallbackProducts } from "@/lib/catalog-fallback";
 import HomeShop, { type HomeProduct } from "@/components/cart/HomeShop";
 import HomeHero from "@/components/store/HomeHero";
+import BreadSpotlight from "@/components/store/BreadSpotlight";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,7 @@ export default async function HomePage() {
     <div className="mx-auto w-full max-w-5xl sm:px-5 sm:pt-5">
       <div className="bg-tart-surface shadow-[0_18px_60px_rgba(23,19,16,.07)] sm:rounded-[28px]">
         <HomeHero />
+        <BreadSpotlight products={homeProducts} />
         <HomeShop
           products={homeProducts}
           categories={categories}
