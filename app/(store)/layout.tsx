@@ -92,7 +92,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
         )}
         <main id="main" className="flex-1">{children}</main>
-        <footer data-print-hide className="mt-16 bg-[#15110e] pb-[calc(104px+env(safe-area-inset-bottom))] text-[#f8f1e4] md:pb-0">
+        <footer data-print-hide className="mt-16 hidden bg-[#15110e] pb-[calc(104px+env(safe-area-inset-bottom))] text-[#f8f1e4] md:block md:pb-0">
           <div className="mx-auto max-w-6xl px-5">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-7">
               <div>

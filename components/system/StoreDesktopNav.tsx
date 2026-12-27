@@ -157,6 +157,7 @@ export default function StoreDesktopNav({
                         <Link
                           key={category.id}
                           href={`/products?category=${encodeURIComponent(category.id)}`}
+                          prefetch={true}
                           onClick={() => setOpen(null)}
                           className="flex min-h-11 items-center rounded-[14px] px-2.5 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark"
                         >
@@ -172,6 +173,7 @@ export default function StoreDesktopNav({
                     <Link
                       key={`${menu.id}-${link.href}-${link.label}`}
                       href={link.href}
+                      prefetch={true}
                       onClick={() => setOpen(null)}
                       className="flex min-h-11 flex-col justify-center rounded-[14px] px-2.5 py-1 text-[13px] font-semibold text-tart-ink transition-colors hover:bg-tart-red/8 hover:text-tart-red-dark"
                     >

@@ -125,6 +125,57 @@ type Report = {
     worstDay: PrepTimeRow | null;
     days: PrepTimeRow[];
   };
+  posSales: {
+    orders: number;
+    revenue: number;
+    voidedOrders: number;
+    voidedAmount: number;
+    discount: number;
+    averageOrderValue: number;
+    paymentMethods: { method: string; orders: number; revenue: number }[];
+    topProducts: { name: string; quantity: number; revenue: number }[];
+    days: { date: string; label: string; orders: number; revenue: number }[];
+  };
+  couriers: {
+    deliveries: number;
+    failed: number;
+    onTime: number;
+    late: number;
+    cashCollected: number;
+    handovers: number;
+    handoverAmount: number;
+    pendingHandovers: number;
+    pendingHandoverAmount: number;
+    topCourier: {
+      courierId: string;
+      name: string;
+      deliveries: number;
+      avgReadyToPicked: number | null;
+      avgPickedToDelivered: number | null;
+      onTime: number;
+      late: number;
+      failed: number;
+      cashCollected: number;
+      handovers: number;
+      handoverAmount: number;
+      pendingHandoverAmount: number;
+    } | null;
+    couriers: {
+      courierId: string;
+      name: string;
+      deliveries: number;
+      avgReadyToPicked: number | null;
+      avgPickedToDelivered: number | null;
+      onTime: number;
+      late: number;
+      failed: number;
+      cashCollected: number;
+      handovers: number;
+      handoverAmount: number;
+      pendingHandoverAmount: number;
+    }[];
+    days: { date: string; label: string; deliveries: number; failed: number }[];
+  };
 };
 
 const methodLabels: Record<string, string> = {
@@ -607,6 +658,56 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
             ] as (string | number)[])
           ]),
       ...prepTimeRows,
+      ...(report.posSales.orders === 0 && report.posSales.voidedOrders === 0
+        ? [["فروش حضوری", "در این بازه فروش حضوری ثبت نشده است.", "", ""] as (string | number)[]]
+        : [
+            ["فروش حضوری", "تعداد فروش حضوری", report.posSales.orders, "فروش"] as (string | number)[],
+            ["فروش حضوری", "جمع فروش حضوری", report.posSales.revenue, "تومان"] as (string | number)[],
+            ["فروش حضوری", "میانگین هر فروش", report.posSales.averageOrderValue, "تومان"] as (string | number)[],
+            ["فروش حضوری", "تخفیف داده‌شده", report.posSales.discount, "تومان"] as (string | number)[],
+            ["فروش حضوری", "ابطال/مرجوعی", report.posSales.voidedOrders, `${report.posSales.voidedAmount} تومان`] as (string | number)[],
+            ...report.posSales.paymentMethods.map((method) => [
+              "فروش حضوری",
+              `روش پرداخت: ${methodLabels[method.method] ?? method.method}`,
+              method.revenue,
+              `${method.orders} فروش`
+            ] as (string | number)[]),
+            ...report.posSales.topProducts.map((product) => [
+              "فروش حضوری",
+              `محصول: ${product.name}`,
+              product.revenue,
+              `${product.quantity} عدد`
+            ] as (string | number)[]),
+            ...report.posSales.days.map((day) => [
+              "فروش حضوری",
+              `روز: ${day.label}`,
+              day.revenue,
+              `${day.orders} فروش`
+            ] as (string | number)[])
+          ]),
+      ...(report.couriers.deliveries === 0 && report.couriers.failed === 0 && report.couriers.couriers.length === 0
+        ? [["عملکرد پیک‌ها", "در این بازه تحویل پیکی ثبت نشده است.", "", ""] as (string | number)[]]
+        : [
+            ["عملکرد پیک‌ها", "تحویل‌های موفق", report.couriers.deliveries, "سفارش"] as (string | number)[],
+            ["عملکرد پیک‌ها", "تحویل به‌موقع", report.couriers.onTime, "سفارش"] as (string | number)[],
+            ["عملکرد پیک‌ها", "تحویل دیر", report.couriers.late, "سفارش"] as (string | number)[],
+            ["عملکرد پیک‌ها", "تحویل ناموفق", report.couriers.failed, "سفارش"] as (string | number)[],
+            ["عملکرد پیک‌ها", "نقد دریافت‌شده توسط پیک", report.couriers.cashCollected, "تومان"] as (string | number)[],
+            ["عملکرد پیک‌ها", "تحویل نقد به صندوق", report.couriers.handoverAmount, `در ${report.couriers.handovers} تحویل`] as (string | number)[],
+            ["عملکرد پیک‌ها", "نقد در انتظار تأیید صندوق", report.couriers.pendingHandoverAmount, `${report.couriers.pendingHandovers} تحویل`] as (string | number)[],
+            ...report.couriers.couriers.map((courier) => [
+              "عملکرد پیک‌ها",
+              `پیک: ${courier.name}`,
+              courier.deliveries,
+              `${courier.onTime} به‌موقع · ${courier.late} دیر · ${courier.failed} ناموفق · آماده تا برداشتن ${courier.avgReadyToPicked ?? "—"} دقیقه · برداشتن تا تحویل ${courier.avgPickedToDelivered ?? "—"} دقیقه · نقد ${courier.cashCollected} تومان`
+            ] as (string | number)[]),
+            ...report.couriers.days.map((day) => [
+              "عملکرد پیک‌ها",
+              `روز: ${day.label}`,
+              day.deliveries,
+              `${day.failed} ناموفق`
+            ] as (string | number)[])
+          ]),
       ...weekdays.flatMap((day) => report.heatmap[day.index].map((count, hour) => ["ساعت اوج", `${day.label} ${faNumber(hour)}:۰۰`, count, "سفارش"]))
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
@@ -1565,6 +1666,219 @@ export default function ReportsDashboard({ initialFrom, initialTo }: { initialFr
               </div>
             )}
           </article>
+        </section>
+        <section aria-labelledby="pos-sales-report-title" className="mt-6 space-y-3">
+          <div>
+            <h2 id="pos-sales-report-title" className="text-lg font-extrabold">فروش حضوری (صندوق)</h2>
+            <p className="mt-1 text-xs leading-6 text-tart-muted">فروش‌های ثبت‌شده در صندوق حضوری، تفکیک پرداخت، تخفیف و ابطال/مرجوعی.</p>
+          </div>
+          {report.posSales.orders === 0 && report.posSales.voidedOrders === 0 ? (
+            <p className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white/60 px-4 py-8 text-center text-sm text-tart-muted">
+              در این بازه فروش حضوری ثبت نشده است.
+            </p>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">تعداد فروش</span>
+                  <strong className="mt-1 block font-nums text-xl">{faNumber(report.posSales.orders)}</strong>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">جمع فروش</span>
+                  <strong className="mt-1 block font-nums text-xl text-tart-green">{formatToman(report.posSales.revenue, false)}</strong>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">میانگین هر فروش</span>
+                  <strong className="mt-1 block font-nums text-xl">{formatToman(report.posSales.averageOrderValue, false)}</strong>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">تخفیف داده‌شده</span>
+                  <strong className="mt-1 block font-nums text-xl text-tart-brown">{formatToman(report.posSales.discount, false)}</strong>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">ابطال / مرجوعی</span>
+                  <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faNumber(report.posSales.voidedOrders)}</strong>
+                  <span className="mt-1 block text-[11px] text-tart-muted">{formatToman(report.posSales.voidedAmount, false)} تومان</span>
+                </div>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className={cardClass}>
+                  <h3 className="text-sm font-extrabold">تفکیک روش پرداخت</h3>
+                  <table className="mt-2 w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2">روش</th>
+                        <th scope="col" className="py-2">فروش</th>
+                        <th scope="col" className="py-2 pl-3">مبلغ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.posSales.paymentMethods.map((method) => (
+                        <tr key={method.method} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="py-2.5 text-right font-bold">{methodLabels[method.method] ?? method.method}</th>
+                          <td className="py-2.5 font-nums">{faNumber(method.orders)}</td>
+                          <td className="py-2.5 pl-3 font-nums">{formatToman(method.revenue, false)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className={cardClass}>
+                  <h3 className="text-sm font-extrabold">نان‌های پرفروش حضوری</h3>
+                  {report.posSales.topProducts.length === 0 ? (
+                    <p className="mt-3 text-xs text-tart-muted">قلمی برای فروش حضوری ثبت نشده است.</p>
+                  ) : (
+                    <ul className="mt-2 space-y-2 text-sm">
+                      {report.posSales.topProducts.map((product) => (
+                        <li key={product.name} className="flex items-center justify-between gap-2 border-b border-tart-charcoal/5 pb-2 last:border-0">
+                          <span>{product.name}</span>
+                          <span className="font-nums text-xs text-tart-muted">{faNumber(product.quantity)} عدد · {formatToman(product.revenue, false)} تومان</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              {report.posSales.days.length > 0 && (
+                <div className={cardClass}>
+                  <h3 className="text-sm font-extrabold">روند روزانهٔ فروش حضوری</h3>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-sm">
+                      <thead>
+                        <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                          <th scope="col" className="py-2">روز</th>
+                          <th scope="col" className="py-2">فروش</th>
+                          <th scope="col" className="py-2 pl-3">مبلغ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.posSales.days.map((day) => (
+                          <tr key={day.date} className="border-b border-tart-charcoal/5 last:border-0">
+                            <th scope="row" className="py-2.5 text-right font-bold">{day.label}</th>
+                            <td className="py-2.5 font-nums">{faNumber(day.orders)}</td>
+                            <td className="py-2.5 pl-3 font-nums">{formatToman(day.revenue, false)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        <section aria-labelledby="courier-report-title" className="mt-6 space-y-3">
+          <div>
+            <h2 id="courier-report-title" className="text-lg font-extrabold">عملکرد پیک‌ها</h2>
+            <p className="mt-1 text-xs leading-6 text-tart-muted">
+              تحویل هر پیک، زمان آماده تا برداشتن و برداشتن تا تحویل، تحویل به‌موقع و دیر، تحویل ناموفق و تسویهٔ نقد با صندوق.
+            </p>
+          </div>
+          {report.couriers.deliveries === 0 && report.couriers.failed === 0 && report.couriers.couriers.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white/60 px-4 py-8 text-center text-sm text-tart-muted">
+              در این بازه سفارشی به پیک سپرده نشده است.
+            </p>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">تحویل موفق</span>
+                  <strong className="mt-1 block font-nums text-xl text-tart-green">{faNumber(report.couriers.deliveries)}</strong>
+                  <span className="mt-1 block text-[11px] text-tart-muted">
+                    {faNumber(report.couriers.onTime)} به‌موقع · {faNumber(report.couriers.late)} دیر
+                  </span>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">تحویل ناموفق</span>
+                  <strong className="mt-1 block font-nums text-xl text-tart-red-dark">{faNumber(report.couriers.failed)}</strong>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">نقد دریافت‌شده</span>
+                  <strong className="mt-1 block font-nums text-xl">{formatToman(report.couriers.cashCollected, false)}</strong>
+                  <span className="mt-1 block text-[11px] text-tart-muted">تومان</span>
+                </div>
+                <div className={cardClass}>
+                  <span className="text-xs text-tart-muted">تسویه با صندوق</span>
+                  <strong className="mt-1 block font-nums text-xl">{formatToman(report.couriers.handoverAmount, false)}</strong>
+                  <span className="mt-1 block text-[11px] text-tart-muted">
+                    {faNumber(report.couriers.handovers)} تحویل · در انتظار تأیید {formatToman(report.couriers.pendingHandoverAmount, false)} تومان ({faNumber(report.couriers.pendingHandovers)})
+                  </span>
+                </div>
+              </div>
+
+              {report.couriers.topCourier && (
+                <p className="rounded-2xl bg-tart-gold/15 px-4 py-3 text-xs font-bold leading-6 text-tart-brown">
+                  بهترین پیک این بازه: {report.couriers.topCourier.name} با {faNumber(report.couriers.topCourier.deliveries)} تحویل موفق
+                  {report.couriers.topCourier.onTime > 0 ? ` (${faNumber(report.couriers.topCourier.onTime)} به‌موقع)` : ""}.
+                </p>
+              )}
+
+              <div className={cardClass}>
+                <h3 className="text-sm font-extrabold">جدول عملکرد پیک‌ها</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[820px] text-sm">
+                    <thead>
+                      <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                        <th scope="col" className="py-2 pr-1">پیک</th>
+                        <th scope="col" className="py-2">تحویل</th>
+                        <th scope="col" className="py-2">به‌موقع</th>
+                        <th scope="col" className="py-2">دیر</th>
+                        <th scope="col" className="py-2">ناموفق</th>
+                        <th scope="col" className="py-2">آماده تا برداشتن</th>
+                        <th scope="col" className="py-2">برداشتن تا تحویل</th>
+                        <th scope="col" className="py-2">نقد دریافت‌شده</th>
+                        <th scope="col" className="py-2 pl-1">در انتظار صندوق</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.couriers.couriers.map((courier) => (
+                        <tr key={courier.courierId} className="border-b border-tart-charcoal/5 last:border-0">
+                          <th scope="row" className="whitespace-nowrap py-2.5 pr-1 text-right font-bold">{courier.name}</th>
+                          <td className="py-2.5 font-nums">{faNumber(courier.deliveries)}</td>
+                          <td className="py-2.5 font-nums text-tart-green">{faNumber(courier.onTime)}</td>
+                          <td className="py-2.5 font-nums text-tart-red-dark">{faNumber(courier.late)}</td>
+                          <td className="py-2.5 font-nums">{faNumber(courier.failed)}</td>
+                          <td className="py-2.5 font-nums">{faDuration(courier.avgReadyToPicked)}</td>
+                          <td className="py-2.5 font-nums">{faDuration(courier.avgPickedToDelivered)}</td>
+                          <td className="py-2.5 font-nums">{formatToman(courier.cashCollected, false)}</td>
+                          <td className="py-2.5 pl-1 font-nums">{formatToman(courier.pendingHandoverAmount, false)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {report.couriers.days.length > 0 && (
+                <div className={cardClass}>
+                  <h3 className="text-sm font-extrabold">روند روزانهٔ تحویل پیک</h3>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-sm">
+                      <thead>
+                        <tr className="border-b border-tart-charcoal/8 text-right text-xs text-tart-muted">
+                          <th scope="col" className="py-2">روز</th>
+                          <th scope="col" className="py-2">تحویل موفق</th>
+                          <th scope="col" className="py-2 pl-3">ناموفق</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.couriers.days.map((day) => (
+                          <tr key={day.date} className="border-b border-tart-charcoal/5 last:border-0">
+                            <th scope="row" className="py-2.5 text-right font-bold">{day.label}</th>
+                            <td className="py-2.5 font-nums">{faNumber(day.deliveries)}</td>
+                            <td className="py-2.5 pl-3 font-nums text-tart-red-dark">{faNumber(day.failed)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </section>
         <p className="text-[11px] leading-6 text-tart-muted">درآمد و رتبه‌بندی خرید فقط بر اساس پرداخت‌های موفق محاسبه می‌شود؛ تعداد سفارش‌ها شامل همهٔ وضعیت‌هاست. حداکثر {faNumber(5000)} سفارش در هر بازه گزارش می‌شود.</p>
       </>}

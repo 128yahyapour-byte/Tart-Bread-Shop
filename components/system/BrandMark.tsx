@@ -5,7 +5,7 @@ import Link from "next/link";
  */
 export default function BrandMark({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="group flex min-h-12 min-w-12 items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
+    <Link href={href} prefetch={true} className="group flex min-h-12 min-w-12 items-center gap-3" aria-label="مجتمع نان تارت، صفحه اصلی">
       <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[#171310] text-[#e3b36f] shadow-[0_8px_20px_rgba(23,19,16,.18)] transition-transform duration-300 group-hover:-rotate-6">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-6 w-6">
           <path d="M16 27V9" />

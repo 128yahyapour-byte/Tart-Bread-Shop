@@ -47,7 +47,8 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
     waitTotalRes,
     waitPendingRes,
     yesterdayOrdersRes,
-    closeRes
+    closeRes,
+    failedDeliveriesRes
   ] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase
@@ -87,7 +88,12 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
       .from("daily_cash_closes")
       .select("id, closed_at, reopened_at")
       .eq("close_date", yesterday)
-      .maybeSingle()
+      .maybeSingle(),
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .not("delivery_failed_at", "is", null)
+      .in("status", ["ready", "confirmed", "baking", "out_for_delivery"])
   ]);
 
   if (newOrdersRes.error) addError("خواندن سفارش‌های در انتظار تأیید انجام نشد؛ دوباره تلاش کنید.");
@@ -235,6 +241,16 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
         href: "/admin/cash-drawer"
       });
     }
+  }
+
+  if (!failedDeliveriesRes.error && (failedDeliveriesRes.count ?? 0) > 0) {
+    rows.push({
+      key: "courier_failed_deliveries",
+      title: "تحویل ناموفق پیک در انتظار پیگیری",
+      detail: "سفارش‌هایی که پیک نتوانسته تحویل دهد و به وضعیت آماده برگشته‌اند.",
+      count: failedDeliveriesRes.count ?? 0,
+      href: "/admin/orders?status=ready"
+    });
   }
 
   /* اعتبار و اتصال پیامک فراپیامک: کمتر از ۱۰۰۰ پیامک یا قطع اتصال هشدار داده می‌شود */

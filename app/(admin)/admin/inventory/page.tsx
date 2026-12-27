@@ -4,6 +4,7 @@ import { dailyStockUsedToday, tehranToday } from "@/lib/admin/tehran";
 import { formatJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
 import InventoryManager, { type InventoryProduct } from "@/components/admin/InventoryManager";
+import { loadBakeSuggestions, type BakeSuggestion } from "@/lib/bake-suggest";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "موجودی روزانه | پنل مدیریت نان تارت", robots: { index: false, follow: false } };
@@ -13,6 +14,7 @@ export default async function AdminInventoryPage() {
   const supabase = getSupabaseAdmin();
   const today = tehranToday();
   let products: InventoryProduct[] = [];
+  let suggestions: Record<string, BakeSuggestion> = {};
   let loadError: string | null = null;
 
   if (supabase) {
@@ -48,6 +50,8 @@ export default async function AdminInventoryPage() {
         availableToday: Boolean(product.is_available_today),
         waitingCount: waitingCounts.get(product.id) ?? 0
       }));
+      const map = await loadBakeSuggestions(supabase, today).catch(() => new Map<string, BakeSuggestion>());
+      suggestions = Object.fromEntries(map.entries());
     }
   } else {
     loadError = "پایگاه‌داده متصل نیست.";
@@ -56,6 +60,7 @@ export default async function AdminInventoryPage() {
   return (
     <InventoryManager
       initialProducts={products}
+      suggestions={suggestions}
       todayLabel={formatJalali(`${today}T12:00:00+03:30`, true)}
       loadError={loadError}
       productsCountLabel={faNumber(products.length)}

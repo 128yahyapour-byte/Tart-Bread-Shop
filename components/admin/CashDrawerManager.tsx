@@ -76,6 +76,7 @@ export default function CashDrawerManager({
   const [savingClose, setSavingClose] = useState(false);
   const [reopenNote, setReopenNote] = useState("");
   const [reopening, setReopening] = useState(false);
+  const [busyHandover, setBusyHandover] = useState<string | null>(null);
   const liveTick = useAdminLiveTick();
   const loadedDate = useRef<string | null>(null);
 
@@ -102,7 +103,8 @@ export default function CashDrawerManager({
           date: result.date,
           summary: result.summary as CashDrawerSummary,
           orders: (result.orders ?? []) as CashDrawerOrder[],
-          close: (result.close ?? null) as CashDrawerClose | null
+          close: (result.close ?? null) as CashDrawerClose | null,
+          courierHandovers: (result.courierHandovers ?? []) as CashDrawerData["courierHandovers"]
         });
       })
       .catch((error) => {
@@ -126,6 +128,8 @@ export default function CashDrawerManager({
   };
   const orders = data?.orders ?? [];
   const close = data?.close ?? null;
+  const courierHandovers = data?.courierHandovers ?? [];
+  const pendingHandovers = courierHandovers.filter((handover) => handover.status === "pending");
   const isClosed = Boolean(close && !close.reopened_at);
   const expectedCash = summary.cashReceived;
   const trimmedCounted = countedCash.trim();
@@ -219,6 +223,26 @@ export default function CashDrawerManager({
     }
   }
 
+  async function confirmCourierHandover(handoverId: string) {
+    if (busyHandover) return;
+    setBusyHandover(handoverId);
+    try {
+      const response = await fetch(`/api/admin/cash-drawer/courier-handovers/${encodeURIComponent(handoverId)}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adminNote: "" })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message ?? "تأیید تحویل نقد انجام نشد.");
+      showAdminToast("ok", result.message);
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      showAdminToast("err", error instanceof Error ? error.message : "تأیید تحویل نقد انجام نشد.");
+    } finally {
+      setBusyHandover(null);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -266,6 +290,53 @@ export default function CashDrawerManager({
             </div>
           ))}
         </div>
+      )}
+
+      {courierHandovers.length > 0 && (
+        <section aria-labelledby="courier-handovers-title" className="rounded-2xl border border-tart-charcoal/8 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)] sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="courier-handovers-title" className="font-extrabold">تحویل نقد پیک‌ها به صندوق</h2>
+              <p className="mt-1 text-xs text-tart-muted">مبالغ نقدی که پیک‌ها پس از تحویل سفارش‌ها به صندوق آورده‌اند؛ با تأیید، تسویه ثبت می‌شود.</p>
+            </div>
+            <span className="rounded-full bg-tart-gold/15 px-3 py-1 text-[11px] font-bold text-tart-brown">
+              {faNumber(pendingHandovers.length)} در انتظار تأیید
+            </span>
+          </div>
+          <ul className="mt-4 space-y-2">
+            {courierHandovers.map((handover) => (
+              <li key={handover.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tart-charcoal/8 bg-tart-cream/40 px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-tart-charcoal">{handover.courierName}</p>
+                  <p className="mt-0.5 text-[11px] leading-5 text-tart-muted">
+                    {faNumber(handover.orderCount)} سفارش · {formatToman(handover.amount, false)} تومان مورد انتظار · {formatJalali(handover.createdAt, true)}
+                  </p>
+                  {handover.difference !== 0 && (
+                    <p className={`mt-0.5 text-[11px] font-bold ${handover.difference < 0 ? "text-tart-red-dark" : "text-tart-green"}`}>
+                      شمارش پیک: {formatToman(handover.countedAmount, false)} تومان · اختلاف {signedToman(handover.difference)}
+                    </p>
+                  )}
+                  {handover.note && <p className="mt-1 text-[11px] text-tart-muted">یادداشت پیک: {handover.note}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${handover.status === "confirmed" ? "bg-tart-green/10 text-tart-green" : "bg-tart-gold/15 text-tart-brown"}`}>
+                    {handover.status === "confirmed" ? "تأیید و تسویه شد" : "در انتظار تأیید صندوق"}
+                  </span>
+                  {handover.status === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => void confirmCourierHandover(handover.id)}
+                      disabled={busyHandover === handover.id}
+                      className="min-h-10 rounded-full bg-tart-green px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      {busyHandover === handover.id ? "در حال تأیید…" : "تأیید دریافت نقد"}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">

@@ -41,6 +41,7 @@ export interface BakeBoardOrder {
   status: string;
   statusLabel: string;
   customerName: string;
+  customerPhone: string | null;
   method: string;
   address: string | null;
   deliveryNotes: string | null;
@@ -82,7 +83,7 @@ export async function getBakeBoardData(
 
   const { data: orders, error } = await supabase
     .from("orders")
-    .select("id, order_number, status, customer_name, delivery_method, delivery_time_slot, delivery_address, delivery_notes, created_at")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_method, delivery_time_slot, delivery_address, delivery_notes, created_at")
     .eq("delivery_date", today)
     .in("status", [...BAKE_BOARD_STATUSES])
     .order("created_at");
@@ -93,6 +94,7 @@ export async function getBakeBoardData(
     order_number: string;
     status: string;
     customer_name: string;
+    customer_phone: string | null;
     delivery_method: string;
     delivery_time_slot: string | null;
     delivery_address: string | null;
@@ -160,6 +162,7 @@ export async function getBakeBoardData(
       status: row.status,
       statusLabel: BAKE_BOARD_STATUS_LABELS[row.status] ?? row.status,
       customerName: row.customer_name,
+      customerPhone: row.customer_phone ?? null,
       method: row.delivery_method,
       address: row.delivery_address ?? null,
       deliveryNotes: row.delivery_notes ?? null,

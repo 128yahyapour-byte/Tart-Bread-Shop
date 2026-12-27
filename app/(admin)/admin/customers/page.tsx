@@ -8,6 +8,7 @@ import { dayEndISO, dayStartISO, tehranToday } from "@/lib/admin/tehran";
 import AdminPagination from "@/components/admin/AdminPagination";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import PhoneActions from "@/components/admin/PhoneActions";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
 import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
@@ -154,7 +155,9 @@ export default async function AdminCustomersPage({
             <tr key={customer.id} className="border-b border-tart-charcoal/4 hover:bg-tart-cream/60">
               <td data-label="مشتری" data-card="primary" className="p-3">
                 <Link href={`/admin/customers/${customer.id}`} className="font-bold hover:text-tart-red">{customer.full_name}</Link>
-                <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{customer.phone}</span>
+                <span className="mt-1 block">
+                  <PhoneActions phone={customer.phone} name={customer.full_name} compact />
+                </span>
               </td>
               <td data-label="سفارش‌ها" className="p-3 font-nums text-xs">{faNumber(customer.total_orders ?? 0)}</td>
               <td data-label="مجموع خرید" data-card="amount" className="p-3 font-nums text-xs">{formatToman(customer.total_spent ?? 0, false)}</td>

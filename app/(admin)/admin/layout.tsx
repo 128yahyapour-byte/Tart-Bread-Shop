@@ -19,6 +19,7 @@ const fullNav: { group: string; items: { href: string; label: string; icon: stri
     group: "امروز",
     items: [
       { href: "/admin", label: "داشبورد", icon: "▣" },
+      { href: "/pos", label: "فروش حضوری", icon: "▤" },
       { href: "/admin/alerts", label: "هشدارهای امروز", icon: "⚠" },
       { href: "/admin/bake-board", label: "تختهٔ پخت امروز", icon: "◐" },
       { href: "/admin/cash-drawer", label: "صندوق روز", icon: "◫" }

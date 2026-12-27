@@ -176,6 +176,27 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 </li>
               )}
               {order.cancellation_reason && <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs text-tart-red-dark">دلیل لغو: {order.cancellation_reason}</li>}
+              {order.delivery_failed_reason && (
+                <li className="rounded-xl bg-tart-red/8 p-2.5 text-xs leading-6 text-tart-red-dark">
+                  تحویل ناموفق پیک: <strong>{order.delivery_failed_reason}</strong>
+                  {order.delivery_failed_at ? ` · ${formatJalali(order.delivery_failed_at, true)}` : ""}
+                  {order.delivery_proof_note ? ` — ${order.delivery_proof_note}` : ""}
+                </li>
+              )}
+              {(order.delivery_recipient_name || order.delivery_proof_path) && (
+                <li className="rounded-xl bg-tart-green/8 p-2.5 text-xs leading-6 text-tart-green">
+                  {order.delivery_recipient_name ? <>تحویل به <strong>{order.delivery_recipient_name}</strong></> : "تحویل‌شده"}
+                  {order.delivery_proof_note ? ` — ${order.delivery_proof_note}` : ""}
+                  {order.delivery_proof_path ? (
+                    <>
+                      {" · "}
+                      <a href={`/api/delivery-proof/${order.id}`} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">
+                        دیدن عکس تحویل
+                      </a>
+                    </>
+                  ) : null}
+                </li>
+              )}
               <li className="text-xs text-tart-muted">
                 روش پرداخت: {methodLabels[order.payment_method] ?? order.payment_method}
                 {order.payment_method === "online" && order.payment_authority?.startsWith?.("TEST-") && (

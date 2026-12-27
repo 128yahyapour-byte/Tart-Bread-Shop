@@ -3,6 +3,8 @@ import { requireApiAdmin, isGuardError } from "@/lib/auth/api";
 import { logAdminAction } from "@/lib/auth/audit";
 import { requestMeta } from "@/lib/auth/request";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { evaluateCourierAvailability } from "@/lib/courier-rules";
+import { notifyCourierAssignment } from "@/lib/courier-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, status, delivery_method, delivery_person_id")
+    .select("id, order_number, status, delivery_method, delivery_person_id, delivery_time_slot, delivery_date, delivery_address, delivery_zone_id")
     .eq("id", params.id)
     .maybeSingle();
   if (!order) return NextResponse.json({ ok: false, message: "سفارش پیدا نشد." }, { status: 404 });
@@ -36,12 +38,28 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (courierId) {
     const { data: courier } = await supabase
       .from("delivery_persons")
-      .select("id, full_name, is_active")
+      .select("id, full_name, is_active, work_days, shift_start, shift_end, zone_ids, max_concurrent")
       .eq("id", courierId)
       .maybeSingle();
     if (!courier) return NextResponse.json({ ok: false, message: "پیک انتخاب‌شده پیدا نشد." }, { status: 404 });
     if (courier.is_active === false) {
       return NextResponse.json({ ok: false, message: "این پیک غیرفعال است؛ پیک دیگری انتخاب کنید." }, { status: 409 });
+    }
+    const { count: activeLoad } = await supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("delivery_person_id", courierId)
+      .eq("delivery_method", "courier")
+      .in("status", ["new", "confirmed", "baking", "ready", "out_for_delivery"]);
+    const availability = evaluateCourierAvailability(courier, {
+      zoneId: order.delivery_zone_id ? String(order.delivery_zone_id) : null,
+      activeLoad: activeLoad ?? 0
+    });
+    if (!availability.eligible) {
+      return NextResponse.json(
+        { ok: false, message: `${courier.full_name ?? "این پیک"} اکنون قابل سپردن نیست: ${availability.reason ?? availability.statusLabel}` },
+        { status: 409 }
+      );
     }
     courierName = String(courier.full_name ?? "");
   }
@@ -65,10 +83,19 @@ export async function POST(request: Request, { params }: { params: { id: string 
     requestMeta(request)
   );
 
+  if (courierId) {
+    await notifyCourierAssignment(supabase, courierId, {
+      orderNumber: String(order.order_number ?? ""),
+      slot: order.delivery_time_slot ? String(order.delivery_time_slot) : null,
+      address: order.delivery_address ? String(order.delivery_address) : null,
+      deliveryDate: order.delivery_date ? String(order.delivery_date) : null
+    });
+  }
+
   return NextResponse.json({
     ok: true,
     message: courierId
-      ? `سفارش «${order.order_number}» به پیک «${courierName}» سپرده شد.`
+      ? `سفارش «${order.order_number}» به پیک «${courierName}» سپرده شد.${courierId ? " پیامک اطلاع‌رسانی در صورت تنظیم کلید برای پیک ارسال می‌شود." : ""}`
       : `ارجاع پیک از سفارش «${order.order_number}» برداشته شد.`
   });
 }

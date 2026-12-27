@@ -5,6 +5,8 @@ import { faNumber } from "@/lib/money";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import { faNumber } from "@/lib/money";
+import type { BakeSuggestion } from "@/lib/bake-suggest";
 
 export type InventoryProduct = {
   id: string;
@@ -18,11 +20,13 @@ export type InventoryProduct = {
 
 export default function InventoryManager({
   initialProducts,
+  suggestions = {},
   todayLabel,
   loadError,
   productsCountLabel
 }: {
   initialProducts: InventoryProduct[];
+  suggestions?: Record<string, BakeSuggestion>;
   todayLabel: string;
   loadError: string | null;
   productsCountLabel: string;
@@ -114,6 +118,7 @@ export default function InventoryManager({
               <thead className="bg-tart-cream text-xs text-tart-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3 text-right font-bold">محصول</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">پیشنهاد پخت امروز</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">برنامهٔ روزانه</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">سفارش‌شده</th>
                   <th scope="col" className="px-4 py-3 text-right font-bold">باقی‌مانده</th>
@@ -145,6 +150,30 @@ export default function InventoryManager({
                         <span className="block font-bold">{product.name}</span>
                         <span dir="ltr" className="mt-0.5 block text-left font-latin text-[10px] font-normal text-tart-muted">{product.slug}</span>
                       </th>
+                      <td className="px-4 py-3">
+                        {suggestions[product.id]?.suggested ? (
+                          <div className="space-y-1.5">
+                            <strong className="block font-nums text-base text-tart-green">
+                              {faNumber(suggestions[product.id].suggested as number)} عدد
+                            </strong>
+                            <button
+                              type="button"
+                              onClick={() => setDrafts((current) => ({ ...current, [product.id]: String(suggestions[product.id].suggested) }))}
+                              title={suggestions[product.id].note}
+                              className="min-h-9 rounded-full border border-tart-green/30 bg-white px-3 py-1.5 text-[11px] font-bold text-tart-green transition hover:bg-tart-green/5"
+                            >
+                              استفاده از این عدد
+                            </button>
+                          </div>
+                        ) : (
+                          <span
+                            className="text-[11px] leading-5 text-tart-muted"
+                            title={suggestions[product.id]?.note ?? "برای پیشنهاد پخت، فروش دو هفتهٔ گذشتهٔ همین روز هفته لازم است."}
+                          >
+                            دادهٔ کافی نیست
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <label className="flex max-w-40 items-center gap-2">
                           <span className="sr-only">برنامهٔ روزانهٔ {product.name}</span>

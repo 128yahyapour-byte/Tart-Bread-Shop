@@ -90,6 +90,7 @@ export default function StoreBottomNav({ isSignedIn }: { isSignedIn: boolean }) 
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             data-cart-target={item.href === "/cart" ? "nav" : undefined}
             aria-current={item.active ? "page" : undefined}
             className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10px] font-bold transition-all duration-300 ${

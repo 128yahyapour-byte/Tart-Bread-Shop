@@ -15,6 +15,7 @@ import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import PhoneActions from "@/components/admin/PhoneActions";
 import {
   AdminFilterBar,
   AdminPageHeader,
@@ -243,7 +244,9 @@ export default async function AdminOrdersPage({
               </td>
               <td data-label="مشتری" className="p-3 text-xs">
                 {order.customer_name}
-                <span dir="ltr" className="block font-nums text-[10px] text-tart-muted">{order.customer_phone}</span>
+                <span className="mt-1 block">
+                  <PhoneActions phone={order.customer_phone} name={order.customer_name} compact />
+                </span>
               </td>
               <td data-label="اقلام" className="p-3 text-xs">
                 {order.itemsLabel ? (

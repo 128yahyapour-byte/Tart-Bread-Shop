@@ -33,6 +33,11 @@ const nextConfig = {
   output: "standalone",
   // باینری‌های native کتابخانهٔ sharp برای تبدیل WebP در خروجی standalone
   experimental: {
+    // کش کوتاه روتر برای جابه‌جایی بی‌درنگ میان صفحه‌های دیده‌شده و بازگشت به عقب
+    staleTimes: {
+      dynamic: 30,
+      static: 300
+    },
     outputFileTracingIncludes: {
       "/api/admin/upload": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"]
     }

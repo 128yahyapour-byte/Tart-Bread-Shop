@@ -25,7 +25,12 @@ const updateSchema = z.object({
   fullName: z.string().trim().min(2, "نام و نام خانوادگی پیک را کامل بنویسید.").max(120).optional(),
   phone: phoneSchema.optional(),
   vehicle: z.string().trim().max(60).optional(),
-  isActive: z.boolean().optional()
+  isActive: z.boolean().optional(),
+  workDays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  shiftStart: z.string().trim().regex(/^$|^\d{2}:\d{2}$/, "ساعت شروع شیفت معتبر نیست.").optional(),
+  shiftEnd: z.string().trim().regex(/^$|^\d{2}:\d{2}$/, "ساعت پایان شیفت معتبر نیست.").optional(),
+  zoneIds: z.array(z.string().uuid("محدودهٔ ارسال معتبر نیست.")).max(30).optional(),
+  maxConcurrent: z.number().int().min(1, "حداقل سقف سفارش همزمان ۱ است.").max(30, "سقف سفارش همزمان حداکثر ۳۰ است.").optional()
 });
 
 /** فهرست پیک‌های موتوری ثبت‌شده (جدول delivery_persons) */
@@ -37,18 +42,27 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("delivery_persons")
-    .select("id, full_name, phone, vehicle, is_active, created_at")
+    .select("id, full_name, phone, vehicle, is_active, work_days, shift_start, shift_end, zone_ids, max_concurrent, created_at")
     .order("full_name");
   if (error) return NextResponse.json({ ok: false, message: "فهرست پیک‌ها بارگذاری نشد." }, { status: 500 });
   return NextResponse.json({
     ok: true,
-    couriers: (data ?? []).map((row: any) => ({
-      id: String(row.id),
-      fullName: String(row.full_name ?? ""),
-      phone: String(row.phone ?? ""),
-      vehicle: row.vehicle ? String(row.vehicle) : null,
-      isActive: row.is_active !== false
-    }))
+    couriers: (data ?? []).map((row: any) => {
+      const workDays = Array.isArray(row.work_days) ? row.work_days.map(Number) : null;
+      const zoneIds = Array.isArray(row.zone_ids) ? row.zone_ids.map(String) : [];
+      return {
+        id: String(row.id),
+        fullName: String(row.full_name ?? ""),
+        phone: String(row.phone ?? ""),
+        vehicle: row.vehicle ? String(row.vehicle) : null,
+        isActive: row.is_active !== false,
+        workDays,
+        shiftStart: row.shift_start ? String(row.shift_start).slice(0, 5) : null,
+        shiftEnd: row.shift_end ? String(row.shift_end).slice(0, 5) : null,
+        zoneIds,
+        maxConcurrent: Math.max(1, Number(row.max_concurrent) || 3)
+      };
+    })
   });
 }
 
@@ -88,11 +102,11 @@ export async function PATCH(request: Request) {
 
   const parsed = updateSchema.safeParse(await request.json().catch(() => null) ?? {});
   if (!parsed.success) return NextResponse.json({ ok: false, message: zodFirstError(parsed.error) }, { status: 400 });
-  const { id, fullName, phone, vehicle, isActive } = parsed.data;
+  const { id, fullName, phone, vehicle, isActive, workDays, shiftStart, shiftEnd, zoneIds, maxConcurrent } = parsed.data;
 
   const { data: current } = await supabase
     .from("delivery_persons")
-    .select("id, full_name, phone, vehicle, is_active")
+    .select("id, full_name, phone, vehicle, is_active, work_days, shift_start, shift_end, zone_ids, max_concurrent")
     .eq("id", id)
     .maybeSingle();
   if (!current) return NextResponse.json({ ok: false, message: "پیک پیدا نشد." }, { status: 404 });
@@ -107,6 +121,14 @@ export async function PATCH(request: Request) {
   if (phone !== undefined) update.phone = phone;
   if (vehicle !== undefined) update.vehicle = vehicle || null;
   if (isActive !== undefined) update.is_active = isActive;
+  if (workDays !== undefined) update.work_days = workDays.length ? [...new Set(workDays)].sort() : null;
+  if (shiftStart !== undefined) update.shift_start = shiftStart || null;
+  if (shiftEnd !== undefined) update.shift_end = shiftEnd || null;
+  if (zoneIds !== undefined) update.zone_ids = [...new Set(zoneIds)];
+  if (maxConcurrent !== undefined) update.max_concurrent = maxConcurrent;
+  if ((shiftStart !== undefined && shiftStart) !== (shiftEnd !== undefined && shiftEnd)) {
+    return NextResponse.json({ ok: false, message: "ساعت شروع و پایان شیفت را هر دو وارد کنید یا هر دو را خالی بگذارید." }, { status: 400 });
+  }
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ ok: false, message: "تغییری برای ذخیره فرستاده نشد." }, { status: 400 });
   }
@@ -119,7 +141,7 @@ export async function PATCH(request: Request) {
     "update_courier",
     "delivery_person",
     id,
-    { full_name: current.full_name, phone: current.phone, vehicle: current.vehicle, is_active: current.is_active },
+    { full_name: current.full_name, phone: current.phone, vehicle: current.vehicle, is_active: current.is_active, work_days: current.work_days, shift_start: current.shift_start, shift_end: current.shift_end, zone_ids: current.zone_ids, max_concurrent: current.max_concurrent },
     update,
     requestMeta(request)
   );

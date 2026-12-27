@@ -11,6 +11,7 @@ export default function HeaderCartLink() {
   return (
     <Link
       href="/cart"
+      prefetch={true}
       data-view-transition="product-cart"
       data-cart-target="header"
       aria-label={showCount ? `سبد خرید، ${faNumber(count)} قلم` : "سبد خرید"}

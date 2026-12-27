@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AdminLoginForm() {
+export default function AdminLoginForm({ next }: { next?: string } = {}) {
   const router = useRouter();
+  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -30,7 +32,7 @@ export default function AdminLoginForm() {
       setMustChange(true);
       setStatus({ type: "ok", text: "ورود موفق؛ برای امنیت، رمز عبور جدید تعیین کنید." });
     } else {
-      router.push("/admin");
+      router.push(destination);
       router.refresh();
     }
   }
@@ -49,7 +51,7 @@ export default function AdminLoginForm() {
       setStatus({ type: "err", text: result.message });
       return;
     }
-    router.push("/admin");
+    router.push(destination);
     router.refresh();
   }
 
@@ -113,9 +115,9 @@ export default function AdminLoginForm() {
       <button type="submit" disabled={busy} className="w-full rounded-full bg-tart-red py-3.5 font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60">
         {busy ? "…" : "ورود به پنل"}
       </button>
-      <a href="/admin/forgot-password" className="block text-center text-xs font-bold text-tart-red-dark">
+      <Link href="/admin/forgot-password" className="block text-center text-xs font-bold text-tart-red-dark">
         رمز عبور را فراموش کرده‌اید؟ بازیابی با کد پیامکی
-      </a>
+      </Link>
       <p className="rounded-xl bg-tart-charcoal/4 p-3 text-right text-[11px] leading-6 text-tart-muted">
         امنیت: بعد از ۵ تلاش ناموفق، حساب ۱۵ دقیقه قفل می‌شود. تمام اقدامات در پنل ثبت و قابل پیگیری است.
       </p>

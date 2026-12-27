@@ -145,6 +145,17 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ]
   },
   {
+    id: "pos",
+    label: "فروش حضوری",
+    description: "پنل صندوق پیشخوان، ثبت فروش حضوری، رسید، ابطال و بستن شیفت",
+    permissions: [
+      { key: "pos.sell", label: "فروش حضوری در صندوق", defaultRole: "staff" },
+      { key: "pos.void", label: "ابطال و مرجوعی فروش حضوری", defaultRole: "staff" },
+      { key: "pos.shift", label: "بازکردن و بستن شیفت صندوق حضوری", defaultRole: "staff" },
+      { key: "pos.discount", label: "تخفیف دستی در فروش حضوری", defaultRole: "admin" }
+    ]
+  },
+  {
     id: "cash_drawer",
     label: "صندوق روز",
     description: "نقد دریافت‌شده، تحویل به پیک، بستن و بازگشایی حساب روز",
@@ -352,6 +363,7 @@ export function normalizeStoredPermissions(value: unknown): string[] | null {
 export function navPermissionForHref(href: string): string | null {
   switch (href) {
     case "/admin": return "dashboard.view";
+    case "/pos": return "pos.sell";
     case "/admin/products": return "products.view";
     case "/admin/inventory": return "inventory.view";
     case "/admin/waste": return "waste.view";
@@ -416,6 +428,7 @@ function apiPermission(pathname: string, method: string): string | null {
     if (verb === "GET" && segments.length === 1) return "cash_drawer.view";
     if (segments.includes("close")) return "cash_drawer.close";
     if (segments.includes("reopen")) return "cash_drawer.reopen";
+    if (segments.includes("courier-handovers")) return "cash_drawer.mark";
     return "cash_drawer.mark";
   }
   if (first === "bake-board") return verb === "GET" ? "bake_board.view" : "bake_board.status";
@@ -435,6 +448,12 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "bakeries") return verb === "GET" ? "bakeries.view" : "bakeries.edit";
   if (first === "couriers") return verb === "GET" ? "orders.view" : "orders.status";
   if (first === "b2b" || first === "b2b-settings") return "wholesale.manage";
+  if (first === "pos") {
+    if (verb === "GET") return "pos.sell";
+    if (segments.includes("shift")) return "pos.shift";
+    if (segments.includes("void")) return "pos.void";
+    return "pos.discount";
+  }
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
   if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
   if (first === "settings") return verb === "GET" ? "settings.view" : "settings.edit";

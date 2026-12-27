@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import ServiceWorkerRegister from "./ServiceWorkerRegister";
+import AppNavigation from "@/components/system/AppNavigation";
 import ThemeInit from "@/modules/shared/ThemeInit";
 import { businessJsonLd, safeJsonLd } from "@/lib/seo";
 import "./globals.css";
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeInit />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(businessJsonLd()) }} />
         <ServiceWorkerRegister />
+        <AppNavigation />
         {children}
       </body>
     </html>

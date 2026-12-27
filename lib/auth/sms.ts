@@ -105,7 +105,7 @@ export function withSmsFooter(message: string): string {
 export async function sendSms(
   phone: string,
   message: string,
-  template: "otp" | "order_status" | "manual" | "subscription" | "waitlist" | "review_reminder" | "wholesale_reminder" | "b2b_weekly" = "otp",
+  template: "otp" | "order_status" | "manual" | "subscription" | "waitlist" | "review_reminder" | "wholesale_reminder" | "b2b_weekly" | "courier" = "otp",
   options?: { ignoreOptOut?: boolean }
 ): Promise<{ sent: boolean; providerRef?: string }> {
   const supabase = getSupabaseAdmin();

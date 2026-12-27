@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import { COURIER_WEEKDAYS } from "@/lib/courier-rules";
 
 export interface AdminCourier {
   id: string;
@@ -11,13 +12,24 @@ export interface AdminCourier {
   phone: string;
   vehicle: string | null;
   isActive: boolean;
+  workDays: number[] | null;
+  shiftStart: string | null;
+  shiftEnd: string | null;
+  zoneIds: string[];
+  maxConcurrent: number;
 }
 
 const inputClass = "w-full rounded-xl border border-tart-charcoal/10 bg-tart-cream px-3.5 py-2.5 text-sm";
 const labelClass = "mb-1.5 block text-xs font-bold text-[#4a423a]";
 
-/** مدیریت پیک‌های موتوری: افزودن، ویرایش و فعال/غیرفعال‌کردن حساب پنل /courier */
-export default function CouriersManager({ couriers }: { couriers: AdminCourier[] }) {
+/** مدیریت پیک‌های موتوری: افزودن، ویرایش، فعال/غیرفعال‌کردن و شیفت/محدوده/ظرفیت حساب پنل /courier */
+export default function CouriersManager({
+  couriers,
+  zones = []
+}: {
+  couriers: AdminCourier[];
+  zones?: { id: string; name: string }[];
+}) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -27,6 +39,11 @@ export default function CouriersManager({ couriers }: { couriers: AdminCourier[]
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editVehicle, setEditVehicle] = useState("");
+  const [editWorkDays, setEditWorkDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
+  const [editShiftStart, setEditShiftStart] = useState("");
+  const [editShiftEnd, setEditShiftEnd] = useState("");
+  const [editZoneIds, setEditZoneIds] = useState<string[]>([]);
+  const [editMaxConcurrent, setEditMaxConcurrent] = useState("3");
 
   async function request(url: string, method: "POST" | "PATCH", body: unknown, key: string) {
     setBusy(key);
@@ -67,15 +84,39 @@ export default function CouriersManager({ couriers }: { couriers: AdminCourier[]
     setEditName(courier.fullName);
     setEditPhone(courier.phone);
     setEditVehicle(courier.vehicle ?? "");
+    setEditWorkDays(courier.workDays && courier.workDays.length ? courier.workDays : [0, 1, 2, 3, 4, 5, 6]);
+    setEditShiftStart(courier.shiftStart ?? "");
+    setEditShiftEnd(courier.shiftEnd ?? "");
+    setEditZoneIds(courier.zoneIds ?? []);
+    setEditMaxConcurrent(String(courier.maxConcurrent || 3));
   }
 
   async function saveEdit(event: FormEvent) {
     event.preventDefault();
     if (!editing) return;
+    const maxConcurrent = Number(editMaxConcurrent);
+    if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 30) {
+      showAdminToast("err", "سقف سفارش‌های همزمان باید عددی بین ۱ تا ۳۰ باشد.");
+      return;
+    }
+    if (Boolean(editShiftStart) !== Boolean(editShiftEnd)) {
+      showAdminToast("err", "ساعت شروع و پایان شیفت را هر دو وارد کنید یا هر دو را خالی بگذارید.");
+      return;
+    }
     const ok = await request(
       "/api/admin/couriers",
       "PATCH",
-      { id: editing.id, fullName: editName, phone: editPhone, vehicle: editVehicle },
+      {
+        id: editing.id,
+        fullName: editName,
+        phone: editPhone,
+        vehicle: editVehicle,
+        workDays: editWorkDays,
+        shiftStart: editShiftStart,
+        shiftEnd: editShiftEnd,
+        zoneIds: editZoneIds,
+        maxConcurrent
+      },
       `edit:${editing.id}`
     );
     if (ok) setEditing(null);
@@ -130,11 +171,83 @@ export default function CouriersManager({ couriers }: { couriers: AdminCourier[]
             {couriers.map((courier) => (
               <li key={courier.id} className="rounded-xl border border-tart-charcoal/8 p-3">
                 {editing?.id === courier.id ? (
-                  <form onSubmit={(event) => void saveEdit(event)} className="grid gap-2 sm:grid-cols-3">
-                    <input value={editName} onChange={(event) => setEditName(event.target.value)} className={inputClass} required />
-                    <input dir="ltr" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} className={`${inputClass} text-left`} required />
-                    <input value={editVehicle} onChange={(event) => setEditVehicle(event.target.value)} className={inputClass} placeholder="وسیله" />
-                    <div className="flex gap-2 sm:col-span-3">
+                  <form onSubmit={(event) => void saveEdit(event)} className="space-y-3">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <label className="block">
+                        <span className={labelClass}>نام و نام خانوادگی</span>
+                        <input value={editName} onChange={(event) => setEditName(event.target.value)} className={inputClass} required />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>شمارهٔ موبایل</span>
+                        <input dir="ltr" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} className={`${inputClass} text-left`} required />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>وسیله</span>
+                        <input value={editVehicle} onChange={(event) => setEditVehicle(event.target.value)} className={inputClass} placeholder="وسیله" />
+                      </label>
+                    </div>
+                    <div className="rounded-xl border border-tart-charcoal/8 bg-tart-cream/50 p-3">
+                      <p className="mb-2 text-xs font-extrabold">شیفت، محدوده و ظرفیت همزمان</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <span className={labelClass}>روزهای کاری</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {COURIER_WEEKDAYS.map((day) => {
+                              const active = editWorkDays.includes(day.index);
+                              return (
+                                <button
+                                  key={day.index}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setEditWorkDays((current) => active ? current.filter((item) => item !== day.index) : [...current, day.index])}
+                                  className={`min-h-9 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${active ? "border-tart-red bg-tart-red text-white" : "border-tart-charcoal/12 bg-white text-tart-charcoal"}`}
+                                >
+                                  {day.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 text-[10px] leading-5 text-tart-muted">اگر روزی انتخاب نشود، پیک همهٔ روزها در شیفت محسوب می‌شود.</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="block">
+                            <span className={labelClass}>شروع شیفت</span>
+                            <input type="time" dir="ltr" value={editShiftStart} onChange={(event) => setEditShiftStart(event.target.value)} className={inputClass} />
+                          </label>
+                          <label className="block">
+                            <span className={labelClass}>پایان شیفت</span>
+                            <input type="time" dir="ltr" value={editShiftEnd} onChange={(event) => setEditShiftEnd(event.target.value)} className={inputClass} />
+                          </label>
+                          <label className="col-span-2 block">
+                            <span className={labelClass}>سقف سفارش همزمان</span>
+                            <input type="number" min={1} max={30} dir="ltr" value={editMaxConcurrent} onChange={(event) => setEditMaxConcurrent(event.target.value)} className={inputClass} />
+                          </label>
+                        </div>
+                      </div>
+                      {zones.length > 0 && (
+                        <div className="mt-3">
+                          <span className={labelClass}>محدوده‌های تحویل تحت پوشش</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {zones.map((zone) => {
+                              const active = editZoneIds.includes(zone.id);
+                              return (
+                                <button
+                                  key={zone.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setEditZoneIds((current) => active ? current.filter((item) => item !== zone.id) : [...current, zone.id])}
+                                  className={`min-h-9 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${active ? "border-tart-green bg-tart-green text-white" : "border-tart-charcoal/12 bg-white text-tart-charcoal"}`}
+                                >
+                                  {zone.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 text-[10px] leading-5 text-tart-muted">اگر محدوده‌ای انتخاب نشود، پیک همهٔ محدوده‌ها را می‌پذیرد.</p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
                       <button type="submit" disabled={busy === `edit:${courier.id}`} className="rounded-full bg-tart-green px-5 py-2 text-xs font-bold text-white disabled:opacity-50">
                         ذخیره
                       </button>

@@ -190,6 +190,7 @@ export default function StoreMenu({
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
                 href="/products"
+                prefetch={true}
                 onClick={close}
                 className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#c91f1f] px-3 text-sm font-extrabold text-white transition-colors hover:bg-[#a81b1b]"
               >
@@ -197,6 +198,7 @@ export default function StoreMenu({
               </Link>
               <Link
                 href="/cart"
+                prefetch={true}
                 onClick={close}
                 className="flex min-h-14 items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/5 px-3 text-sm font-bold text-[#f3e9da] transition-colors hover:bg-white/10"
               >
@@ -209,6 +211,7 @@ export default function StoreMenu({
               </Link>
               <Link
                 href="/track"
+                prefetch={true}
                 onClick={close}
                 className="flex min-h-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-3 text-[13px] font-semibold text-[#f3e9da] transition-colors hover:bg-white/10"
               >
@@ -216,6 +219,7 @@ export default function StoreMenu({
               </Link>
               <Link
                 href={isSignedIn ? "/account" : "/login"}
+                prefetch={true}
                 onClick={close}
                 className="flex min-h-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-3 text-[13px] font-semibold text-[#f3e9da] transition-colors hover:bg-white/10"
               >

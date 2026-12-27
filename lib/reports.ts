@@ -21,6 +21,14 @@ type ReportOrder = {
   discount_code?: string | null;
   status?: string | null;
   cancellation_reason?: string | null;
+  delivery_person_id?: string | null;
+  courier_picked_at?: string | null;
+  courier_delivered_at?: string | null;
+  delivery_date?: string | null;
+  delivery_time_slot?: string | null;
+  delivery_failed_reason?: string | null;
+  delivery_failed_at?: string | null;
+  delivered_at?: string | null;
 };
 type ReportItem = { order_id: string; product_id: string | null; product_name: string; quantity: number; line_total: number };
 
@@ -81,7 +89,7 @@ function chunks<T>(values: T[], size: number): T[][] {
 
 async function fetchOrders(supabase: DbClient, from: number, to: number, full: boolean): Promise<ReportOrder[]> {
   const ordersQuery = full
-    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_id, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code, status, cancellation_reason", { count: "exact" })
+    ? supabase.from("orders").select("id, created_at, total, payment_status, payment_method, delivery_method, customer_id, customer_name, customer_phone, source, subscription_id, discount_amount, discount_code, status, cancellation_reason, delivery_person_id, courier_picked_at, courier_delivered_at, delivery_date, delivery_time_slot, delivery_failed_reason, delivery_failed_at, delivered_at", { count: "exact" })
     : supabase.from("orders").select("id, created_at, total, payment_status", { count: "exact" });
   const { data, error, count } = await ordersQuery
     .gte("created_at", new Date(from).toISOString())
@@ -1271,6 +1279,295 @@ async function fetchNewReturningSummary(
   };
 }
 
+type PosSalesSummary = {
+  orders: number;
+  revenue: number;
+  voidedOrders: number;
+  voidedAmount: number;
+  discount: number;
+  averageOrderValue: number;
+  paymentMethods: { method: string; orders: number; revenue: number }[];
+  topProducts: { name: string; quantity: number; revenue: number }[];
+  days: { date: string; label: string; orders: number; revenue: number }[];
+};
+
+type CourierReportRow = {
+  courierId: string;
+  name: string;
+  deliveries: number;
+  avgReadyToPicked: number | null;
+  avgPickedToDelivered: number | null;
+  onTime: number;
+  late: number;
+  failed: number;
+  cashCollected: number;
+  handovers: number;
+  handoverAmount: number;
+  pendingHandoverAmount: number;
+};
+
+type CourierSummary = {
+  deliveries: number;
+  failed: number;
+  onTime: number;
+  late: number;
+  cashCollected: number;
+  handovers: number;
+  handoverAmount: number;
+  pendingHandovers: number;
+  pendingHandoverAmount: number;
+  topCourier: CourierReportRow | null;
+  couriers: CourierReportRow[];
+  days: { date: string; label: string; deliveries: number; failed: number }[];
+};
+
+/** پایان بازهٔ تحویل بر حسب ساعت تهران برای سنجش تحویل به‌موقع */
+function slotEndHour(slot: string | null | undefined): number | null {
+  const value = String(slot ?? "");
+  if (value.includes("صبح")) return 11;
+  if (value.includes("ظهر")) return 16;
+  if (value.includes("عصر")) return 21;
+  return null;
+}
+
+function tehranTimeParts(date: Date): { date: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const hour = Number(values.hour) % 24;
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    minutes: hour * 60 + (Number(values.minute) || 0)
+  };
+}
+
+/**
+ * گزارش عملکرد پیک‌ها: تعداد تحویل هر پیک، میانگین آماده→برداشتن و
+ * برداشتن→تحویل، تحویل به‌موقع/دیر، تحویل ناموفق، نقد دریافت‌شده و تسویه با
+ * صندوق، بهترین پیک و روند روزانه.
+ */
+async function fetchCourierSummary(
+  supabase: DbClient,
+  orders: ReportOrder[],
+  from: number,
+  toExclusive: number
+): Promise<CourierSummary> {
+  const empty: CourierSummary = {
+    deliveries: 0,
+    failed: 0,
+    onTime: 0,
+    late: 0,
+    cashCollected: 0,
+    handovers: 0,
+    handoverAmount: 0,
+    pendingHandovers: 0,
+    pendingHandoverAmount: 0,
+    topCourier: null,
+    couriers: [],
+    days: []
+  };
+  const courierOrders = orders.filter((order) => order.delivery_method === "courier");
+  if (!courierOrders.length) return empty;
+
+  const courierIds = [...new Set(courierOrders.map((order) => order.delivery_person_id).filter((id): id is string => Boolean(id)))];
+  const names = new Map<string, string>();
+  for (const group of chunks(courierIds, 500)) {
+    const { data, error } = await supabase.from("delivery_persons").select("id, full_name").in("id", group);
+    if (error) continue;
+    for (const row of (data ?? []) as { id: string; full_name: string }[]) names.set(String(row.id), String(row.full_name ?? ""));
+  }
+
+  /* زمان رسیدن به وضعیت «آمادهٔ تحویل» برای محاسبهٔ آماده→برداشتن */
+  const readyAt = new Map<string, number>();
+  const pickedIds = courierOrders.filter((order) => order.courier_picked_at).map((order) => order.id);
+  for (let index = 0; index < pickedIds.length; index += 100) {
+    const group = pickedIds.slice(index, index + 100);
+    const { data, error } = await supabase
+      .from("order_status_history")
+      .select("order_id, created_at")
+      .in("order_id", group)
+      .eq("to_status", "ready");
+    if (error) continue;
+    for (const row of (data ?? []) as { order_id: string; created_at: string }[]) {
+      const stamp = new Date(row.created_at).getTime();
+      if (!Number.isFinite(stamp)) continue;
+      const current = readyAt.get(String(row.order_id));
+      if (current === undefined || stamp < current) readyAt.set(String(row.order_id), stamp);
+    }
+  }
+
+  type HandoverRow = { courier_id: string; amount: number; status: string };
+  const handoverRows: HandoverRow[] = [];
+  try {
+    const { data, error } = await supabase
+      .from("courier_cash_handovers")
+      .select("courier_id, amount, status")
+      .gte("created_at", new Date(from).toISOString())
+      .lt("created_at", new Date(toExclusive).toISOString());
+    if (!error && Array.isArray(data)) handoverRows.push(...((data ?? []) as HandoverRow[]));
+  } catch {
+    /* اگر جدول تحویل نقد هنوز ساخته نشده باشد، گزارش پیک بدون آن می‌آید. */
+  }
+
+  type Bucket = {
+    deliveries: number;
+    readyToPicked: { total: number; count: number };
+    pickedToDelivered: { total: number; count: number };
+    onTime: number;
+    late: number;
+    failed: number;
+    cashCollected: number;
+    handovers: number;
+    handoverAmount: number;
+    pendingHandoverAmount: number;
+  };
+  const emptyBucket = (): Bucket => ({
+    deliveries: 0,
+    readyToPicked: { total: 0, count: 0 },
+    pickedToDelivered: { total: 0, count: 0 },
+    onTime: 0,
+    late: 0,
+    failed: 0,
+    cashCollected: 0,
+    handovers: 0,
+    handoverAmount: 0,
+    pendingHandoverAmount: 0
+  });
+  const perCourier = new Map<string, Bucket>();
+  const daily = new Map<string, { deliveries: number; failed: number }>();
+  const totals = emptyBucket();
+  let pendingHandovers = 0;
+
+  for (const order of courierOrders) {
+    const courierId = order.delivery_person_id ? String(order.delivery_person_id) : "";
+    if (!courierId) continue;
+    const bucket = perCourier.get(courierId) ?? emptyBucket();
+    const deliveredStamp = order.status === "delivered"
+      ? order.courier_delivered_at ?? order.delivered_at ?? null
+      : null;
+
+    if (deliveredStamp) {
+      bucket.deliveries += 1;
+      totals.deliveries += 1;
+      const delivered = new Date(String(deliveredStamp));
+      const deliveredParts = tehranTimeParts(delivered);
+      const day = daily.get(deliveredParts.date) ?? { deliveries: 0, failed: 0 };
+      day.deliveries += 1;
+      daily.set(deliveredParts.date, day);
+
+      const pickedStamp = order.courier_picked_at ? new Date(String(order.courier_picked_at)).getTime() : NaN;
+      if (Number.isFinite(pickedStamp)) {
+        const readyStamp = readyAt.get(order.id);
+        if (readyStamp !== undefined && pickedStamp >= readyStamp) {
+          bucket.readyToPicked.total += (pickedStamp - readyStamp) / 60000;
+          bucket.readyToPicked.count += 1;
+        }
+        if (delivered.getTime() >= pickedStamp) {
+          bucket.pickedToDelivered.total += (delivered.getTime() - pickedStamp) / 60000;
+          bucket.pickedToDelivered.count += 1;
+        }
+      }
+
+      const endHour = slotEndHour(order.delivery_time_slot);
+      if (endHour !== null) {
+        const deliveryDate = order.delivery_date ? String(order.delivery_date) : "";
+        const lateByDate = Boolean(deliveryDate && deliveredParts.date > deliveryDate);
+        const lateByTime = !lateByDate && deliveredParts.minutes > endHour * 60;
+        if (lateByDate || lateByTime) {
+          bucket.late += 1;
+          totals.late += 1;
+        } else {
+          bucket.onTime += 1;
+          totals.onTime += 1;
+        }
+      }
+
+      if (order.payment_method === "cash_on_delivery" && order.payment_status === "paid") {
+        const amount = Number(order.total) || 0;
+        bucket.cashCollected += amount;
+        totals.cashCollected += amount;
+      }
+    }
+
+    if (order.delivery_failed_at) {
+      const failedStamp = new Date(String(order.delivery_failed_at)).getTime();
+      if (Number.isFinite(failedStamp) && failedStamp >= from && failedStamp < toExclusive) {
+        bucket.failed += 1;
+        totals.failed += 1;
+        const failedDay = tehranTimeParts(new Date(failedStamp)).date;
+        const day = daily.get(failedDay) ?? { deliveries: 0, failed: 0 };
+        day.failed += 1;
+        daily.set(failedDay, day);
+      }
+    }
+    perCourier.set(courierId, bucket);
+  }
+
+  for (const row of handoverRows) {
+    const bucket = perCourier.get(String(row.courier_id));
+    const amount = Number(row.amount) || 0;
+    totals.handovers += 1;
+    totals.handoverAmount += amount;
+    if (bucket) {
+      bucket.handovers += 1;
+      bucket.handoverAmount += amount;
+      if (row.status === "pending") bucket.pendingHandoverAmount += amount;
+    }
+    if (row.status === "pending") {
+      pendingHandovers += 1;
+      totals.pendingHandoverAmount += amount;
+    }
+  }
+
+  const couriers: CourierReportRow[] = [...perCourier.entries()]
+    .map(([courierId, bucket]) => ({
+      courierId,
+      name: names.get(courierId) ?? "پیک",
+      deliveries: bucket.deliveries,
+      avgReadyToPicked: bucket.readyToPicked.count ? Math.round((bucket.readyToPicked.total / bucket.readyToPicked.count) * 10) / 10 : null,
+      avgPickedToDelivered: bucket.pickedToDelivered.count ? Math.round((bucket.pickedToDelivered.total / bucket.pickedToDelivered.count) * 10) / 10 : null,
+      onTime: bucket.onTime,
+      late: bucket.late,
+      failed: bucket.failed,
+      cashCollected: bucket.cashCollected,
+      handovers: bucket.handovers,
+      handoverAmount: bucket.handoverAmount,
+      pendingHandoverAmount: bucket.pendingHandoverAmount
+    }))
+    .sort((a, b) => b.deliveries - a.deliveries || a.name.localeCompare(b.name, "fa"));
+
+  const days = [...daily.entries()]
+    .map(([date, value]) => ({
+      date,
+      label: formatJalali(new Date(`${date}T12:00:00Z`)),
+      deliveries: value.deliveries,
+      failed: value.failed
+    }))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  return {
+    deliveries: totals.deliveries,
+    failed: totals.failed,
+    onTime: totals.onTime,
+    late: totals.late,
+    cashCollected: totals.cashCollected,
+    handovers: totals.handovers,
+    handoverAmount: totals.handoverAmount,
+    pendingHandovers,
+    pendingHandoverAmount: totals.pendingHandoverAmount,
+    topCourier: couriers.find((courier) => courier.deliveries > 0) ?? null,
+    couriers,
+    days
+  };
+}
+
 export async function buildOrderReport(supabase: DbClient, fromValue: string, toValue: string) {
   const fromDate = parseJalaliDate(fromValue);
   const toDate = parseJalaliDate(toValue);
@@ -1295,9 +1592,23 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     fetchWasteFlourSummary(supabase, fromDate, toDate),
     fetchWholesaleReport(supabase, gregorianDateString(fromDate), gregorianDateString(toDate))
   ]);
-  const [newReturning, prepTime] = await Promise.all([
+  const [newReturning, prepTime, couriers] = await Promise.all([
     fetchNewReturningSummary(supabase, orders, from, toDate),
-    fetchPrepTimeSummary(supabase, orders)
+    fetchPrepTimeSummary(supabase, orders),
+    fetchCourierSummary(supabase, orders, from, toExclusive).catch((): CourierSummary => ({
+      deliveries: 0,
+      failed: 0,
+      onTime: 0,
+      late: 0,
+      cashCollected: 0,
+      handovers: 0,
+      handoverAmount: 0,
+      pendingHandovers: 0,
+      pendingHandoverAmount: 0,
+      topCourier: null,
+      couriers: [],
+      days: []
+    }))
   ]);
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
   const previousPaidOrders = previousOrders.filter((order) => order.payment_status === "paid");
@@ -1393,6 +1704,29 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
   }
 
   const items = paidOrders.length ? await fetchItems(supabase, paidOrders.map((order) => order.id)) : [];
+  const orderById = new Map(orders.map((order) => [order.id, order]));
+  const posOrders = orders.filter((order) => order.source === "pos");
+  const posActive = posOrders.filter((order) => !["cancelled", "returned"].includes(String(order.status)));
+  const posVoided = posOrders.filter((order) => ["cancelled", "returned"].includes(String(order.status)));
+  const posPaymentMap = new Map<string, { orders: number; revenue: number }>();
+  const posDailyMap = new Map<string, { orders: number; revenue: number }>();
+  const posProductTotals = new Map<string, { name: string; quantity: number; revenue: number }>();
+  let posRevenue = 0;
+  let posDiscount = 0;
+  for (const order of posActive) {
+    const amount = Number(order.total) || 0;
+    posRevenue += amount;
+    posDiscount += Number(order.discount_amount || 0);
+    const payment = posPaymentMap.get(order.payment_method) ?? { orders: 0, revenue: 0 };
+    payment.orders += 1;
+    payment.revenue += amount;
+    posPaymentMap.set(order.payment_method, payment);
+    const key = dateKey(new Date(order.created_at));
+    const day = posDailyMap.get(key) ?? { orders: 0, revenue: 0 };
+    day.orders += 1;
+    day.revenue += amount;
+    posDailyMap.set(key, day);
+  }
   const categoryNames = items.length ? await fetchCategoryNames(supabase, items) : new Map<string, string>();
   const categoryTotals = new Map<string, { revenue: number; products: number; orderIds: Set<string> }>();
   for (const item of items) {
@@ -1401,6 +1735,12 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     product.quantity += Number(item.quantity || 0);
     product.revenue += Number(item.line_total || 0);
     productTotals.set(productKey, product);
+    if (orderById.get(item.order_id)?.source === "pos") {
+      const posProduct = posProductTotals.get(productKey) ?? { name: item.product_name, quantity: 0, revenue: 0 };
+      posProduct.quantity += Number(item.quantity || 0);
+      posProduct.revenue += Number(item.line_total || 0);
+      posProductTotals.set(productKey, posProduct);
+    }
 
     const category = categoryNames.get(productKey) ?? "سایر";
     const totals = categoryTotals.get(category) ?? { revenue: 0, products: 0, orderIds: new Set<string>() };
@@ -1478,6 +1818,25 @@ export async function buildOrderReport(supabase: DbClient, fromValue: string, to
     discounts: discountSummary,
     cancelled: cancelledSummary,
     newReturning,
-    prepTime
+    prepTime,
+    posSales: {
+      orders: posActive.length,
+      revenue: posRevenue,
+      voidedOrders: posVoided.length,
+      voidedAmount: posVoided.reduce((sum, order) => sum + (Number(order.total) || 0), 0),
+      discount: posDiscount,
+      averageOrderValue: posActive.length ? Math.round(posRevenue / posActive.length) : 0,
+      paymentMethods: [...posPaymentMap.entries()].map(([method, value]) => ({ method, ...value })),
+      topProducts: [...posProductTotals.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 8),
+      days: [...posDailyMap.entries()]
+        .map(([date, value]) => ({
+          date,
+          label: formatJalali(new Date(`${date}T12:00:00Z`)),
+          orders: value.orders,
+          revenue: value.revenue
+        }))
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    } satisfies PosSalesSummary,
+    couriers
   };
 }
