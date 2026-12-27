@@ -93,7 +93,7 @@ export default async function AdminCustomersPage({
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="مشتریان"
+        title="مشتری‌ها"
         description={`${faNumber(count)} مشتری · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
       />
 

@@ -16,58 +16,58 @@ import AdminThemeToggle from "@/components/admin/AdminThemeToggle";
 /* آیکن هر بخش یکتاست؛ گروه‌ها مسیر کار روزمره را کوتاه می‌کنند */
 const fullNav: { group: string; items: { href: string; label: string; icon: string }[] }[] = [
   {
-    group: "امروز",
+    group: "نانِ امروز",
     items: [
-      { href: "/admin", label: "داشبورد", icon: "▣" },
-      { href: "/pos", label: "فروش حضوری", icon: "▤" },
-      { href: "/admin/alerts", label: "هشدارهای امروز", icon: "⚠" },
-      { href: "/admin/bake-board", label: "تختهٔ پخت امروز", icon: "◐" },
-      { href: "/admin/cash-drawer", label: "صندوق روز", icon: "◫" }
+      { href: "/admin", label: "امروز نانوایی", icon: "▣" },
+      { href: "/pos", label: "پیشخوان نانوایی", icon: "▤" },
+      { href: "/admin/alerts", label: "کارهای فوری امروز", icon: "⚠" },
+      { href: "/admin/bake-board", label: "نان‌های امروز", icon: "◐" },
+      { href: "/admin/cash-drawer", label: "صندوق امروز", icon: "◫" }
     ]
   },
   {
-    group: "فروش و سفارش",
+    group: "سفارش و پول",
     items: [
       { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
       { href: "/admin/orders/calendar", label: "تقویم سفارش‌ها", icon: "▦" },
-      { href: "/admin/couriers", label: "پیک‌های موتوری", icon: "⛟" },
+      { href: "/admin/couriers", label: "پیک‌ها", icon: "⛟" },
       { href: "/admin/subscriptions", label: "اشتراک نان", icon: "↻" },
       { href: "/admin/subscription-calendar", label: "تقویم اشتراک‌ها", icon: "◧" },
-      { href: "/admin/customers", label: "مشتریان", icon: "◉" },
-      { href: "/admin/sms", label: "پیامک‌های ارسالی", icon: "➤" },
-      { href: "/admin/sms/inbox", label: "پیامک‌های دریافتی", icon: "✉" }
+      { href: "/admin/customers", label: "مشتری‌ها", icon: "◉" },
+      { href: "/admin/sms", label: "پیامک‌های رفته", icon: "➤" },
+      { href: "/admin/sms/inbox", label: "پیامک‌های رسیده", icon: "✉" }
     ]
   },
   {
-    group: "تولید و انبار",
+    group: "نان و آرد",
     items: [
-      { href: "/admin/products", label: "محصولات", icon: "◍" },
-      { href: "/admin/inventory", label: "موجودی روزانه", icon: "▥" },
-      { href: "/admin/waste", label: "ضایعات نان", icon: "▨" },
-      { href: "/admin/flour", label: "دفتر تحویل آرد", icon: "◭" },
-      { href: "/admin/quality", label: "کنترل کیفیت نان", icon: "✓" }
+      { href: "/admin/products", label: "نان‌ها", icon: "◍" },
+      { href: "/admin/inventory", label: "پخت امروز", icon: "▥" },
+      { href: "/admin/waste", label: "نان‌های دورریز", icon: "▨" },
+      { href: "/admin/flour", label: "آردِ آورده", icon: "◭" },
+      { href: "/admin/quality", label: "کیفیت نان", icon: "✓" }
     ]
   },
   {
-    group: "بازار و محتوا",
+    group: "عمده و سایت",
     items: [
       { href: "/admin/bakeries", label: "نانوایی‌های کاشمر", icon: "⌂" },
-      { href: "/admin/b2b", label: "مرکز عمده‌فروشی", icon: "▩" },
-      { href: "/admin/discounts", label: "تخفیف‌ها", icon: "◈" },
+      { href: "/admin/b2b", label: "عمده‌فروشی", icon: "▩" },
+      { href: "/admin/discounts", label: "کد تخفیف‌ها", icon: "◈" },
       { href: "/admin/blog", label: "مجله", icon: "✎" },
-      { href: "/admin/pages", label: "صفحه‌های ثابت", icon: "❑" },
-      { href: "/admin/faqs", label: "پرسش‌های متداول", icon: "؟" },
-      { href: "/admin/testimonials", label: "بازخورد مشتریان", icon: "☆" },
-      { href: "/admin/reviews", label: "نظرهای محصولات", icon: "★" }
+      { href: "/admin/pages", label: "صفحه‌های سایت", icon: "❑" },
+      { href: "/admin/faqs", label: "سؤال‌های پرتکرار", icon: "؟" },
+      { href: "/admin/testimonials", label: "حرف مشتری‌ها", icon: "☆" },
+      { href: "/admin/reviews", label: "نظرهای روی نان‌ها", icon: "★" }
     ]
   },
   {
-    group: "مدیریت",
+    group: "کارهای مدیر",
     items: [
-      { href: "/admin/reports", label: "گزارش‌ها", icon: "⇗" },
+      { href: "/admin/reports", label: "گزارش فروش", icon: "⇗" },
       { href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
-      { href: "/admin/users", label: "حساب‌ها و دسترسی‌ها", icon: "◎" },
-      { href: "/admin/audit", label: "گزارش رویدادها", icon: "⧉" }
+      { href: "/admin/users", label: "همکارها و دسترسی‌ها", icon: "◎" },
+      { href: "/admin/audit", label: "تاریخچهٔ کارها", icon: "⧉" }
     ]
   }
 ];

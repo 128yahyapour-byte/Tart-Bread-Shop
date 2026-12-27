@@ -105,8 +105,8 @@ export default async function AdminAlertsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-bold text-tart-red-dark">پنل مدیریت</p>
-        <h1 className="mt-1 text-2xl font-extrabold">هشدارهای امروز</h1>
+        <p className="text-xs font-bold text-tart-red-dark">نان تارت</p>
+        <h1 className="mt-1 text-2xl font-extrabold">کارهای فوری امروز</h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
           هر هشدار از داده‌های موجود روی سرور حساب می‌شود؛ شمارش‌ها و پیوند هر ردیف به صفحهٔ مربوط است.
         </p>

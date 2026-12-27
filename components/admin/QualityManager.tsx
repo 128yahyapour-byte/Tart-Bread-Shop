@@ -183,7 +183,7 @@ export default function QualityManager({
     <div className="space-y-5">
       <header>
         <p className="text-xs font-bold text-tart-red-dark">کنترل کیفیت روزانه</p>
-        <h1 className="mt-1 text-2xl font-extrabold">کنترل کیفیت نان</h1>
+        <h1 className="mt-1 text-2xl font-extrabold">کیفیت نان</h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
           برای هر محصول فعال در هر روز تهران یک کنترل کیفیت ثبت کنید؛ امتیاز هر مورد از ۱ تا ۵ است و ردیف همان روز را می‌توانید ویرایش کنید.
         </p>

@@ -34,7 +34,7 @@ export default async function AdminReviewsPage({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold">نظرهای محصولات</h1>
+      <h1 className="text-2xl font-extrabold">نظرهای روی نان‌ها</h1>
       <div id="reviews-list-top">
         <ReviewsManager initial={rows} />
       </div>

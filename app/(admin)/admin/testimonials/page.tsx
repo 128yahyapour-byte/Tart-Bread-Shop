@@ -34,7 +34,7 @@ export default async function AdminTestimonialsPage({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold">بازخورد مشتریان</h1>
+      <h1 className="text-2xl font-extrabold">حرف مشتری‌ها</h1>
       <div id="testimonials-list-top">
         <TestimonialsManager initial={rows} />
       </div>

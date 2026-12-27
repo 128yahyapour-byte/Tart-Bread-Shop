@@ -181,7 +181,7 @@ export default async function AdminB2BPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-tart-red-dark">فروش عمده و صنفی</p>
-          <h1 className="mt-1 text-2xl font-extrabold">مرکز عمده‌فروشی</h1>
+          <h1 className="mt-1 text-2xl font-extrabold">عمده‌فروشی</h1>
           <p className="mt-1 text-sm text-tart-muted">
             بررسی حساب خریداران عمده، شرایط اعتباری، همهٔ سفارش‌های عمده و پرداخت‌ها در نانوایی‌های کاشمر و نمای تسویه یا
             کمیسیون هر نانوایی.

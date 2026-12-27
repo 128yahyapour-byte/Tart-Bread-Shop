@@ -220,8 +220,8 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-bold text-tart-red-dark">ثبت ورود آرد</p>
-        <h1 className="mt-1 text-2xl font-extrabold">دفتر تحویل آرد</h1>
+        <p className="text-xs font-bold text-tart-red-dark">ثبت آردِ آورده</p>
+        <h1 className="mt-1 text-2xl font-extrabold">آردِ آورده</h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
           تحویل‌های آرد هر روز تهران را با نام تأمین‌کننده، تعداد کیسه، وزن هر کیسه و شمارهٔ لات ثبت کنید؛ ردیف اشتباه را می‌توانید حذف کنید.
         </p>

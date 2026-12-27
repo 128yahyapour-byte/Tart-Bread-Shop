@@ -253,8 +253,8 @@ export default function WasteManager({
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-bold text-tart-red-dark">کنترل ضایعات روزانه</p>
-        <h1 className="mt-1 text-2xl font-extrabold">ضایعات نان</h1>
+        <p className="text-xs font-bold text-tart-red-dark">کنترل دورریز روزانه</p>
+        <h1 className="mt-1 text-2xl font-extrabold">نان‌های دورریز</h1>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
           ضایعات هر روز تهران را ثبت کنید؛ برآورد تومانی از قیمت محصول محاسبه می‌شود و ردیف اشتباه را می‌توانید حذف کنید.
         </p>

@@ -58,12 +58,12 @@ export default async function AdminSmsInboxPage({
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="پیامک‌های دریافتی"
+        title="پیامک‌های رسیده"
         description="پیام‌هایی که مشتریان به خط فرستنده فراپیامک می‌فرستند. شماره‌ای که «۱۱» یا «لغو11» بفرستد از دریافت پیامک انصراف می‌دهد و با «۱۲» دوباره فعال می‌شود."
         actions={
           <>
             <Link href="/admin/sms" className="inline-flex min-h-10 items-center rounded-xl border border-tart-charcoal/12 bg-white px-4 py-2.5 text-[11px] font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark">
-              پیامک‌های ارسالی ←
+              پیامک‌های رفته ←
             </Link>
             <SmsInboxSync />
           </>

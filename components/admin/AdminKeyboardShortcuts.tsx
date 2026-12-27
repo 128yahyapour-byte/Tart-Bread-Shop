@@ -20,15 +20,15 @@ interface ShortcutDef {
 }
 
 const SHORTCUTS: ShortcutDef[] = [
-  { prefix: "گ", key: "خ", href: "/admin", label: "داشبورد" },
+  { prefix: "گ", key: "خ", href: "/admin", label: "امروز نانوایی" },
   { prefix: "گ", key: "س", href: "/admin/orders", label: "سفارش‌ها" },
-  { prefix: "گ", key: "م", href: "/admin/customers", label: "مشتریان" },
-  { prefix: "گ", key: "ا", href: "/admin/inventory", label: "موجودی روزانه" },
-  { prefix: "g", key: "d", href: "/admin", label: "داشبورد" },
+  { prefix: "گ", key: "م", href: "/admin/customers", label: "مشتری‌ها" },
+  { prefix: "گ", key: "ا", href: "/admin/inventory", label: "پخت امروز" },
+  { prefix: "g", key: "d", href: "/admin", label: "امروز نانوایی" },
   { prefix: "g", key: "o", href: "/admin/orders", label: "سفارش‌ها" },
-  { prefix: "g", key: "p", href: "/admin/bake-board", label: "تختهٔ پخت امروز" },
-  { prefix: "g", key: "a", href: "/admin/alerts", label: "هشدارهای امروز" },
-  { prefix: "g", key: "s", href: "/admin/reports", label: "گزارش‌ها" }
+  { prefix: "g", key: "p", href: "/admin/bake-board", label: "نان‌های امروز" },
+  { prefix: "g", key: "a", href: "/admin/alerts", label: "کارهای فوری امروز" },
+  { prefix: "g", key: "s", href: "/admin/reports", label: "گزارش فروش" }
 ];
 
 const PREFIX_TIMEOUT_MS = 1200;

@@ -79,7 +79,7 @@ export default function InventoryManager({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">تولید امروز</h1>
+          <h1 className="text-2xl font-extrabold">پخت امروز</h1>
           <p className="mt-1 text-sm text-tart-muted">برنامهٔ پخت و سفارش‌های ثبت‌شده برای {todayLabel}</p>
         </div>
         <span className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold">{productsCountLabel} محصول فعال</span>

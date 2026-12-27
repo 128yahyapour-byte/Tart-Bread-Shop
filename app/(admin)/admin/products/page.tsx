@@ -64,15 +64,15 @@ export default async function AdminProductsPage({
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="محصولات"
-        description={`${faNumber(count)} محصول · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
+        title="نان‌ها"
+        description={`${faNumber(count)} نان · صفحهٔ ${faNumber(page)} از ${faNumber(pages)}`}
         actions={
           <>
             <Link href="/admin/products?status=inactive" className={`rounded-full border px-5 py-3 text-sm font-bold transition ${status === "inactive" ? "border-tart-red bg-tart-red text-white hover:bg-tart-red-dark" : "border-tart-red/25 bg-white text-tart-red-dark hover:bg-tart-red/8"}`}>
               غیرفعال‌ها
             </Link>
             <Link href={`/admin/products/${"new"}`} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white transition hover:bg-tart-red-dark">
-              افزودن محصول
+              افزودن نان
             </Link>
           </>
         }

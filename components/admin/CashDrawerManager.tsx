@@ -247,8 +247,8 @@ export default function CashDrawerManager({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold text-tart-red-dark">مدیریت نقدینگی</p>
-          <h1 className="mt-1 text-2xl font-extrabold">صندوق روز</h1>
+          <p className="text-xs font-bold text-tart-red-dark">مدیریت پول امروز</p>
+          <h1 className="mt-1 text-2xl font-extrabold">صندوق امروز</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
             جمع نقد در محل، کارت‌به‌کارت و پرداخت آنلاین روز را ببینید، دریافت نقد و تحویل پیک را علامت بزنید و حساب پایان روز را ببندید.
           </p>

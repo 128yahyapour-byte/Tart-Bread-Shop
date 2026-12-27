@@ -81,7 +81,7 @@ export default async function AuditLogPage({
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="تاریخچهٔ اقدامات"
+        title="تاریخچهٔ کارها"
         description={`${faNumber(count)} رکورد · همهٔ اقدامات مدیران با جزئیات قبل/بعد`}
       />
 

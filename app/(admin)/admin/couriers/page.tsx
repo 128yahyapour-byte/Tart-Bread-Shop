@@ -44,7 +44,7 @@ export default async function AdminCouriersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">پیک‌های موتوری</h1>
+          <h1 className="text-2xl font-extrabold">پیک‌ها</h1>
           <p className="mt-1 text-xs leading-6 text-tart-muted">
             بار کاری امروز پیک‌ها را ببینید، سفارش آماده را به پیک بسپارید و حساب پیک‌ها، شیفت، محدوده و ظرفیتشان را مدیریت کنید.
           </p>

@@ -25,28 +25,28 @@ const paymentLabels: Record<string, string> = {
 const quickLinks: { href: string; label: string; permission: string }[] = [
   { href: "/admin/orders", label: "سفارش‌ها", permission: "orders.view" },
   { href: "/admin/orders/phone", label: "ثبت سفارش تلفنی", permission: "orders.create_phone" },
-  { href: "/admin/bake-board", label: "تختهٔ پخت امروز", permission: "bake_board.view" },
-  { href: "/admin/quality", label: "کنترل کیفیت نان", permission: "quality.view" },
-  { href: "/admin/cash-drawer", label: "صندوق روز", permission: "cash_drawer.view" },
-  { href: "/admin/reports", label: "گزارش‌ها", permission: "reports.view" },
-  { href: "/admin/products", label: "محصولات", permission: "products.view" },
-  { href: "/admin/inventory", label: "موجودی روزانه", permission: "inventory.view" },
+  { href: "/admin/bake-board", label: "نان‌های امروز", permission: "bake_board.view" },
+  { href: "/admin/quality", label: "کیفیت نان", permission: "quality.view" },
+  { href: "/admin/cash-drawer", label: "صندوق امروز", permission: "cash_drawer.view" },
+  { href: "/admin/reports", label: "گزارش فروش", permission: "reports.view" },
+  { href: "/admin/products", label: "نان‌ها", permission: "products.view" },
+  { href: "/admin/inventory", label: "پخت امروز", permission: "inventory.view" },
   { href: "/admin/subscriptions", label: "اشتراک نان", permission: "subscriptions.view" },
-  { href: "/admin/customers", label: "مشتریان", permission: "customers.view" },
-  { href: "/admin/discounts", label: "تخفیف‌ها", permission: "discounts.view" },
-  { href: "/admin/waste", label: "ضایعات نان", permission: "waste.view" },
-  { href: "/admin/flour", label: "دفتر تحویل آرد", permission: "flour.view" },
+  { href: "/admin/customers", label: "مشتری‌ها", permission: "customers.view" },
+  { href: "/admin/discounts", label: "کد تخفیف‌ها", permission: "discounts.view" },
+  { href: "/admin/waste", label: "نان‌های دورریز", permission: "waste.view" },
+  { href: "/admin/flour", label: "آردِ آورده", permission: "flour.view" },
   { href: "/admin/delivery-capacity", label: "ظرفیت تحویل", permission: "delivery_capacity.view" },
   { href: "/admin/delivery-blackouts", label: "روزهای بدون تحویل", permission: "delivery_blackouts.view" },
   { href: "/admin/blog", label: "مجله", permission: "blog.view" },
-  { href: "/admin/pages", label: "صفحه‌های ثابت", permission: "pages.view" },
-  { href: "/admin/faqs", label: "پرسش‌های متداول", permission: "faqs.view" },
-  { href: "/admin/testimonials", label: "بازخورد مشتریان", permission: "testimonials.view" },
-  { href: "/admin/reviews", label: "نظرهای محصولات", permission: "reviews.view" },
+  { href: "/admin/pages", label: "صفحه‌های سایت", permission: "pages.view" },
+  { href: "/admin/faqs", label: "سؤال‌های پرتکرار", permission: "faqs.view" },
+  { href: "/admin/testimonials", label: "حرف مشتری‌ها", permission: "testimonials.view" },
+  { href: "/admin/reviews", label: "نظرهای روی نان‌ها", permission: "reviews.view" },
   { href: "/admin/settings", label: "تنظیمات", permission: "settings.view" },
-  { href: "/admin/users", label: "دسترسی تیم", permission: "users.view" },
+  { href: "/admin/users", label: "همکارها و دسترسی‌ها", permission: "users.view" },
   { href: "/admin/permissions", label: "مجوزهای دسترسی", permission: "permissions.manage" },
-  { href: "/admin/audit", label: "دفتر حسابرسی", permission: "audit.view" }
+  { href: "/admin/audit", label: "تاریخچهٔ کارها", permission: "audit.view" }
 ];
 
 type DashboardAlert = { key: string; count: number; title: string; detail: string; href: string };
@@ -181,9 +181,9 @@ export default async function AdminDashboardPage({
   ].filter((action): action is { href: string; label: string; icon: "phone" | "receipt" | "cash" | "quality" } => Boolean(action));
   const headerActions = [
     can("orders.create_phone") ? { href: "/admin/orders/phone", label: "سفارش تلفنی", primary: true } : null,
-    can("bake_board.view") ? { href: "/admin/bake-board", label: "تختهٔ پخت امروز", primary: false } : null,
-    can("cash_drawer.view") ? { href: "/admin/cash-drawer", label: "صندوق روز", primary: false } : null,
-    can("reports.view") ? { href: "/admin/reports", label: "گزارش‌ها", primary: false } : null
+    can("bake_board.view") ? { href: "/admin/bake-board", label: "نان‌های امروز", primary: false } : null,
+    can("cash_drawer.view") ? { href: "/admin/cash-drawer", label: "صندوق امروز", primary: false } : null,
+    can("reports.view") ? { href: "/admin/reports", label: "گزارش فروش", primary: false } : null
   ].filter((action): action is { href: string; label: string; primary: boolean } => Boolean(action));
 
   const alerts: DashboardAlert[] = [];
@@ -349,8 +349,8 @@ export default async function AdminDashboardPage({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold text-tart-red-dark">پنل مدیریت نان تارت</p>
-          <h1 className="mt-1 text-2xl font-extrabold">داشبورد مدیریت</h1>
+          <p className="text-xs font-bold text-tart-red-dark">نان تارت</p>
+          <h1 className="mt-1 text-2xl font-extrabold">امروز نانوایی</h1>
           <p className="mt-1 text-sm leading-6 text-tart-muted">
             خلاصهٔ امروز و ۳۰ روز اخیر · امروز {formatJalali(new Date(), true)} · {roleLabel} · {admin.full_name}
           </p>
@@ -542,7 +542,7 @@ export default async function AdminDashboardPage({
       )}
 
       {data && (
-        <SectionCard title="نیاز به توجه" hint="کارهایی که امروز منتظر اقدام شما هستند.">
+        <SectionCard title="نیاز به توجه" hint="کارهایی که امروز منتظر شما هستند.">
           {alerts.length === 0 ? (
             <p className="rounded-xl border border-dashed border-tart-green/40 bg-tart-green/8 px-4 py-3 text-sm leading-7 text-tart-green">
               همه‌چیز مرتب است؛ کاری در انتظار شما نیست.
@@ -575,12 +575,12 @@ export default async function AdminDashboardPage({
         <section aria-labelledby="today-overview-title" className="space-y-3">
           <div>
             <h2 id="today-overview-title" className="text-lg font-extrabold">امروز در یک نگاه</h2>
-            <p className="mt-0.5 text-xs text-tart-muted">سفارش‌ها، پخت، کیفیت، صندوق، ضایعات، آرد، اشتراک و ظرفیت تحویل امروز.</p>
+            <p className="mt-0.5 text-xs text-tart-muted">سفارش‌ها، پخت، کیفیت، صندوق، دورریز، آرد، اشتراک و ظرفیت تحویل امروز.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {data.bakeBoard && (
               <SectionCard
-                title="تختهٔ پخت امروز"
+                title="نان‌های امروز"
                 hint="سفارش‌های در جریان پخت به تفکیک بازهٔ تحویل"
                 href="/admin/bake-board"
               >
@@ -588,7 +588,7 @@ export default async function AdminDashboardPage({
                   {faNumber(data.bakeBoard.total)} <span className="text-xs font-bold text-tart-muted">سفارش</span>
                 </p>
                 {data.bakeBoard.total === 0 ? (
-                  <p className="mt-2 text-[11px] leading-6 text-tart-muted">سفارشی در تختهٔ پخت امروز نیست.</p>
+                  <p className="mt-2 text-[11px] leading-6 text-tart-muted">سفارشی روی تختهٔ نان امروز نیست.</p>
                 ) : (
                   <>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -609,7 +609,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.quality && (
-              <SectionCard title="کنترل کیفیت امروز" hint="میانگین امتیاز و کنترل‌های جامانده" href="/admin/quality">
+              <SectionCard title="کیفیت امروز" hint="میانگین امتیاز و کنترل‌های جامانده" href="/admin/quality">
                 <div className="flex items-baseline gap-2">
                   <p className="font-nums text-2xl font-extrabold text-tart-red-dark">{faAverage(data.quality.averageScore)}</p>
                   <span className="text-xs font-bold text-tart-muted">از ۵ · {faNumber(data.quality.count)} کنترل</span>
@@ -643,7 +643,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.cash && (
-              <SectionCard title="صندوق روز امروز" hint="نقد، کارت‌به‌کارت و پرداخت آنلاین" href="/admin/cash-drawer">
+              <SectionCard title="صندوق امروز" hint="نقد، کارت‌به‌کارت و پرداخت آنلاین" href="/admin/cash-drawer">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${data.cash.closed ? "bg-tart-green/10 text-tart-green" : "bg-tart-gold/15 text-tart-brown"}`}>
                     {data.cash.closed ? "بسته شد" : "هنوز باز است"}
@@ -713,9 +713,9 @@ export default async function AdminDashboardPage({
             )}
 
             {data.waste && (
-              <SectionCard title="ضایعات امروز" hint="تعداد و برآورد تومانی ضایعات" href="/admin/waste">
+              <SectionCard title="نان‌های دورریز امروز" hint="تعداد و برآورد تومانی دورریز" href="/admin/waste">
                 <div className="grid grid-cols-2 gap-2">
-                  <MiniStat label="تعداد ضایعات" value={faNumber(data.waste.totalPieces)} tone={data.waste.totalPieces > 0 ? "red" : "default"} />
+                  <MiniStat label="تعداد دورریز" value={faNumber(data.waste.totalPieces)} tone={data.waste.totalPieces > 0 ? "red" : "default"} />
                   <MiniStat label="برآورد تومانی" value={formatToman(data.waste.totalValue)} />
                 </div>
                 <p className="mt-2 text-[11px] text-tart-muted">{faNumber(data.waste.entries)} ردیف ثبت‌شده امروز</p>
@@ -723,7 +723,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.flour && (
-              <SectionCard title="دفتر تحویل آرد امروز" hint="کیسه‌ها و وزن آرد تحویلی" href="/admin/flour">
+              <SectionCard title="آردِ آوردهٔ امروز" hint="کیسه‌ها و وزن آرد آورده" href="/admin/flour">
                 <div className="grid grid-cols-2 gap-2">
                   <MiniStat label="تعداد کیسه‌ها" value={faNumber(data.flour.totalSacks)} />
                   <MiniStat label="وزن کل" value={`${Number(data.flour.totalWeight).toLocaleString("fa-IR")} کیلوگرم`} />
@@ -746,7 +746,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.discounts && (
-              <SectionCard title="تخفیف‌ها" hint="کدهای فعال و استفادهٔ امروز" href="/admin/discounts">
+              <SectionCard title="کد تخفیف‌ها" hint="کدهای فعال و استفادهٔ امروز" href="/admin/discounts">
                 <div className="grid grid-cols-3 gap-2">
                   <MiniStat label="کدهای فعال" value={faNumber(data.discounts.activeCodes)} tone="green" />
                   <MiniStat label="استفاده امروز" value={faNumber(data.discounts.usedToday)} />
@@ -756,7 +756,7 @@ export default async function AdminDashboardPage({
             )}
 
             {data.customers && (
-              <SectionCard title="مشتریان" hint="کل مشتریان، ویژه و مسدود" href="/admin/customers">
+              <SectionCard title="مشتری‌ها" hint="کل مشتریان، ویژه و مسدود" href="/admin/customers">
                 <div className="grid grid-cols-3 gap-2">
                   <MiniStat label="کل مشتریان" value={faNumber(data.customers.total)} />
                   <MiniStat label="ویژه" value={faNumber(data.customers.vip)} />

@@ -30,31 +30,31 @@ const roleRank: Record<AdminRole, number> = {
 export const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     id: "dashboard",
-    label: "داشبورد",
+    label: "امروز نانوایی",
     description: "نمای کلی فروش روز، سفارش‌های در انتظار و خلاصهٔ ۳۰ روز اخیر",
     permissions: [
-      { key: "dashboard.view", label: "دیدن داشبورد و خلاصهٔ فروش", defaultRole: "accountant" }
+      { key: "dashboard.view", label: "دیدن امروز نانوایی و خلاصهٔ فروش", defaultRole: "accountant" }
     ]
   },
   {
     id: "products",
-    label: "محصولات",
-    description: "فهرست، ساخت، ویرایش، تصاویر و گونه‌های محصولات نان",
+    label: "نان‌ها",
+    description: "فهرست، ساخت، ویرایش، تصاویر و گونه‌های نان‌ها",
     permissions: [
-      { key: "products.view", label: "دیدن فهرست و جزئیات محصولات", defaultRole: "staff" },
-      { key: "products.create", label: "افزودن محصول تازه", defaultRole: "staff" },
-      { key: "products.edit", label: "ویرایش مشخصات و قیمت محصول", defaultRole: "staff" },
-      { key: "products.delete", label: "غیرفعال‌کردن محصول", defaultRole: "admin" },
-      { key: "products.images", label: "مدیریت تصاویر محصول", defaultRole: "staff" },
-      { key: "products.variants", label: "مدیریت گونه‌های محصول", defaultRole: "staff" }
+      { key: "products.view", label: "دیدن فهرست و جزئیات نان‌ها", defaultRole: "staff" },
+      { key: "products.create", label: "افزودن نان تازه", defaultRole: "staff" },
+      { key: "products.edit", label: "ویرایش مشخصات و قیمت نان", defaultRole: "staff" },
+      { key: "products.delete", label: "غیرفعال‌کردن نان", defaultRole: "admin" },
+      { key: "products.images", label: "مدیریت عکس‌های نان", defaultRole: "staff" },
+      { key: "products.variants", label: "مدیریت گونه‌های نان", defaultRole: "staff" }
     ]
   },
   {
     id: "categories",
-    label: "دسته‌بندی‌ها",
+    label: "دسته‌های نان",
     description: "دسته‌های فروشگاه و ترتیب نمایش آن‌ها",
     permissions: [
-      { key: "categories.view", label: "دیدن دسته‌بندی‌ها", defaultRole: "staff" },
+      { key: "categories.view", label: "دیدن دسته‌های نان", defaultRole: "staff" },
       { key: "categories.create", label: "ساخت دستهٔ تازه", defaultRole: "staff" },
       { key: "categories.edit", label: "ویرایش و ترتیب دسته‌ها", defaultRole: "staff" },
       { key: "categories.delete", label: "حذف دسته", defaultRole: "admin" }
@@ -62,42 +62,42 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "inventory",
-    label: "موجودی روزانه",
-    description: "برنامهٔ تولید روز و باقی‌ماندهٔ موجودی هر محصول",
+    label: "پخت امروز",
+    description: "برنامهٔ پخت روز و باقی‌ماندهٔ نان هر محصول",
     permissions: [
-      { key: "inventory.view", label: "دیدن موجودی روزانه", defaultRole: "staff" },
-      { key: "inventory.edit", label: "تغییر برنامهٔ تولید روزانه", defaultRole: "staff" }
+      { key: "inventory.view", label: "دیدن پخت امروز", defaultRole: "staff" },
+      { key: "inventory.edit", label: "تغییر برنامهٔ پخت امروز", defaultRole: "staff" }
     ]
   },
   {
     id: "waste",
-    label: "ضایعات نان",
-    description: "ثبت و بررسی ضایعات روزانه به تفکیک محصول و دلیل",
+    label: "نان‌های دورریز",
+    description: "ثبت و بررسی دورریز روزانه به تفکیک نان و دلیل",
     permissions: [
-      { key: "waste.view", label: "دیدن ضایعات نان", defaultRole: "staff" },
-      { key: "waste.create", label: "ثبت ضایعات تازه", defaultRole: "staff" },
-      { key: "waste.delete", label: "حذف ردیف ضایعات", defaultRole: "staff" }
+      { key: "waste.view", label: "دیدن نان‌های دورریز", defaultRole: "staff" },
+      { key: "waste.create", label: "ثبت دورریز تازه", defaultRole: "staff" },
+      { key: "waste.delete", label: "حذف ردیف دورریز", defaultRole: "staff" }
     ]
   },
   {
     id: "flour",
-    label: "دفتر تحویل آرد",
-    description: "تحویل‌های آرد با تأمین‌کننده، تعداد کیسه، وزن و شمارهٔ لات",
+    label: "آردِ آورده",
+    description: "آردهای آورده‌شده با تأمین‌کننده، تعداد کیسه، وزن و شمارهٔ لات",
     permissions: [
-      { key: "flour.view", label: "دیدن دفتر تحویل آرد", defaultRole: "staff" },
-      { key: "flour.create", label: "ثبت تحویل آرد تازه", defaultRole: "staff" },
-      { key: "flour.delete", label: "حذف ردیف تحویل آرد", defaultRole: "staff" }
+      { key: "flour.view", label: "دیدن آردِ آورده", defaultRole: "staff" },
+      { key: "flour.create", label: "ثبت آردِ آوردهٔ تازه", defaultRole: "staff" },
+      { key: "flour.delete", label: "حذف ردیف آرد", defaultRole: "staff" }
     ]
   },
   {
     id: "quality",
-    label: "کنترل کیفیت نان",
-    description: "ثبت نمره‌های پخت و رنگ، نمک، بافت و وزن هر محصول",
+    label: "کیفیت نان",
+    description: "ثبت نمره‌های پخت و رنگ، نمک، بافت و وزن هر نان",
     permissions: [
-      { key: "quality.view", label: "دیدن کنترل کیفیت نان", defaultRole: "staff" },
-      { key: "quality.create", label: "ثبت کنترل کیفیت تازه", defaultRole: "staff" },
-      { key: "quality.edit", label: "ویرایش کنترل کیفیت", defaultRole: "staff" },
-      { key: "quality.delete", label: "حذف کنترل کیفیت", defaultRole: "staff" }
+      { key: "quality.view", label: "دیدن کیفیت نان", defaultRole: "staff" },
+      { key: "quality.create", label: "ثبت کیفیت تازه", defaultRole: "staff" },
+      { key: "quality.edit", label: "ویرایش کیفیت", defaultRole: "staff" },
+      { key: "quality.delete", label: "حذف کیفیت", defaultRole: "staff" }
     ]
   },
   {
@@ -146,10 +146,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "pos",
-    label: "فروش حضوری",
+    label: "پیشخوان نانوایی",
     description: "پنل صندوق پیشخوان، ثبت فروش حضوری، رسید، ابطال و بستن شیفت",
     permissions: [
-      { key: "pos.sell", label: "فروش حضوری در صندوق", defaultRole: "staff" },
+      { key: "pos.sell", label: "فروش حضوری در پیشخوان", defaultRole: "staff" },
       { key: "pos.void", label: "ابطال و مرجوعی فروش حضوری", defaultRole: "staff" },
       { key: "pos.shift", label: "بازکردن و بستن شیفت صندوق حضوری", defaultRole: "staff" },
       { key: "pos.discount", label: "تخفیف دستی در فروش حضوری", defaultRole: "admin" }
@@ -157,10 +157,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "cash_drawer",
-    label: "صندوق روز",
+    label: "صندوق امروز",
     description: "نقد دریافت‌شده، تحویل به پیک، بستن و بازگشایی حساب روز",
     permissions: [
-      { key: "cash_drawer.view", label: "دیدن صندوق روز", defaultRole: "staff" },
+      { key: "cash_drawer.view", label: "دیدن صندوق امروز", defaultRole: "staff" },
       { key: "cash_drawer.mark", label: "علامت نقد دریافت شد و تحویل به پیک", defaultRole: "staff" },
       { key: "cash_drawer.close", label: "بستن حساب روز", defaultRole: "staff" },
       { key: "cash_drawer.reopen", label: "بازگشایی حساب بسته‌شده", defaultRole: "super_admin" }
@@ -168,11 +168,11 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "bake_board",
-    label: "تختهٔ پخت امروز",
+    label: "نان‌های امروز",
     description: "سفارش‌های امروز به تفکیک بازهٔ تحویل و تغییر وضعیت پخت",
     permissions: [
-      { key: "bake_board.view", label: "دیدن تختهٔ پخت امروز", defaultRole: "staff" },
-      { key: "bake_board.status", label: "تغییر وضعیت سفارش روی تختهٔ پخت", defaultRole: "staff" }
+      { key: "bake_board.view", label: "دیدن نان‌های امروز", defaultRole: "staff" },
+      { key: "bake_board.status", label: "تغییر وضعیت سفارش روی تختهٔ نان", defaultRole: "staff" }
     ]
   },
   {
@@ -185,8 +185,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "customers",
-    label: "مشتریان",
-    description: "فهرست مشتریان، خریدها، امتیاز وفاداری و وضعیت حساب",
+    label: "مشتری‌ها",
+    description: "فهرست مشتری‌ها، خریدها، امتیاز وفاداری و وضعیت حساب",
     permissions: [
       { key: "customers.view", label: "دیدن مشتریان و جزئیات خرید", defaultRole: "staff" },
       { key: "customers.edit", label: "ویرایش، مسدودسازی و ویژه‌کردن مشتری", defaultRole: "staff" }
@@ -202,7 +202,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "discounts",
-    label: "تخفیف‌ها",
+    label: "کد تخفیف‌ها",
     description: "کدهای تخفیف فروشگاه و قواعد استفاده از آن‌ها",
     permissions: [
       { key: "discounts.view", label: "دیدن کدهای تخفیف", defaultRole: "admin" },
@@ -222,7 +222,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "pages",
-    label: "صفحه‌های ثابت",
+    label: "صفحه‌های سایت",
     description: "صفحه‌های معرفی، حقوقی و اطلاعاتی سایت",
     permissions: [
       { key: "pages.view", label: "دیدن صفحه‌های ثابت", defaultRole: "staff" },
@@ -233,7 +233,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "faqs",
-    label: "پرسش‌های متداول",
+    label: "سؤال‌های پرتکرار",
     description: "پرسش و پاسخ‌های صفحهٔ راهنما",
     permissions: [
       { key: "faqs.view", label: "دیدن پرسش‌های متداول", defaultRole: "staff" },
@@ -244,7 +244,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "testimonials",
-    label: "بازخورد مشتریان",
+    label: "حرف مشتری‌ها",
     description: "تأیید، رد و ویرایش بازخوردهای مشتریان",
     permissions: [
       { key: "testimonials.view", label: "دیدن بازخورد مشتریان", defaultRole: "staff" },
@@ -253,7 +253,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "reviews",
-    label: "نظرهای محصولات",
+    label: "نظرهای روی نان‌ها",
     description: "بررسی و پاسخ به نظرهای خریداران محصولات",
     permissions: [
       { key: "reviews.view", label: "دیدن نظرهای محصولات", defaultRole: "staff" },
@@ -262,7 +262,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "reports",
-    label: "گزارش‌ها",
+    label: "گزارش فروش",
     description: "گزارش‌های بازهٔ جلالی، نمودارها و خروجی CSV",
     permissions: [
       { key: "reports.view", label: "دیدن گزارش‌ها و دریافت CSV", defaultRole: "accountant" }
@@ -279,7 +279,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "team",
-    label: "تیم و مجوزها",
+    label: "همکارها و دسترسی‌ها",
     description: "اعضای پنل، نقش‌ها و مجوزهای دقیق دسترسی",
     permissions: [
       { key: "users.view", label: "دیدن اعضای تیم", defaultRole: "super_admin" },
@@ -289,7 +289,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "alerts",
-    label: "هشدارهای امروز",
+    label: "کارهای فوری امروز",
     description: "مرکز هشدارهای کاری امروز برای مدیران و کارکنان",
     permissions: [
       { key: "alerts.view", label: "دیدن مرکز هشدارهای امروز", defaultRole: "staff" }
@@ -306,7 +306,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "audit",
-    label: "دفتر حسابرسی",
+    label: "تاریخچهٔ کارها",
     description: "تاریخچهٔ اقدام‌های مدیران پنل",
     permissions: [
       { key: "audit.view", label: "دیدن دفتر حسابرسی", defaultRole: "admin" }
