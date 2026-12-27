@@ -10,6 +10,7 @@ import { formatToman, faNumber } from "@/lib/money";
 import { LOYALTY_TIER_LABELS, loyaltyMultiplierLabel, loyaltyTierForSpend, type LoyaltyTier } from "@/lib/loyalty";
 import { REFERRAL_STATUS_LABELS } from "@/lib/referrals";
 import CustomerActions from "@/components/admin/CustomerActions";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "جزئیات مشتری | پنل مدیریت نان تارت" };
@@ -138,7 +139,11 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <h2 className="mb-3 text-base font-extrabold">سفارش‌های اخیر</h2>
             {(orders.data ?? []).length === 0 ? (
-              <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">هنوز سفارشی ثبت نکرده است.</p>
+              <AdminEmptyState
+                title="هنوز سفارشی ثبت نکرده است."
+                description="سفارش‌های این مشتری پس از ثبت (تلفنی یا فروشگاه) این‌جا دیده می‌شوند."
+                action={{ label: "ثبت سفارش تلفنی", href: "/admin/orders/phone" }}
+              />
             ) : (
               <ul className="divide-y divide-tart-charcoal/6 text-sm">
                 {(orders.data ?? []).map((order: any) => (
@@ -171,9 +176,11 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
             )}
             <h3 className="mb-2 mt-4 text-xs font-bold text-tart-muted">دعوت‌شده‌های این کد</h3>
             {referralRows.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">
-                هنوز کسی از کد معرف این مشتری استفاده نکرده است.
-              </p>
+              <AdminEmptyState
+                title="هنوز کسی از کد معرف این مشتری استفاده نکرده است."
+                description="دوستان این مشتری با واردکردن کد او در ثبت‌نام یا اولین سفارش، این‌جا ثبت می‌شوند."
+                action={{ label: "دیدن مشتریان", href: "/admin/customers" }}
+              />
             ) : (
               <ul className="space-y-2">
                 {referralRows.map((row: any) => {
@@ -218,7 +225,11 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <h2 className="mb-3 text-base font-extrabold">گردش امتیازها</h2>
             {(pointsLedger.data ?? []).length === 0 ? (
-              <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">تراکنش امتیازی برای این مشتری ثبت نشده است.</p>
+              <AdminEmptyState
+                title="تراکنش امتیازی برای این مشتری ثبت نشده است."
+                description="امتیاز وفاداری با پرداخت سفارش‌ها و خریدهای مشتری ثبت می‌شود."
+                action={{ label: "سفارش‌های این مشتری", href: `/admin/orders?q=${encodeURIComponent(String(customer.phone ?? ""))}` }}
+              />
             ) : (
               <ul className="divide-y divide-tart-charcoal/6 text-sm">
                 {(pointsLedger.data ?? []).map((entry: any) => (
@@ -241,7 +252,10 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
             <h2 className="mb-3 text-base font-extrabold">نشانی‌های ذخیره‌شده</h2>
             {(addresses.data ?? []).length === 0 ? (
-              <p className="text-sm text-tart-muted">نشانی ذخیره‌شده ندارد.</p>
+              <AdminEmptyState
+                title="نشانی ذخیره‌شده‌ای ندارد."
+                description="مشتری می‌تواند نشانی تحویل را از حساب خود در فروشگاه ذخیره کند."
+              />
             ) : (
               <ul className="space-y-2 text-sm">
                 {(addresses.data ?? []).map((address: any) => (
@@ -272,9 +286,10 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           <strong className="font-nums text-sm text-tart-red-dark">{formatToman(customer.wallet_balance ?? 0)} تومان</strong>
         </div>
         {(walletLedger.data ?? []).length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-sm text-tart-muted">
-            هنوز تراکنشی در کیف پول این مشتری ثبت نشده است.
-          </p>
+          <AdminEmptyState
+            title="هنوز تراکنشی در کیف پول این مشتری ثبت نشده است."
+            description="شارژ دستی، بازگشت وجه سفارش و پاداش معرفی در این دفتر ثبت می‌شوند."
+          />
         ) : (
           <ul className="divide-y divide-tart-charcoal/6 text-sm">
             {(walletLedger.data ?? []).map((entry: any) => (

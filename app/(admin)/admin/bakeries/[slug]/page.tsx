@@ -18,6 +18,7 @@ import {
   type Bakery
 } from "@/lib/bakeries";
 import StockChip from "@/components/b2b/StockChip";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -229,9 +230,11 @@ async function BakeryDetails({ bakery }: { bakery: Bakery }) {
         {requestsError ? (
           <p role="alert" className="rounded-xl bg-tart-gold/15 p-3 text-xs leading-6 text-tart-brown">{requestsError}</p>
         ) : requests.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-5 text-center text-xs text-tart-muted">
-            هنوز درخواست عمده‌فروشی برای این نانوایی ثبت نشده است.
-          </p>
+          <AdminEmptyState
+            title="هنوز درخواست عمده‌فروشی برای این نانوایی ثبت نشده است."
+            description="درخواست‌های عمده‌فروشی از صفحهٔ همین نانوایی در بخش B2B فروشگاه ثبت می‌شوند."
+            action={{ label: "صفحهٔ نانوایی در فروشگاه", href: `/b2b/${encodeURIComponent(bakery.slug)}` }}
+          />
         ) : (
           <ul className="space-y-3">
             {requests.map((request) => {
