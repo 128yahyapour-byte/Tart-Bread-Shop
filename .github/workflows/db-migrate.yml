@@ -1,7 +1,7 @@
 name: DB migrate
 
-# اعمال migrationهای موجود و تازه روی Postgres سرور شخصی (Liara).
-# secret لازم: LIARA_DATABASE_URL — رشتهٔ اتصال Postgres ساخته‌شده در پنل لیارا.
+# اعمال migrationهای موجود و تازه روی Postgres پروژهٔ Supabase.
+# secret لازم: SUPABASE_DB_URL — رشتهٔ اتصال Session pooler پروژهٔ Supabase (IPv4).
 # مقدار هرگز در مخزن نمی‌آید.
 
 on:
@@ -23,14 +23,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Apply migrations to Liara Postgres
+      - name: Apply migrations to Supabase Postgres
         env:
-          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: bash deploy/db/apply-migrations.sh
       - name: Report table inventory
         if: always()
         env:
-          DATABASE_URL: ${{ secrets.LIARA_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
             "select table_name from information_schema.tables where table_schema = 'public' order by table_name;"
