@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -54,6 +55,18 @@ export default function VariantsManager({ productId, variants }: { productId: st
   return (
     <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
       <h2 className="mb-4 text-base font-extrabold">واریانت‌ها (اندازه/بسته‌بندی)</h2>
+      {variants.length === 0 && (
+        <div className="mb-4">
+          <AdminEmptyState
+            title="هنوز گونه‌ای برای این محصول ثبت نشده است."
+            description="اگر این محصول اندازه یا بسته‌بندی متفاوت دارد، از فرم زیر گونه‌ای با قیمت و موجودی اضافه کنید."
+            action={{
+              label: "افزودن گونه",
+              onClick: () => document.getElementById("variant-name-input")?.focus()
+            }}
+          />
+        </div>
+      )}
       {variants.length > 0 && (
         <ul className="mb-4 divide-y divide-tart-charcoal/6 text-sm">
           {variants.map((variant) => (
@@ -70,7 +83,7 @@ export default function VariantsManager({ productId, variants }: { productId: st
         </ul>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="نام واریانت (مثل بستهٔ ۵ عددی)" className={`${inputClass} w-56`} />
+        <input id="variant-name-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="نام واریانت (مثل بستهٔ ۵ عددی)" className={`${inputClass} w-56`} />
         <input dir="ltr" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="SKU" className={`${inputClass} w-28 text-left`} />
         <input dir="ltr" type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="قیمت تومان" className={`${inputClass} w-32 text-left font-nums`} />
         <input dir="ltr" type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="موجودی" className={`${inputClass} w-24 text-left font-nums`} />

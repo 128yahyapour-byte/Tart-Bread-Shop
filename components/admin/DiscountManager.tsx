@@ -10,6 +10,7 @@ import {
 } from "@/components/admin/AdminPageChrome";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import { useLiveData } from "@/components/admin/AdminLive";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import AdminPagination from "@/components/admin/AdminPagination";
@@ -583,11 +584,26 @@ export default function DiscountManager({
               {loadError}
             </p>
           ) : filtered.length === 0 ? (
-            <p className="p-10 text-center text-sm leading-7 text-tart-muted">
-              {codes.length === 0
-                ? "هنوز کد تخفیفی ساخته نشده است؛ از فرم روبه‌رو اولین کد را بسازید."
-                : "کد تخفیفی با این جست‌وجو و فیلترها پیدا نشد."}
-            </p>
+            <div className="p-4">
+              <AdminEmptyState
+                filtered={codes.length > 0}
+                onClear={() => {
+                  setQ("");
+                  setStatusFilter("all");
+                  setTypeFilter("all");
+                }}
+                title="هنوز کد تخفیفی ساخته نشده است."
+                description="از فرم روبه‌رو اولین کد تخفیف را بسازید تا در سبد و تسویه قابل استفاده باشد."
+                action={{
+                  label: "ساخت اولین کد تخفیف",
+                  onClick: () => {
+                    const form = document.getElementById("discount-form");
+                    form?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    form?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+                  }
+                }}
+              />
+            </div>
           ) : (
             <AdminResponsiveTable
               wrapperClassName="overflow-x-auto"
@@ -737,6 +753,7 @@ export default function DiscountManager({
         </section>
 
         <form
+          id="discount-form"
           onSubmit={(event) => void save(event)}
           className="h-fit space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)] lg:sticky lg:top-40"
           aria-labelledby="discount-form-title"

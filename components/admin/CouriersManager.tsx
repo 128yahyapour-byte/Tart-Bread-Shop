@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export interface AdminCourier {
   id: string;
@@ -88,7 +89,7 @@ export default function CouriersManager({ couriers }: { couriers: AdminCourier[]
     <div className="space-y-5">
       <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="mb-3 text-base font-extrabold">افزودن پیک موتوری</h2>
-        <form onSubmit={(event) => void addCourier(event)} className="grid gap-3 sm:grid-cols-3">
+        <form id="courier-form" onSubmit={(event) => void addCourier(event)} className="scroll-mt-24 grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className={labelClass}>نام و نام خانوادگی</span>
             <input value={fullName} onChange={(event) => setFullName(event.target.value)} className={inputClass} required />
@@ -119,7 +120,11 @@ export default function CouriersManager({ couriers }: { couriers: AdminCourier[]
           هر پیک با شمارهٔ موبایل خودش در نشانی <span dir="ltr" className="font-latin">/courier</span> وارد می‌شود و فقط سفارش‌هایی را می‌بیند که از صفحهٔ جزئیات سفارش به او سپرده شده‌اند.
         </p>
         {couriers.length === 0 ? (
-          <p className="rounded-xl bg-tart-cream px-4 py-6 text-center text-xs text-tart-muted">هنوز پیکی ثبت نشده است.</p>
+          <AdminEmptyState
+            title="هنوز پیکی ثبت نشده است."
+            description="از فرم بالا اولین پیک موتوری را با شمارهٔ موبایلش اضافه کنید تا بتوانید سفارش‌ها را به او بسپارید."
+            action={{ label: "افزودن پیک", href: "#courier-form" }}
+          />
         ) : (
           <ul className="space-y-2">
             {couriers.map((courier) => (

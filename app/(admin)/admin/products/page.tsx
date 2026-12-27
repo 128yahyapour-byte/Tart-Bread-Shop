@@ -129,6 +129,8 @@ export default async function AdminProductsPage({
 
       <ProductsBulkTable
         rows={products.map((product) => ({ product, usedToday: dailyStockUsedToday(product) }))}
+        filtered={hasActiveFilters}
+        clearHref="/admin/products"
       />
 
       {pages > 1 && (

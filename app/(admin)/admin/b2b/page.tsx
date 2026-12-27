@@ -9,6 +9,7 @@ import { faNumber, formatToman } from "@/lib/money";
 import { b2bBuyerStatusLabel, b2bOrderStatusLabel, b2bPaymentStatusLabel, B2B_COMMISSION_RATE, b2bCommission } from "@/lib/b2b-shared";
 import WholesaleTermsForm from "@/components/admin/WholesaleTermsForm";
 import B2BBuyerReview from "@/components/admin/B2BBuyerReview";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import type { WholesalePaymentMethod } from "@/lib/wholesale";
 
 export const dynamic = "force-dynamic";
@@ -297,7 +298,15 @@ export default async function AdminB2BPage({
               })}
               {filteredBuyers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-tart-muted">خریدار عمده‌ای با این فیلتر پیدا نشد.</td>
+                  <td colSpan={6} className="p-4">
+                    <AdminEmptyState
+                      filtered={Boolean(statusFilter)}
+                      clearHref="/admin/b2b"
+                      title="هنوز خریدار عمده‌ای ثبت‌نام نکرده است."
+                      description="کسب‌وکارها از صفحهٔ عمده‌فروشی فروشگاه ثبت‌نام می‌کنند و پس از بررسی، این‌جا دیده می‌شوند."
+                      action={{ label: "صفحهٔ عمده‌فروشی", href: "/b2b" }}
+                    />
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -325,7 +334,13 @@ export default async function AdminB2BPage({
               </details>
             );
           })}
-          {buyers.length === 0 && <p className="text-xs text-tart-muted">هنوز خریدار عمده‌ای ثبت‌نام نکرده است.</p>}
+          {buyers.length === 0 && (
+            <AdminEmptyState
+              title="برای تعیین شرایط اعتباری هنوز خریدار عمده‌ای نیست."
+              description="پس از ثبت‌نام و تأیید نخستین خریدار عمده، شرایط پرداخت و سقف اعتبارش همین‌جا تنظیم می‌شود."
+              action={{ label: "صفحهٔ عمده‌فروشی", href: "/b2b" }}
+            />
+          )}
         </div>
       </section>
 
@@ -386,7 +401,13 @@ export default async function AdminB2BPage({
               })}
               {orders.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-sm text-tart-muted">هنوز سفارش عمده‌ای ثبت نشده است.</td>
+                  <td colSpan={7} className="p-4">
+                    <AdminEmptyState
+                      title="هنوز سفارش عمده‌ای ثبت نشده است."
+                      description="خریداران تأییدشده از سبد عمده‌فروشی فروشگاه سفارش ثبت می‌کنند."
+                      action={{ label: "صفحهٔ عمده‌فروشی", href: "/b2b" }}
+                    />
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -428,7 +449,13 @@ export default async function AdminB2BPage({
               ))}
               {bakeryRows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-tart-muted">فروشی برای نمای تسویهٔ نانوایی‌ها ثبت نشده است.</td>
+                  <td colSpan={6} className="p-4">
+                    <AdminEmptyState
+                      title="فروشی برای نمای تسویهٔ نانوایی‌ها ثبت نشده است."
+                      description="پس از ثبت اولین سفارش عمده، جمع فروش، کمیسیون و تسویهٔ هر نانوایی این‌جا محاسبه می‌شود."
+                      action={{ label: "گزارش‌های عمده‌فروشی", href: "/admin/reports" }}
+                    />
+                  </td>
                 </tr>
               )}
             </tbody>

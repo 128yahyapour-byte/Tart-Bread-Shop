@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
 
@@ -296,14 +297,18 @@ export default function PermissionsManager({
               );
             })}
             {filteredUsers.length === 0 && (
-              <p className="rounded-xl border border-dashed border-tart-charcoal/15 px-3 py-6 text-center text-xs leading-6 text-tart-muted">عضوی با این جست‌وجو پیدا نشد.</p>
+              <AdminEmptyState filtered onClear={() => setUserSearch("")} />
             )}
           </div>
         </aside>
 
         <section className="min-w-0 space-y-4">
           {!selectedUser ? (
-            <div className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white p-10 text-center text-sm leading-7 text-tart-muted">عضوی از تیم را انتخاب کنید تا مجوزهای او را تنظیم کنید.</div>
+            <AdminEmptyState
+              title="عضوی از تیم را انتخاب کنید تا مجوزهای او را تنظیم کنید."
+              description="با انتخاب هر عضو از فهرست کنار، دسترسی‌های دقیق او را ببینید و تغییر دهید."
+              action={{ label: "ساخت حساب تازه", href: "/admin/users" }}
+            />
           ) : (
             <>
               <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
@@ -392,9 +397,13 @@ export default function PermissionsManager({
               </div>
 
               {visibleGroups.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white p-8 text-center text-sm leading-7 text-tart-muted">
-                  مجوزی با این فیلتر پیدا نشد؛ فیلتر یا جست‌وجو را تغییر دهید.
-                </div>
+                <AdminEmptyState
+                  filtered
+                  onClear={() => {
+                    setPermissionSearch("");
+                    setPermissionFilter("all");
+                  }}
+                />
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
                   {visibleGroups.map((group) => {

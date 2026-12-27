@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { faNumber } from "@/lib/money";
 import ProductQuickEditRow from "@/components/admin/ProductQuickEditRow";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 type BulkRow = {
   product: any;
@@ -31,7 +32,15 @@ function parseWholeNumber(value: string): number | null {
 }
 
 /** جدول محصولات با انتخاب چندتایی و تغییر دسته‌ای قیمت، سقف موجودی روزانه و وضعیت */
-export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
+export default function ProductsBulkTable({
+  rows,
+  filtered = false,
+  clearHref
+}: {
+  rows: BulkRow[];
+  filtered?: boolean;
+  clearHref?: string;
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [changePrice, setChangePrice] = useState(false);
@@ -289,7 +298,15 @@ export default function ProductsBulkTable({ rows }: { rows: BulkRow[] }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-sm text-tart-muted">محصولی با این فیلترها پیدا نشد.</td>
+                <td colSpan={7} className="p-4">
+                  <AdminEmptyState
+                    filtered={filtered}
+                    clearHref={clearHref}
+                    title="هنوز محصولی ثبت نشده است."
+                    description="اولین نان یا محصول را با قیمت، دسته و عکس اضافه کنید تا در فروشگاه دیده شود."
+                    action={{ label: "افزودن محصول", href: "/admin/products/new" }}
+                  />
+                </td>
               </tr>
             )}
           </tbody>

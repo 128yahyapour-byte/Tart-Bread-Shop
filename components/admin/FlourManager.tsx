@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
 import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
@@ -249,7 +250,7 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         </article>
       </div>
 
-      <form onSubmit={(event) => void save(event)} className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+      <form id="flour-form" onSubmit={(event) => void save(event)} className="scroll-mt-24 space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="text-base font-extrabold">ثبت تحویل تازه</h2>
         <label className="block">
           <span className={labelClass}>نام تأمین‌کننده</span>
@@ -345,7 +346,13 @@ export default function FlourManager({ initialDate }: { initialDate: string }) {
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : deliveries.length === 0 ? (
-          <p className="p-10 text-center text-sm leading-7 text-tart-muted">برای این روز هنوز تحویلی ثبت نشده است.</p>
+          <div className="p-4">
+            <AdminEmptyState
+              title="برای این روز هنوز تحویلی ثبت نشده است."
+              description="هر بار که آرد تازه از تأمین‌کننده تحویل می‌گیرید، از فرم بالا با تعداد کیسه و شمارهٔ لات ثبت کنید."
+              action={{ label: "ثبت تحویل تازه", href: "#flour-form" }}
+            />
+          </div>
         ) : (
           <ul className="divide-y divide-tart-charcoal/6">
             {deliveries.map((delivery) => (

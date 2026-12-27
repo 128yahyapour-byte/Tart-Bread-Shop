@@ -2,6 +2,8 @@
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -393,11 +395,17 @@ export default function BakeriesManager({
           </div>
 
           {filtered.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white p-8 text-center text-xs leading-6 text-tart-muted">
-              {items.length === 0
-                ? "هنوز نانوایی‌ای در فهرست کاشمر نیست؛ با «افزودن نانوایی» نخستین نانوایی را ثبت کنید."
-                : "نانوایی‌ای با این جست‌وجو و فیلتر پیدا نشد؛ جست‌وجو را پاک کنید یا فیلترها را بردارید."}
-            </p>
+            <AdminEmptyState
+              filtered={items.length > 0}
+              onClear={() => {
+                setSearch("");
+                setOpenOnly(false);
+                setOutOnly(false);
+              }}
+              title="هنوز نانوایی‌ای در فهرست کاشمر نیست."
+              description="با «افزودن نانوایی» نخستین نانوایی را با ساعات کاری و محصولاتش ثبت کنید."
+              action={{ label: "افزودن نانوایی", onClick: startNew }}
+            />
           ) : (
             <>
               <div className="hidden overflow-x-auto rounded-2xl border border-tart-charcoal/6 bg-white md:block">
@@ -418,9 +426,9 @@ export default function BakeriesManager({
                     {filtered.map((item) => (
                       <tr key={item.bakery.slug} className="border-t border-tart-charcoal/6 align-top">
                         <td className="px-4 py-3">
-                          <a href={`/admin/bakeries/${encodeURIComponent(item.bakery.slug)}`} className="font-extrabold hover:text-tart-red-dark">
+                          <Link href={`/admin/bakeries/${encodeURIComponent(item.bakery.slug)}`} className="font-extrabold hover:text-tart-red-dark">
                             {item.bakery.name}
-                          </a>
+                          </Link>
                           <p className="mt-1 text-[10px] text-tart-muted">
                             صاحب: {item.bakery.owner}
                             <span dir="ltr" className="mr-2 font-latin">{item.bakery.slug}</span>
@@ -486,9 +494,9 @@ export default function BakeriesManager({
                   <li key={item.bakery.slug} className="rounded-2xl border border-tart-charcoal/6 bg-white p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <a href={`/admin/bakeries/${encodeURIComponent(item.bakery.slug)}`} className="text-base font-extrabold hover:text-tart-red-dark">
+                        <Link href={`/admin/bakeries/${encodeURIComponent(item.bakery.slug)}`} className="text-base font-extrabold hover:text-tart-red-dark">
                           {item.bakery.name}
-                        </a>
+                        </Link>
                         <p className="mt-1 text-[11px] text-tart-muted">صاحب: {item.bakery.owner} · {item.bakery.neighborhood}</p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${item.isOpenNow ? "bg-tart-green/10 text-tart-green" : "bg-tart-red/8 text-tart-red-dark"}`}>

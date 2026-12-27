@@ -8,6 +8,7 @@ import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { formatToman, faNumber } from "@/lib/money";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import type { CashDrawerClose, CashDrawerData, CashDrawerOrder, CashDrawerSummary } from "@/lib/cash-drawer";
 
 type MarkField = "cash_received" | "courier_handover";
@@ -283,9 +284,13 @@ export default function CashDrawerManager({
                 <AdminInlineListSkeleton rows={5} />
               </div>
             ) : orders.length === 0 ? (
-              <p className="p-8 text-center text-sm leading-7 text-tart-muted">
-                برای این روز سفارشی ثبت نشده است.
-              </p>
+              <div className="p-4">
+                <AdminEmptyState
+                  title="برای این روز سفارشی ثبت نشده است."
+                  description="سفارش‌های ثبت‌شده در این روز با وضعیت پرداخت و دریافت نقدشان این‌جا فهرست می‌شوند."
+                  action={{ label: "دیدن سفارش‌ها", href: "/admin/orders" }}
+                />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] text-sm">

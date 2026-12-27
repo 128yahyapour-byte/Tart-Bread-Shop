@@ -6,6 +6,7 @@ import { tehranToday } from "@/lib/admin/tehran";
 import { loadAdminAlerts, type AdminAlertsData, type AdminAlertRow } from "@/lib/admin-alerts";
 import { formatJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -33,7 +34,7 @@ function SafeIcon() {
 
 function BellIcon() {
   return (
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-12 w-12">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
       <path d="M14 20a10 10 0 0 1 20 0c0 7 2.4 9.6 3.5 10.5H10.5C11.6 29.6 14 27 14 20Z" />
       <path d="M20 36a4 4 0 0 0 8 0" />
       <path d="M24 8v2" />
@@ -145,16 +146,12 @@ export default async function AdminAlertsPage() {
       )}
 
       {!loadError && data !== null && alertRows.length === 0 && errors.length === 0 ? (
-        <section
-          className="rounded-2xl border border-tart-charcoal/6 bg-white px-6 py-12 text-center shadow-[0_4px_24px_rgba(26,26,26,.05)]"
-          aria-label="حالت بدون هشدار"
-        >
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-tart-cream text-tart-muted">
-            <BellIcon />
-          </span>
-          <p className="mt-4 text-base font-extrabold">امروز هشداری نیست</p>
-          <p className="mt-1 text-xs leading-6 text-tart-muted">سفارش‌ها، کیفیت، موجودی، صندوق روز و اشتراک‌ها مرتب هستند.</p>
-        </section>
+        <AdminEmptyState
+          icon={<BellIcon />}
+          title="امروز هشداری نیست"
+          description="سفارش‌ها، کیفیت، موجودی، صندوق روز و اشتراک‌ها مرتب هستند."
+          action={{ label: "بازگشت به داشبورد", href: "/admin" }}
+        />
       ) : alertRows.length > 0 ? (
         <ul className="space-y-3" aria-label="فهرست هشدارهای امروز">
           {alertRows.map((row) => (

@@ -6,6 +6,7 @@ import { faNumber } from "@/lib/money";
 import SmsInboxSync from "@/components/admin/SmsInboxSync";
 import { AdminPageHeader, AdminResultsCount } from "@/components/admin/AdminPageChrome";
 import AdminPagination from "@/components/admin/AdminPagination";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "پیامک‌های دریافتی | پنل مدیریت نان تارت", robots: { index: false, follow: false } };
@@ -84,9 +85,11 @@ export default async function AdminSmsInboxPage({
       {loadError && <p role="alert" className="rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">{loadError}</p>}
 
       {rows.length === 0 && !loadError ? (
-        <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-8 text-center text-sm leading-7 text-tart-muted">
-          هنوز پیام دریافتی ذخیره نشده است. با دکمهٔ «همگام‌سازی پیام‌های تازه» صندوق فراپیامک خوانده می‌شود؛ خودکار هم هر ۱۰ دقیقه همگام می‌شود.
-        </p>
+        <AdminEmptyState
+          title="هنوز پیام دریافتی ذخیره نشده است."
+          description="با دکمهٔ «همگام‌سازی پیام‌های تازه» صندوق فراپیامک خوانده می‌شود؛ خودکار هم هر ۱۰ دقیقه همگام می‌شود."
+          action={{ label: "پیامک‌های ارسالی", href: "/admin/sms" }}
+        />
       ) : (
         <div id="sms-inbox-list-top" className="scroll-mt-24 space-y-2">
           {rows.map((row) => {

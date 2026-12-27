@@ -14,6 +14,7 @@ import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/Filte
 import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import {
   AdminFilterBar,
   AdminPageHeader,
@@ -275,7 +276,17 @@ export default async function AdminOrdersPage({
             </tr>
           ))}
           {orders.length === 0 && (
-            <tr><td colSpan={8} className="p-8 text-center text-sm text-tart-muted">سفارشی با این فیلترها پیدا نشد.</td></tr>
+            <tr>
+              <td colSpan={8} className="p-4">
+                <AdminEmptyState
+                  filtered={hasActiveFilters}
+                  clearHref="/admin/orders"
+                  title="هنوز سفارشی ثبت نشده است."
+                  description="اولین سفارش را تلفنی ثبت کنید یا از فروشگاه سفارش بگیرید تا این‌جا دیده شود."
+                  action={{ label: "ثبت سفارش تلفنی", href: "/admin/orders/phone" }}
+                />
+              </td>
+            </tr>
           )}
         </tbody>
       </AdminResponsiveTable>

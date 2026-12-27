@@ -3,6 +3,8 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
+import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,9 +63,9 @@ export default function DiscountDetailView({
   if (!detail) {
     return (
       <div className="space-y-4">
-        <a href="/admin/discounts" className="inline-block text-xs font-bold text-tart-red-dark hover:underline">
+        <Link href="/admin/discounts" className="inline-block text-xs font-bold text-tart-red-dark hover:underline">
           بازگشت به مدیریت تخفیف‌ها
-        </a>
+        </Link>
         <p role="alert" className="rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">
           {loadError ?? "این کد تخفیف پیدا نشد."}
         </p>
@@ -120,9 +122,9 @@ export default function DiscountDetailView({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <a href="/admin/discounts" className="inline-block text-xs font-bold text-tart-red-dark hover:underline">
+          <Link href="/admin/discounts" className="inline-block text-xs font-bold text-tart-red-dark hover:underline">
             بازگشت به مدیریت تخفیف‌ها
-          </a>
+          </Link>
           <p className="mt-2 text-xs font-bold text-tart-red-dark">تاریخچهٔ مصرف کد تخفیف</p>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-extrabold">
             <span dir="ltr" className="font-latin">{discount.code}</span>
@@ -220,7 +222,13 @@ export default function DiscountDetailView({
         </div>
 
         {usage.length === 0 ? (
-          <p className="p-10 text-center text-sm leading-7 text-tart-muted">این کد تخفیف هنوز در هیچ سفارشی استفاده نشده است.</p>
+          <div className="p-4">
+            <AdminEmptyState
+              title="این کد تخفیف هنوز در هیچ سفارشی استفاده نشده است."
+              description="پس از اعمال این کد روی سفارش‌ها، مصرف‌ها و آمار آن‌ها همین‌جا دیده می‌شود."
+              action={{ label: "بازگشت به کدهای تخفیف", href: "/admin/discounts" }}
+            />
+          </div>
         ) : (
           <AdminResponsiveTable
             wrapperClassName="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0"
@@ -239,9 +247,9 @@ export default function DiscountDetailView({
                 <tr key={row.id} className="border-b border-tart-charcoal/5 last:border-0">
                   <td data-label="شماره سفارش" data-card="primary" className="whitespace-nowrap px-4 py-3">
                     {row.order_id ? (
-                      <a href={`/admin/orders/${row.order_id}`} dir="ltr" className="font-latin font-bold text-tart-red-dark hover:underline">
+                      <Link href={`/admin/orders/${row.order_id}`} dir="ltr" className="font-latin font-bold text-tart-red-dark hover:underline">
                         {row.order_number}
-                      </a>
+                      </Link>
                     ) : (
                       <span dir="ltr" className="font-latin">{row.order_number}</span>
                     )}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import JalaliDatePicker, { jalaliDisplayLong, tehranTodayString } from "@/components/ui/JalaliDatePicker";
 import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import { faNumber } from "@/lib/money";
 import {
   ANNOUNCEMENT_TEXT_MAX,
@@ -179,14 +180,19 @@ export default function AnnouncementsManager({ initialItems }: { initialItems: A
             })}
           </ul>
         ) : (
-          <p className="mt-2 rounded-xl border border-dashed border-tart-charcoal/15 bg-tart-cream/50 p-4 text-xs leading-6 text-tart-muted">
-            هنوز اطلاعیه‌ای ساخته نشده است؛ نوار اطلاعیه در فروشگاه دیده نمی‌شود.
-          </p>
+          <div className="mt-2">
+            <AdminEmptyState
+              title="هنوز اطلاعیه‌ای ساخته نشده است."
+              description="با ساخت اطلاعیه، نوار اطلاع‌رسانی بالای صفحه‌های فروشگاه در بازهٔ انتخابی نمایش داده می‌شود."
+              action={{ label: "ساخت اطلاعیه", href: "#announcement-form" }}
+            />
+          </div>
         )}
       </div>
 
       <form
-        className="mt-5 rounded-xl border border-tart-charcoal/8 bg-tart-cream/40 p-4"
+        id="announcement-form"
+        className="mt-5 scroll-mt-24 rounded-xl border border-tart-charcoal/8 bg-tart-cream/40 p-4"
         onSubmit={(event) => {
           event.preventDefault();
           void saveItem();

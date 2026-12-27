@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import { useLiveData } from "@/components/admin/AdminLive";
 
 import { useState } from "react";
@@ -103,6 +104,20 @@ export default function CategoriesManager({ initial }: { initial: Category[] }) 
         برای تغییر ترتیب، هر ردیف را بگیرید و روی محل جدید رها کنید؛ ترتیب بلافاصله ذخیره می‌شود.
       </p>
 
+      {items.length === 0 ? (
+        <AdminEmptyState
+          title="هنوز دسته‌بندی ثبت نشده است."
+          description="دسته‌های نان (تنوری، لواش، تست و…) را از فرم پایین بسازید تا محصولات در فروشگاه دسته‌بندی شوند."
+          action={{
+            label: "افزودن اولین دسته",
+            onClick: () => {
+              const input = document.getElementById("category-new-name");
+              input?.scrollIntoView({ behavior: "smooth", block: "center" });
+              input?.focus({ preventScroll: true });
+            }
+          }}
+        />
+      ) : (
       <ul className="space-y-2">
         {items.map((category, index) => (
           <li
@@ -155,6 +170,7 @@ export default function CategoriesManager({ initial }: { initial: Category[] }) 
           </li>
         ))}
       </ul>
+      )}
 
       <form
         onSubmit={(event) => {
@@ -163,7 +179,7 @@ export default function CategoriesManager({ initial }: { initial: Category[] }) 
         }}
         className="flex flex-wrap items-end gap-2 rounded-2xl border border-tart-charcoal/6 bg-white p-4"
       >
-        <input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="نام دستهٔ جدید" className={`${inputClass} w-56`} required />
+        <input id="category-new-name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="نام دستهٔ جدید" className={`${inputClass} w-56`} required />
         <input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="توضیح (اختیاری)" className={`${inputClass} flex-1`} />
         <button type="submit" disabled={busy} className="rounded-full bg-tart-red px-6 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-60">
           افزودن دسته

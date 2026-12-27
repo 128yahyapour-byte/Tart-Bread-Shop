@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
 import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
@@ -290,7 +291,7 @@ export default function WasteManager({
         </p>
       )}
 
-      <form onSubmit={(event) => void save(event)} className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+      <form id="waste-form" onSubmit={(event) => void save(event)} className="scroll-mt-24 space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="text-base font-extrabold">ثبت ضایعات تازه</h2>
         <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
           <label className="block">
@@ -383,7 +384,13 @@ export default function WasteManager({
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : entries.length === 0 ? (
-          <p className="p-10 text-center text-sm leading-7 text-tart-muted">برای این روز هنوز ضایعاتی ثبت نشده است.</p>
+          <div className="p-4">
+            <AdminEmptyState
+              title="برای این روز هنوز ضایعاتی ثبت نشده است."
+              description="اگر نانی سوخته، بیات یا مرجوع شده، از فرم بالا ثبت کنید تا در گزارش‌ها بیاید."
+              action={{ label: "ثبت ضایعات تازه", href: "#waste-form" }}
+            />
+          </div>
         ) : (
           <div>
             {groups.map((group) => (

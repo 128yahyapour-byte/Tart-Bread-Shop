@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
@@ -172,7 +173,7 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
         </div>
       </section>
 
-      <section className="rounded-2xl border border-tart-charcoal/8 bg-white p-5" aria-labelledby="add-blackout-title">
+      <section id="blackout-form" className="scroll-mt-24 rounded-2xl border border-tart-charcoal/8 bg-white p-5" aria-labelledby="add-blackout-title">
         <div className="mb-4">
           <h2 id="add-blackout-title" className="font-extrabold">افزودن محدودیت</h2>
           <p className="mt-1 text-xs leading-6 text-tart-muted">تاریخ انتخاب‌شده: {formatPersianDate(date)}. اگر بازه‌ای انتخاب نکنید، تمام روز بسته می‌شود.</p>
@@ -231,7 +232,11 @@ export default function DeliveryBlackoutManager({ initialDate }: { initialDate: 
         {loading ? (
           <AdminInlineListSkeleton rows={3} />
         ) : loadError ? null : groupedBlackouts.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tart-charcoal/15 bg-tart-cream/50 p-8 text-center text-sm leading-7 text-tart-muted">همهٔ روزها و بازه‌های تحویل باز هستند.</p>
+          <AdminEmptyState
+            title="همهٔ روزها و بازه‌های تحویل باز هستند."
+            description="برای بستن یک روز یا چند بازهٔ مشخص، از فرم «افزودن محدودیت» بالا استفاده کنید."
+            action={{ label: "افزودن محدودیت", href: "#blackout-form" }}
+          />
         ) : (
           <ul className="divide-y divide-tart-charcoal/6">
             {groupedBlackouts.map(([deliveryDate, entries]) => (

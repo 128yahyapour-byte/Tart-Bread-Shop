@@ -2,6 +2,7 @@
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -76,7 +77,14 @@ export default function StaticPagesManager({ initial }: { initial: StaticPage[] 
           </div>
         </article>
       ))}
-      {!creating && !editing && <button type="button" onClick={() => { setForm(blankForm); setCreating(true); }} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white">ساخت صفحه</button>}
+      {initial.length === 0 && !creating && !editing && (
+        <AdminEmptyState
+          title="هنوز صفحهٔ ثابتی ساخته نشده است."
+          description="صفحه‌های معرفی، حقوقی و اطلاعاتی سایت را با محتوای Markdown بسازید."
+          action={{ label: "ساخت اولین صفحه", onClick: () => { setForm(blankForm); setCreating(true); } }}
+        />
+      )}
+      {!creating && !editing && initial.length > 0 && <button type="button" onClick={() => { setForm(blankForm); setCreating(true); }} className="rounded-full bg-tart-red px-6 py-3 text-sm font-bold text-white">ساخت صفحه</button>}
       {(creating || editing) && (
         <form onSubmit={(event) => void save(event)} className="space-y-3 rounded-3xl border border-tart-charcoal/6 bg-white p-5">
           <h2 className="text-lg font-extrabold">{creating ? "صفحهٔ تازه" : "ویرایش صفحه"}</h2>

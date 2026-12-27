@@ -1,6 +1,7 @@
 "use client";
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -156,11 +157,13 @@ export default function ImageManager({ productId, images }: { productId: string;
         </p>
       )}
       {ordered.length === 0 && (
-        <p className="rounded-xl border border-dashed border-tart-charcoal/15 p-4 text-center text-xs text-tart-muted">
-          هنوز تصویری ندارید؛ نخستین تصویر، جلد محصول می‌شود.
-        </p>
+        <AdminEmptyState
+          title="هنوز تصویری برای این محصول نیست."
+          description="نخستین تصویر، جلد محصول می‌شود؛ JPG، PNG یا WebP تا ۵ مگابایت انتخاب کنید تا خودکار به WebP بهینه شود."
+          action={{ label: "انتخاب تصویر", onClick: () => document.getElementById("product-image-input")?.click() }}
+        />
       )}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {ordered.map((image, index) => (
           <div key={image.id} className="overflow-hidden rounded-xl border border-tart-charcoal/8">
             <button type="button" onClick={() => setPreviewing(image)} className="block w-full" aria-label={`پیش‌نمایش ${image.alt_text ?? "تصویر محصول"}`}>
@@ -235,6 +238,7 @@ export default function ImageManager({ productId, images }: { productId: string;
             <label className="cursor-pointer rounded-full bg-tart-charcoal px-5 py-2.5 text-xs font-bold text-white transition hover:bg-tart-charcoal/90">
               انتخاب تصویر
               <input
+                id="product-image-input"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"

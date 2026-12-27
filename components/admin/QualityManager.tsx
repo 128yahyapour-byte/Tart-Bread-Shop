@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAdminLiveTick } from "@/components/admin/AdminLive";
 import { AdminInlineListSkeleton } from "@/components/admin/AdminSkeleton";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import { formatJalali } from "@/lib/jalali";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { faNumber } from "@/lib/money";
@@ -222,7 +223,7 @@ export default function QualityManager({
         </p>
       )}
 
-      <form onSubmit={(event) => void save(event)} className="space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+      <form id="quality-form" onSubmit={(event) => void save(event)} className="scroll-mt-24 space-y-4 rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-extrabold">{editingId ? "ویرایش کنترل کیفیت" : "ثبت کیفیت تازه"}</h2>
           {editingId && (
@@ -314,9 +315,13 @@ export default function QualityManager({
         ) : loadError ? (
           <p role="alert" className="m-4 rounded-xl border border-tart-red/20 bg-tart-red/5 p-4 text-sm leading-7 text-tart-red-dark">{loadError}</p>
         ) : checks.length === 0 ? (
-          <p className="p-10 text-center text-sm leading-7 text-tart-muted">
-            برای این روز هنوز کنترل کیفی ثبت نشده است؛ از فرم بالا اولین کنترل را ثبت کنید.
-          </p>
+          <div className="p-4">
+            <AdminEmptyState
+              title="برای این روز هنوز کنترل کیفی ثبت نشده است."
+              description="از فرم بالا اولین کنترل کیفیت نان را با نمره‌های پخت، نمک، بافت و وزن ثبت کنید."
+              action={{ label: "ثبت کنترل کیفیت", href: "#quality-form" }}
+            />
+          </div>
         ) : (
           <ul className="divide-y divide-tart-charcoal/8">
             {checks.map((check) => (

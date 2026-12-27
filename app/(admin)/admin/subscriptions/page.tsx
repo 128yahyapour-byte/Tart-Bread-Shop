@@ -9,6 +9,7 @@ import {
   subscriptionDraftStatusLabel
 } from "@/lib/subscriptions";
 import { subscriptionCadenceOf, subscriptionCadenceLabel } from "@/lib/subscription-cadence";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "اشتراک نان | پنل مدیریت نان تارت" };
@@ -243,7 +244,15 @@ export default async function AdminSubscriptionsPage() {
               );
             })}
             {subscriptionRows.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-sm text-tart-muted">هنوز مشتری‌ای اشتراک نساخته است.</td></tr>
+              <tr>
+                <td colSpan={7} className="p-4">
+                  <AdminEmptyState
+                    title="هنوز مشتری‌ای اشتراک نساخته است."
+                    description="مشتریان از صفحهٔ «اشتراک نان» در حساب خود، اشتراک هفتگی یا ماهانه می‌سازند."
+                    action={{ label: "دیدن مشتریان", href: "/admin/customers" }}
+                  />
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
@@ -310,7 +319,15 @@ export default async function AdminSubscriptionsPage() {
               );
             })}
             {draftRows.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-sm text-tart-muted">هنوز پیش‌نویس یا سفارشی برای اشتراک‌ها ساخته نشده است.</td></tr>
+              <tr>
+                <td colSpan={6} className="p-4">
+                  <AdminEmptyState
+                    title="هنوز پیش‌نویس یا سفارشی برای اشتراک‌ها ساخته نشده است."
+                    description="در روز موعود هر اشتراک، پیش‌نویس سفارش این‌جا ساخته می‌شود."
+                    action={{ label: "تقویم تحویل اشتراک‌ها", href: "/admin/subscription-calendar" }}
+                  />
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

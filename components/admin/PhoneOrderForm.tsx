@@ -7,6 +7,7 @@ import type { DeliverySlot } from "@/lib/delivery-slots";
 import { faNumber, formatToman } from "@/lib/money";
 import JalaliDatePicker from "@/components/ui/JalaliDatePicker";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export type PhoneOrderProduct = {
   id: string;
@@ -320,9 +321,11 @@ export default function PhoneOrderForm({
               <span className="text-xs text-tart-muted">{faNumber(selectedItems.length)} قلم انتخاب‌شده</span>
             </div>
             {products.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-tart-charcoal/15 px-4 py-6 text-center text-sm leading-7 text-tart-muted">
-                محصول فعالی برای ثبت سفارش وجود ندارد.
-              </p>
+              <AdminEmptyState
+                title="محصول فعالی برای ثبت سفارش وجود ندارد."
+                description="برای ثبت سفارش تلفنی، ابتدا یک محصول فعال با قیمت در بخش محصولات بسازید."
+                action={{ label: "افزودن محصول", href: "/admin/products/new" }}
+              />
             ) : (
               <div className="divide-y divide-tart-charcoal/8">
                 {products.map((product) => {

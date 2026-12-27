@@ -10,6 +10,7 @@ import SmsRowActions from "@/components/admin/SmsRowActions";
 import SmsConnectionCard from "@/components/admin/SmsConnectionCard";
 import SmsFailedResendButton from "@/components/admin/SmsFailedResendButton";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import {
   AdminFilterBar,
   AdminPageHeader,
@@ -164,9 +165,13 @@ export default async function AdminSmsPage({
       {loadError && <p role="alert" className="rounded-2xl bg-tart-red/8 p-4 text-sm text-tart-red-dark">{loadError}</p>}
 
       {rows.length === 0 && !loadError ? (
-        <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-8 text-center text-sm text-tart-muted">
-          هنوز پیامکی ارسال نشده است؛ به‌محض نخستین ارسال (کد ورود، وضعیت سفارش یا پیام دستی) همین‌جا دیده می‌شود.
-        </p>
+        <AdminEmptyState
+          filtered={hasActiveFilters}
+          clearHref="/admin/sms"
+          title="هنوز پیامکی ارسال نشده است."
+          description="به‌محض نخستین ارسال (کد ورود، وضعیت سفارش یا پیام دستی) همین‌جا دیده می‌شود."
+          action={{ label: "پیامک‌های دریافتی", href: "/admin/sms/inbox" }}
+        />
       ) : (
         <div id="sms-list-top" className="scroll-mt-24 space-y-2">
           {(rows as any[]).map((row) => {

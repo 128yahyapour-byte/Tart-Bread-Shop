@@ -5,6 +5,7 @@ import { formatJalali } from "@/lib/jalali";
 import { faNumber } from "@/lib/money";
 import AdminPagination from "@/components/admin/AdminPagination";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
 import {
   AdminFilterBar,
@@ -139,7 +140,17 @@ export default async function AuditLogPage({
             </tr>
           ))}
           {entries.length === 0 && (
-            <tr><td colSpan={5} className="p-8 text-center text-sm text-tart-muted">رکوردی پیدا نشد.</td></tr>
+            <tr>
+              <td colSpan={5} className="p-4">
+                <AdminEmptyState
+                  filtered={Boolean(q)}
+                  clearHref="/admin/audit"
+                  title="هنوز رویدادی در دفتر حسابرسی ثبت نشده است."
+                  description="هر اقدام مدیران پنل از این پس همین‌جا ثبت می‌شود."
+                  action={{ label: "بازگشت به داشبورد", href: "/admin" }}
+                />
+              </td>
+            </tr>
           )}
         </tbody>
       </AdminResponsiveTable>

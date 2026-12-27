@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -233,7 +234,7 @@ export default function TeamAccessManager({
         </section>
       )}
 
-      <section aria-labelledby="create-user-title" className="rounded-2xl bg-tart-charcoal p-4 text-white sm:p-5">
+      <section id="team-form" aria-labelledby="create-user-title" className="scroll-mt-24 rounded-2xl bg-tart-charcoal p-4 text-white sm:p-5">
         <div className="mb-4">
           <h2 id="create-user-title" className="text-base font-extrabold">افزودن عضو تیم</h2>
           <p className="mt-1 text-xs leading-6 text-white/65">رمز تصادفی پس از ساخت فقط یک‌بار نشان داده می‌شود و در نخستین ورود باید عوض شود.</p>
@@ -272,7 +273,15 @@ export default function TeamAccessManager({
         </div>
 
         {loadError && <p role="alert" className="m-4 rounded-xl bg-tart-red/8 p-4 text-sm leading-6 text-tart-red-dark">{loadError}</p>}
-        {!loadError && users.length === 0 && <p className="p-8 text-center text-sm leading-7 text-tart-muted">هنوز حسابی برای تیم ساخته نشده است؛ فرم بالا نخستین عضو را اضافه می‌کند.</p>}
+        {!loadError && users.length === 0 && (
+          <div className="p-4">
+            <AdminEmptyState
+              title="هنوز حسابی برای تیم ساخته نشده است."
+              description="از فرم بالا نخستین عضو تیم را با نقش و رمز یک‌بارمصرف اضافه کنید."
+              action={{ label: "افزودن عضو تیم", href: "#team-form" }}
+            />
+          </div>
+        )}
         {users.length > 0 && (
           <>
             <div aria-hidden="true" className="hidden grid-cols-[1.45fr_1.4fr_0.9fr_auto] gap-4 bg-tart-cream px-5 py-3 text-[11px] font-bold text-tart-muted lg:grid">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { faNumber, formatToman } from "@/lib/money";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import {
   wholesaleTierRangeLabel,
   wholesaleTiersFor,
@@ -508,7 +509,13 @@ export default function WholesaleSettingsManager({
               </button>
             </div>
           ))}
-          {!zones.length && <p className="text-xs text-tart-muted">هنوز محدوده‌ای تعریف نشده است.</p>}
+          {!zones.length && (
+            <AdminEmptyState
+              title="هنوز محدوده‌ای تعریف نشده است."
+              description="محدوده‌های ارسال داخل کاشمر را با شناسه، نام و هزینه تعریف کنید تا در تسویه و بازه‌های عمده استفاده شوند."
+              action={{ label: "افزودن محدوده", onClick: addZone }}
+            />
+          )}
         </div>
       </div>
 
@@ -618,7 +625,13 @@ export default function WholesaleSettingsManager({
               </div>
             </div>
           ))}
-          {!windows.length && <p className="text-xs text-tart-muted">هنوز بازهٔ ارسال عمده‌ای تعریف نشده است.</p>}
+          {!windows.length && (
+            <AdminEmptyState
+              title="هنوز بازهٔ ارسال عمده‌ای تعریف نشده است."
+              description="بازه‌های تحویل عمده‌فروشی را با ساعت، ظرفیت روزانه و محدوده‌های تحت پوشش تعریف کنید."
+              action={{ label: "افزودن بازه", onClick: addWindow }}
+            />
+          )}
         </div>
       </div>
 

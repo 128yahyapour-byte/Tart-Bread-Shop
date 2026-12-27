@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { faNumber } from "@/lib/money";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 const WEEKDAYS = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
 const WEEKDAY_SHORT = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
@@ -298,9 +299,15 @@ export default function SubscriptionCalendarBoard({
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {openDay.due.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-tart-charcoal/15 bg-white p-6 text-center text-sm leading-7 text-tart-muted">
-                  {openDay.closed ? "روز بسته است؛ اشتراکی موعود نیست." : "برای این روز اشتراکی موعود نیست."}
-                </p>
+                <AdminEmptyState
+                  title={openDay.closed ? "روز بسته است؛ اشتراکی موعود نیست." : "برای این روز اشتراکی موعود نیست."}
+                  description={
+                    openDay.closed
+                      ? "این روز در تقویم تحویل بسته شده است."
+                      : "اشتراک‌های هفتگی و ماهانه‌ای که این روز موعد تحویلشان است، با مشخصات مشتری این‌جا فهرست می‌شوند."
+                  }
+                  action={{ label: "بستن", onClick: () => setOpenDate(null) }}
+                />
               ) : (
                 <ul className="space-y-2">
                   {openDay.due.map((entry) => (

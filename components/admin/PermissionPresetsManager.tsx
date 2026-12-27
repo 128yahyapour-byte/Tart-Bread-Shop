@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import { useMemo, useState, type FormEvent } from "react";
 import { faNumber } from "@/lib/money";
@@ -133,7 +134,13 @@ export default function PermissionPresetsManager({
             </button>
           </div>
           {presets.length === 0 ? (
-            <p className="mt-4 text-xs leading-6 text-tart-muted">هنوز پیش‌تنظیمی ساخته نشده؛ با «پیش‌تنظیم تازه» مجموعه‌ای نام‌دار از مجوزها بسازید (مثل «آشپزخانه» یا «رسید»).</p>
+            <div className="mt-4">
+              <AdminEmptyState
+                title="هنوز پیش‌تنظیمی ساخته نشده است."
+                description="با ساخت یک پیش‌تنظیم نام‌دار، مجموعه‌ای از مجوزها (مثل «آشپزخانه» یا «رسید») بسازید و روی حساب‌ها اعمال کنید."
+                action={{ label: "پیش‌تنظیم تازه", onClick: startCreate }}
+              />
+            </div>
           ) : (
             <ul className="mt-3 space-y-2">
               {presets.map((preset) => {

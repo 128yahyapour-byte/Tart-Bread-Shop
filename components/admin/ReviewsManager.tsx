@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 interface Review {
   id: string;
@@ -78,7 +79,13 @@ export default function ReviewsManager({ initial }: { initial: Review[] }) {
           </div>
         </article>
       ))}
-      {!initial.length && <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-8 text-center text-sm text-tart-muted">نظری برای بررسی ندارید.</p>}
+      {!initial.length && (
+        <AdminEmptyState
+          title="نظری برای بررسی ندارید."
+          description="نظرها پس از خرید و تحویل، از سوی مشتریان در صفحهٔ محصول ثبت می‌شوند و این‌جا برای تأیید و پاسخ دیده می‌شوند."
+          action={{ label: "دیدن محصولات", href: "/admin/products" }}
+        />
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { formatToman, faNumber } from "@/lib/money";
 import { dayEndISO, dayStartISO, tehranToday } from "@/lib/admin/tehran";
 import AdminPagination from "@/components/admin/AdminPagination";
 import AdminResponsiveTable from "@/components/admin/AdminResponsiveTable";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import FilterViewTools, { type ActiveFilterChip } from "@/components/admin/FilterViewTools";
 import type { PinnedFilter } from "@/components/admin/PinnedFilters";
 import AdminLiveFilters from "@/components/admin/AdminLiveFilters";
@@ -170,7 +171,17 @@ export default async function AdminCustomersPage({
             </tr>
           ))}
           {customers.length === 0 && (
-            <tr><td colSpan={5} className="p-8 text-center text-sm text-tart-muted">مشتری‌ای با این فیلترها پیدا نشد.</td></tr>
+            <tr>
+              <td colSpan={5} className="p-4">
+                <AdminEmptyState
+                  filtered={hasActiveFilters}
+                  clearHref="/admin/customers"
+                  title="هنوز مشتری‌ای ثبت‌نام نکرده است."
+                  description="با ثبت اولین سفارش (تلفنی یا فروشگاه) مشتری این‌جا ساخته می‌شود."
+                  action={{ label: "ثبت سفارش تلفنی", href: "/admin/orders/phone" }}
+                />
+              </td>
+            </tr>
           )}
         </tbody>
       </AdminResponsiveTable>

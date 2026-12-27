@@ -5,6 +5,7 @@ import { faNumber, formatToman } from "@/lib/money";
 import { formatJalali } from "@/lib/jalali";
 import { showAdminToast } from "@/components/admin/AdminToast";
 import { useLiveData } from "@/components/admin/AdminLive";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 import {
   DISCOUNT_BATCH_MAX_COUNT,
   DISCOUNT_PREFIX_MAX_LENGTH,
@@ -375,7 +376,7 @@ export default function DiscountCampaignManager({
 
   return (
     <section className="space-y-5" aria-labelledby="discount-campaign-title">
-      <div className="rounded-2xl border border-tart-charcoal/8 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+      <div id="discount-campaign-form" className="scroll-mt-24 rounded-2xl border border-tart-charcoal/8 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-tart-red-dark">ساخت گروهی</p>
@@ -584,9 +585,11 @@ export default function DiscountCampaignManager({
         </div>
 
         {groups.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white p-8 text-center text-sm leading-7 text-tart-muted">
-            هنوز کد تخفیفی ساخته نشده است؛ از فرم بالا یک دستهٔ کمپین بسازید.
-          </p>
+          <AdminEmptyState
+            title="هنوز کد تخفیفی ساخته نشده است."
+            description="از فرم بالا یک دستهٔ کمپین بسازید تا کدهای یکتا با زمان‌بندی خودکار ساخته شوند."
+            action={{ label: "ساخت کمپین تازه", href: "#discount-campaign-form" }}
+          />
         ) : (
           groups.map((group) => {
             const state = discountScheduleState(group.representative, nowMs);

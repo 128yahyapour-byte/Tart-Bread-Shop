@@ -4,6 +4,7 @@ import { useState } from "react";
 import { faNumber } from "@/lib/money";
 import { useLiveData } from "@/components/admin/AdminLive";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 export type InventoryProduct = {
   id: string;
@@ -100,7 +101,13 @@ export default function InventoryManager({
         </div>
 
         {products.length === 0 && !loadError ? (
-          <p className="p-8 text-center text-sm leading-7 text-tart-muted">محصول فعالی برای برنامه‌ریزی تولید وجود ندارد.</p>
+          <div className="p-4">
+            <AdminEmptyState
+              title="محصول فعالی برای برنامه‌ریزی تولید وجود ندارد."
+              description="برای دیدن محصولات در برگهٔ تولید، ابتدا یک محصول فعال در بخش محصولات بسازید."
+              action={{ label: "افزودن محصول", href: "/admin/products/new" }}
+            />
+          </div>
         ) : products.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">

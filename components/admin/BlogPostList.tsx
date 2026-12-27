@@ -2,6 +2,7 @@
 
 import { confirmAction } from "@/components/admin/AdminConfirm";
 import { showAdminToast } from "@/components/admin/AdminToast";
+import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,13 @@ export default function BlogPostList({ posts }: { posts: BlogPostSummary[] }) {
           </div>
         </article>
       ))}
-      {!posts.length && <p className="rounded-2xl border border-dashed border-tart-charcoal/15 p-8 text-center text-sm text-tart-muted">هنوز نوشته‌ای ندارید؛ اولین نوشتهٔ مجله را بسازید.</p>}
+      {!posts.length && (
+        <AdminEmptyState
+          title="هنوز نوشته‌ای در مجله ندارید."
+          description="اولین مقالهٔ مجله را بنویسید یا پیش‌نویس کنید تا در وبلاگ فروشگاه دیده شود."
+          action={{ label: "نوشتن اولین مقاله", href: "/admin/blog/new" }}
+        />
+      )}
     </div>
   );
 }
