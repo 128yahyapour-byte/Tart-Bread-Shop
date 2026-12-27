@@ -304,7 +304,7 @@ async function loadCapacitySection(supabase: DbClient, today: string): Promise<D
       .from("orders")
       .select("delivery_method, delivery_time_slot")
       .eq("delivery_date", today)
-      .neq("status", "cancelled")
+      .not("status", "in", "(cancelled,returned)")
   ]);
   if (capacityRes.error || ordersRes.error) {
     throw new Error("خواندن ظرفیت تحویل امروز انجام نشد؛ دوباره تلاش کنید.");
@@ -474,7 +474,7 @@ export async function loadAdminDashboard(
       supabase.from("orders").select("id", { count: "exact", head: true }).in("status", PENDING_STATUSES),
       supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new"),
       supabase.from("customers").select("id", { count: "exact", head: true }).gte("registered_at", todayStart),
-      supabase.from("orders").select("total, created_at").gte("created_at", monthStart).neq("status", "cancelled"),
+      supabase.from("orders").select("total, created_at").gte("created_at", monthStart).not("status", "in", "(cancelled,returned)"),
       supabase
         .from("orders")
         .select("id, order_number, customer_name, customer_phone, total, status, payment_status, created_at")
@@ -491,7 +491,7 @@ export async function loadAdminDashboard(
         ? supabase
             .from("orders")
             .select("id", { count: "exact", head: true })
-            .eq("payment_method", "card_to_card")
+            .in("payment_method", ["card_to_card", "bank_transfer"])
             .eq("receipt_status", "pending")
         : Promise.resolve({ data: [], error: null, count: 0 }),
       supabase
@@ -519,7 +519,7 @@ export async function loadAdminDashboard(
     payment_status: string;
     created_at: string;
   }[];
-  const activeToday = todayRows.filter((row) => row.status !== "cancelled");
+  const activeToday = todayRows.filter((row) => !["cancelled", "returned"].includes(row.status));
   const salesToday = activeToday.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
   const ordersToday = activeToday.length;
   const cancelledToday = todayRows.length - activeToday.length;
@@ -527,7 +527,7 @@ export async function loadAdminDashboard(
   const avgToday = ordersToday ? Math.round(salesToday / ordersToday) : 0;
 
   const yesterdayRows = (yesterdayRes.data ?? []) as { total: number; status: string; created_at: string }[];
-  const activeYesterday = yesterdayRows.filter((row) => row.status !== "cancelled");
+  const activeYesterday = yesterdayRows.filter((row) => !["cancelled", "returned"].includes(row.status));
   const salesYesterday = activeYesterday.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
   const ordersYesterday = activeYesterday.length;
   const avgYesterday = ordersYesterday ? Math.round(salesYesterday / ordersYesterday) : 0;

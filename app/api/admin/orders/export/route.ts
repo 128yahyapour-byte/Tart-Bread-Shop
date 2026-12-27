@@ -72,7 +72,7 @@ export async function GET(request: Request) {
   if (payment) query = query.eq("payment_status", payment);
   if (day === "today") query = query.eq("delivery_date", tehranToday());
   if (date) query = query.eq("delivery_date", date);
-  if (receipt === "pending") query = query.eq("payment_method", "card_to_card").eq("receipt_status", "pending");
+  if (receipt === "pending") query = query.in("payment_method", ["card_to_card", "bank_transfer"]).eq("receipt_status", "pending");
   const { data, error } = await query
     .order("created_at", { ascending: false })
     .range(0, EXPORT_LIMIT - 1);

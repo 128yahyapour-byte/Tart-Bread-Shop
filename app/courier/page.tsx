@@ -87,8 +87,8 @@ export default async function CourierPanelPage() {
         )
         .eq("delivery_person_id", courier.id)
         .eq("delivery_method", "courier")
-        .order("delivery_date", { ascending: true })
-        .limit(120),
+        .order("delivery_date", { ascending: false })
+        .limit(200),
       supabase
         .from("delivery_persons")
         .select("id, full_name, phone, vehicle, is_active, work_days, shift_start, shift_end, zone_ids, max_concurrent, last_seen_at")

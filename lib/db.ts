@@ -567,7 +567,11 @@ export async function dbRpc<T = any>(name: string, params: Record<string, unknow
   if (!sql) return { data: null as unknown as T, error: { message: "پایگاه‌داده متصل نیست؛ متغیر DATABASE_URL را تنظیم کنید." } };
   if (!IDENT.test(name)) return { data: null as unknown as T, error: { message: "نام تابع نامعتبر است" } };
   const keys = Object.keys(params);
-  const placeholders = keys.map((__, index) => `$${index + 1}`).join(", ");
+  /* پارامترها با نام پاس می‌شوند تا ترتیب کلیدها در فراخوانی مهم نباشد */
+  const named = keys.every((key) => IDENT.test(key));
+  const placeholders = keys
+    .map((key, index) => (named ? `${ident(key)} => $${index + 1}` : `$${index + 1}`))
+    .join(", ");
   /* مقادیر شیء و آرایه دست‌نخورده به postgres.js داده می‌شوند تا برای
      پارامترهای jsonb فقط یک‌بار JSON شوند؛ JSON.stringify پیش از این باعث
      دوباره‌کدشدن و دریافت رشتهٔ JSON به‌جای آرایه/شیء در تابع می‌شد. */

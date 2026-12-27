@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { isValidPhone, normalizePhone, verifyOtp } from "@/lib/auth/otp";
-import { zodFirstError } from "@/lib/validation";
+import { zodFirstError, otpSchema } from "@/lib/validation";
 import { requestMeta } from "@/lib/auth/request";
 import { createCourierSession, setCourierCookie } from "@/lib/courier-panel";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -14,10 +14,7 @@ const bodySchema = z.object({
     .string({ required_error: "شمارهٔ موبایل پیک را وارد کنید.", invalid_type_error: "شمارهٔ موبایل پیک را وارد کنید." })
     .transform((value) => normalizePhone(value))
     .refine(isValidPhone, "شمارهٔ موبایل باید ۱۱ رقم و با ۰۹ شروع شود."),
-  code: z
-    .string({ required_error: "کد تأیید را وارد کنید.", invalid_type_error: "کد تأیید را وارد کنید." })
-    .trim()
-    .regex(/^\d{6}$/, "کد تأیید ۶ رقم است.")
+  code: otpSchema
 });
 
 /** تأیید کد پیامکی و ساخت نشست پیک محدود به سفارش‌های همان پیک */

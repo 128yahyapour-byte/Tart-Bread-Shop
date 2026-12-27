@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { formatJalali } from "@/lib/jalali";
 import { posPaymentLabel, posReceiptText } from "@/lib/pos";
 import { isSmsReady, sendSms } from "@/lib/auth/sms";
+import { isValidPhone, normalizePhone } from "@/lib/auth/otp";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,17 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, source, customer_name, customer_phone, payment_method, subtotal, discount_amount, total, created_at")
+    .select("id, order_number, source, status, customer_name, customer_phone, payment_method, subtotal, discount_amount, total, created_at")
     .eq("id", params.id)
     .maybeSingle();
   if (!order || order.source !== "pos") {
     return NextResponse.json({ ok: false, message: "فروش حضوری موردنظر پیدا نشد." }, { status: 404 });
   }
-  const phone = String(order.customer_phone ?? "").replace(/\s+/g, "");
-  if (!/^09\d{9}$/.test(phone)) {
+  if (order.status === "cancelled" || order.status === "returned") {
+    return NextResponse.json({ ok: false, message: "برای فروش ابطال یا مرجوع‌شده رسید پیامکی فرستاده نمی‌شود." }, { status: 409 });
+  }
+  const phone = normalizePhone(String(order.customer_phone ?? ""));
+  if (!isValidPhone(phone)) {
     return NextResponse.json({ ok: false, message: "شمارهٔ موبایل معتبری برای این فروش ثبت نشده است؛ ابتدا شمارهٔ مشتری را وارد کنید." }, { status: 400 });
   }
   if (!(await isSmsReady())) {

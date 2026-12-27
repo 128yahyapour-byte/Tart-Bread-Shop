@@ -41,7 +41,7 @@ export async function GET(request: Request) {
       .eq("delivery_date", date)
       .eq("delivery_method", method)
       .eq("delivery_time_slot", slot)
-      .neq("status", "cancelled");
+      .not("status", "in", "(cancelled,returned)");
     return { slot, count: count ?? 0, error };
   }));
   if (occupancy.some((entry) => entry.error)) {

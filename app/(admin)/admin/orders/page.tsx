@@ -65,7 +65,7 @@ export default async function AdminOrdersPage({
     if (payment) query = query.eq("payment_status", payment);
     if (day === "today") query = query.eq("delivery_date", tehranToday());
     if (date) query = query.eq("delivery_date", date);
-    if (receipt === "pending") query = query.eq("payment_method", "card_to_card").eq("receipt_status", "pending");
+    if (receipt === "pending") query = query.in("payment_method", ["card_to_card", "bank_transfer"]).eq("receipt_status", "pending");
     const from = (page - 1) * PAGE_SIZE;
     const { data, error, count: exact } = await query
       .order("created_at", { ascending: false })

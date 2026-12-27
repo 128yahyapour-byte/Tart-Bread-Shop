@@ -45,6 +45,16 @@ function toman(value: number): string {
   return `${formatToman(value, false)} تومان`;
 }
 
+/** شناسهٔ یکتای تلاش ثبت فروش؛ در مرورگرهای قدیمی‌تر هم قالب UUID معتبر دارد */
+function createIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+    const random = (Math.random() * 16) | 0;
+    const value = char === "x" ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
 function receiptText(sale: ReceiptData): string {
   const lines = [
     "نان تارت کاشمر",
@@ -115,7 +125,7 @@ export default function PosTerminal({
   const [reopenNote, setReopenNote] = useState("");
 
   useEffect(() => {
-    setIdempotencyKey(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
+    setIdempotencyKey(createIdempotencyKey());
   }, []);
 
   useEffect(() => {
@@ -202,7 +212,7 @@ export default function PosTerminal({
     setAppliedCode(null);
     setManualDiscount("");
     setManualDiscountKind("fixed");
-    setIdempotencyKey(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
+    setIdempotencyKey(createIdempotencyKey());
   }
 
   async function applyCode() {

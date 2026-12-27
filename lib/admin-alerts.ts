@@ -54,7 +54,7 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .eq("payment_method", "card_to_card")
+      .in("payment_method", ["card_to_card", "bank_transfer"])
       .eq("receipt_status", "pending"),
     supabase
       .from("products")
@@ -83,7 +83,7 @@ export async function loadAdminAlerts(supabase: DbClient, today = tehranToday())
       .select("id", { count: "exact", head: true })
       .gte("created_at", dayStartISO(yesterday))
       .lte("created_at", dayEndISO(yesterday))
-      .neq("status", "cancelled"),
+      .not("status", "in", "(cancelled,returned)"),
     supabase
       .from("daily_cash_closes")
       .select("id, closed_at, reopened_at")

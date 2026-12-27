@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 const OTP_TTL_SECONDS = 120; // ۲ دقیقه
@@ -43,7 +44,7 @@ export async function createOtp(phone: string, purpose: OtpPurpose): Promise<Otp
     return { ok: false, message: "تعداد درخواست کد زیاد است؛ یک دقیقه دیگر تلاش کنید." };
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000)); // ۶ رقم
+  const code = String(randomInt(100000, 1000000)); // ۶ رقم با مولد تصادفی امن
   const { error } = await supabase.from("otp_codes").insert({
     phone,
     code,

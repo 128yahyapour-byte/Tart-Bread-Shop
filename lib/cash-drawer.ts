@@ -85,7 +85,7 @@ export function isCashDrawerClosed(close: CashDrawerClose | null): boolean {
 
 /** همهٔ محاسبه‌های صندوق روز فقط از روی سفارش‌های ذخیره‌شده انجام می‌شود. */
 export function summarizeCashDrawerOrders(orders: CashDrawerOrder[]): CashDrawerSummary {
-  const active = orders.filter((order) => order.status !== "cancelled");
+  const active = orders.filter((order) => !["cancelled", "returned"].includes(order.status));
   const sum = (predicate: (order: CashDrawerOrder) => boolean): number =>
     active.filter(predicate).reduce((total, order) => total + Number(order.total || 0), 0);
 

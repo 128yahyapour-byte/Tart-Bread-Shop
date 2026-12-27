@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { verifyOtp } from "@/lib/auth/otp";
-import { zodFirstError } from "@/lib/validation";
+import { zodFirstError, otpSchema } from "@/lib/validation";
 import { isValidBakeryPhone, loadBakeries, normalizeBakeryPhone } from "@/lib/bakeries";
 import { requestMeta } from "@/lib/auth/request";
 import { createBakerySession, setBakeryCookie } from "@/lib/bakery-panel";
@@ -15,10 +15,7 @@ const bodySchema = z.object({
     .string({ required_error: "شمارهٔ ثبت‌شدهٔ نانوایی را وارد کنید.", invalid_type_error: "شمارهٔ ثبت‌شدهٔ نانوایی را وارد کنید." })
     .transform((value) => normalizeBakeryPhone(value))
     .refine(isValidBakeryPhone, "شمارهٔ تلفن باید ۱۱ رقم و با ۰ شروع شود."),
-  code: z
-    .string({ required_error: "کد تأیید را وارد کنید.", invalid_type_error: "کد تأیید را وارد کنید." })
-    .trim()
-    .regex(/^\d{6}$/, "کد تأیید ۶ رقم است.")
+  code: otpSchema
 });
 
 /** تأیید کد پیامکی و ساخت نشست نانوایی محدود به همان نانوایی */

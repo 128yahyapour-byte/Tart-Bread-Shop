@@ -114,7 +114,15 @@ export default function CheckoutFlow({
   }
 
   useEffect(() => {
-    setIdempotencyKey(crypto.randomUUID());
+    /* در مرورگرهای قدیمی‌تر crypto.randomUUID موجود نیست؛ شناسهٔ یکتای سازگار ساخته می‌شود */
+    const key = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+          const random = (Math.random() * 16) | 0;
+          const value = char === "x" ? random : (random & 0x3) | 0x8;
+          return value.toString(16);
+        });
+    setIdempotencyKey(key);
   }, []);
 
   /* با رفتن به گام بعد، صفحه تا بالای فرم برمی‌گردد تا پیام خطا و گام تازه دیده شوند */

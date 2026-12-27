@@ -41,7 +41,7 @@ export async function GET(request: Request) {
       .eq("delivery_date", date)
       .eq("delivery_method", method)
       .eq("delivery_time_slot", slot)
-      .neq("status", "cancelled");
+      .not("status", "in", "(cancelled,returned)");
     return { method, slot, count: count ?? 0, error };
   })));
   if (occupancy.some((entry) => entry.error)) {
@@ -49,7 +49,8 @@ export async function GET(request: Request) {
   }
 
   const capacities = occupancy.map(({ method, slot, count }) => {
-    const capacity = capacityByKey.get(`${method}|${slot}`) ?? 0;
+    /* مثل مسیر عمومی تحویل: تا وقتی مدیریت ظرفیتی تعیین نکرده، پیش‌فرض ۵۰ سفارش است */
+    const capacity = capacityByKey.get(`${method}|${slot}`) ?? 50;
     return { method, slot, capacity, reserved: count, remaining: Math.max(0, capacity - count) };
   });
   return NextResponse.json({ ok: true, capacities }, { headers: { "Cache-Control": "private, no-store" } });

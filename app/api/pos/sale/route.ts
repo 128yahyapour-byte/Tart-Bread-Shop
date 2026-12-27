@@ -6,6 +6,7 @@ import { requestMeta } from "@/lib/auth/request";
 import { hasAdminPermission } from "@/lib/auth/permissions";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { validateDiscount } from "@/lib/discount";
+import { normalizePhone } from "@/lib/auth/otp";
 import { toJalali, formatJalali } from "@/lib/jalali";
 import { zodFirstError } from "@/lib/validation";
 
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
   if (input.manualDiscount && input.manualDiscount > 0 && !hasAdminPermission(guard.admin, "pos.discount")) {
     return NextResponse.json({ ok: false, message: "اعمال تخفیف دستی در صندوق نیاز به مجوز مدیر دارد." }, { status: 403 });
   }
+
+  const customerPhone = input.customerPhone ? normalizePhone(input.customerPhone) : "";
 
   const productIds = [...new Set(input.items.map((item) => item.productId))];
   if (productIds.length !== input.items.length) {
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
     payment_method: paymentMethod,
     payment_status: "paid",
     customer_name: input.customerName || "مشتری حضوری",
-    customer_phone: input.customerPhone || "",
+    customer_phone: customerPhone,
     note: input.note || "",
     discount_amount: discountAmount,
     discount_code: discountCode ?? "",

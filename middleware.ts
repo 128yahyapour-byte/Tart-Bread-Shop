@@ -15,9 +15,39 @@ function pass(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
+const ADMIN_PUBLIC_PAGES = new Set(["/admin/login", "/admin/forgot-password", "/admin/no-access"]);
+
+/**
+ * مشتری یا مدیر واردنشده پیش از رندر صفحه به ورود هدایت می‌شود؛ این کار از
+ * ریدایرکت داخل مرزهای Suspense (که در مرورگر خطای React #419 می‌دهد) جلوگیری می‌کند.
+ */
+function authRedirect(request: NextRequest): NextResponse | null {
+  const pathname = request.nextUrl.pathname;
+  const canonical = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const isAdminPage = canonical === "/admin" || canonical.startsWith("/admin/");
+  if (isAdminPage && !ADMIN_PUBLIC_PAGES.has(canonical) && !request.cookies.get("tart_admin_session")?.value) {
+    const url = request.nextUrl.clone();
+    const next = `${pathname}${request.nextUrl.search}`;
+    url.pathname = "/admin/login";
+    url.search = `?next=${encodeURIComponent(next)}`;
+    return NextResponse.redirect(url);
+  }
+  const isAccountPage = pathname === "/account" || pathname.startsWith("/account/");
+  if (isAccountPage && !request.cookies.get("tart_customer_session")?.value) {
+    const url = request.nextUrl.clone();
+    const next = `${pathname}${request.nextUrl.search}`;
+    url.pathname = "/login";
+    url.search = `?next=${encodeURIComponent(next)}`;
+    return NextResponse.redirect(url);
+  }
+  return null;
+}
+
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (!pathname.startsWith("/api/") || !MUTATING_METHODS.has(request.method)) {
+    const redirect = authRedirect(request);
+    if (redirect) return redirect;
     return pass(request);
   }
 
@@ -46,4 +76,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.json({ ok: false, message: "درخواست از مبدأ معتبر پذیرفته می‌شود." }, { status: 403 });
 }
 
-export const config = { matcher: ["/api/:path*", "/admin", "/admin/:path*"] };
+export const config = { matcher: ["/api/:path*", "/admin", "/admin/:path*", "/account", "/account/:path*"] };
