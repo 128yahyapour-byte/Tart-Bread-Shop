@@ -279,10 +279,21 @@ export class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
         parts.push(`${target} in (${list.map((item) => param(item)).join(", ")})`);
         continue;
       }
+      if (filter.op === "not-is") {
+        const value = filter.value;
+        if (value === null || value === undefined) parts.push(`${target} is not null`);
+        else parts.push(`${target} is not ${String(value)}`);
+        continue;
+      }
       if (filter.op === "not-in") {
         const list = String(filter.value ?? "").replace(/^\(|\)$/g, "").split(",").map((item) => item.trim()).filter(Boolean);
         if (!list.length) continue;
         parts.push(`${target} not in (${list.map((item) => param(item)).join(", ")})`);
+        continue;
+      }
+      if (filter.op.startsWith("not-")) {
+        const innerOp = filter.op.slice(4);
+        parts.push(`not (${target} ${innerOp} ${param(filter.value)})`);
         continue;
       }
       parts.push(`${target} ${filter.op} ${param(filter.value)}`);

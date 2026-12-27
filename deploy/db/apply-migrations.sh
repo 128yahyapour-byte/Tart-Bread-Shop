@@ -17,6 +17,22 @@ run_sql() {
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q "$@"
 }
 
+# گاهی پورت عمومی پایگاه‌داده در لحظهٔ اجرای workflow تازه بالا آمده یا موقتاً
+# در دسترس نیست؛ پیش از اعمال migration چند بار اتصال را با فاصله امتحان می‌کنیم.
+connected=0
+for attempt in 1 2 3 4 5 6; do
+  if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "select 1;" >/dev/null 2>&1; then
+    connected=1
+    break
+  fi
+  echo "تلاش $attempt برای اتصال به پایگاه‌داده ناموفق بود؛ ۵ ثانیه صبر می‌کنیم…"
+  sleep 5
+done
+if [ "$connected" != "1" ]; then
+  echo "اتصال به پایگاه‌داده برقرار نشد؛ رشتهٔ اتصال و وضعیت پورت عمومی پایگاه‌داده در لیارا را بررسی کنید."
+  exit 1
+fi
+
 run_sql -c "create table if not exists public.schema_migrations (
   name text primary key,
   applied_at timestamptz not null default now()

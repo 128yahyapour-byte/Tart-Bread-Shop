@@ -100,6 +100,7 @@ export default function PosTerminal({
   const [discountCode, setDiscountCode] = useState("");
   const [appliedCode, setAppliedCode] = useState<{ code: string; amount: number } | null>(null);
   const [manualDiscount, setManualDiscount] = useState("");
+  const [manualDiscountKind, setManualDiscountKind] = useState<"fixed" | "percent">("fixed");
   const [paymentMethod, setPaymentMethod] = useState<PaymentKey>("cash");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -140,10 +141,13 @@ export default function PosTerminal({
     [cart, productMap]
   );
   const subtotal = cartLines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const discountAmount = Math.min(
-    appliedCode ? appliedCode.amount : Number(manualDiscount) > 0 ? Number(manualDiscount) : 0,
-    subtotal
-  );
+  const manualDiscountValue = Number(manualDiscount) || 0;
+  const manualDiscountAmount = appliedCode || manualDiscountValue <= 0
+    ? 0
+    : manualDiscountKind === "percent"
+      ? Math.min(subtotal, Math.round((subtotal * Math.min(100, manualDiscountValue)) / 100))
+      : Math.min(subtotal, Math.floor(manualDiscountValue));
+  const discountAmount = Math.min(subtotal, appliedCode ? appliedCode.amount : manualDiscountAmount);
   const total = Math.max(subtotal - discountAmount, 0);
   const needsCustomPrice = cartLines.some((line) => line.product.price <= 0 && line.unitPrice < 1000);
 
@@ -197,6 +201,7 @@ export default function PosTerminal({
     setDiscountCode("");
     setAppliedCode(null);
     setManualDiscount("");
+    setManualDiscountKind("fixed");
     setIdempotencyKey(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
   }
 
@@ -243,6 +248,10 @@ export default function PosTerminal({
       setNotice({ type: "err", text: "برای نان بدون قیمت، قیمت روز را وارد کنید." });
       return;
     }
+    if (!appliedCode && manualDiscountKind === "percent" && manualDiscountValue > 100) {
+      setNotice({ type: "err", text: "درصد تخفیف دستی نباید بیشتر از ۱۰۰ باشد." });
+      return;
+    }
     setBusy("sale");
     setNotice(null);
     try {
@@ -260,7 +269,7 @@ export default function PosTerminal({
           customerPhone,
           note,
           discountCode: appliedCode?.code ?? "",
-          manualDiscount: !appliedCode && Number(manualDiscount) > 0 ? Number(manualDiscount) : 0,
+          manualDiscount: !appliedCode ? manualDiscountAmount : 0,
           idempotencyKey: idempotencyKey || undefined
         })
       });
@@ -673,20 +682,61 @@ export default function PosTerminal({
                       </p>
                     )}
                     {state.canDiscount && !appliedCode && (
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-bold text-tart-muted">تخفیف دستی (تومان)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          step={1000}
-                          dir="ltr"
-                          inputMode="numeric"
-                          value={manualDiscount}
-                          onChange={(event) => setManualDiscount(event.target.value)}
-                          className="w-full rounded-xl border border-tart-charcoal/12 bg-tart-cream px-3 py-2 text-left font-nums text-xs"
-                          placeholder="۰"
-                        />
-                      </label>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-tart-muted">تخفیف دستی</span>
+                          <div className="flex rounded-full border border-tart-charcoal/10 bg-tart-cream p-0.5">
+                            <button
+                              type="button"
+                              aria-pressed={manualDiscountKind === "fixed"}
+                              onClick={() => { setManualDiscountKind("fixed"); setManualDiscount(""); }}
+                              className={`min-h-8 rounded-full px-2.5 text-[10px] font-bold transition ${manualDiscountKind === "fixed" ? "bg-tart-charcoal text-white" : "text-tart-muted"}`}
+                            >
+                              مبلغ (تومان)
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={manualDiscountKind === "percent"}
+                              onClick={() => { setManualDiscountKind("percent"); setManualDiscount(""); }}
+                              className={`min-h-8 rounded-full px-2.5 text-[10px] font-bold transition ${manualDiscountKind === "percent" ? "bg-tart-charcoal text-white" : "text-tart-muted"}`}
+                            >
+                              درصد
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={0}
+                            max={manualDiscountKind === "percent" ? 100 : undefined}
+                            step={manualDiscountKind === "percent" ? 1 : 1000}
+                            dir="ltr"
+                            inputMode="numeric"
+                            value={manualDiscount}
+                            onChange={(event) => setManualDiscount(event.target.value)}
+                            className="min-w-0 flex-1 rounded-xl border border-tart-charcoal/12 bg-tart-cream px-3 py-2 text-left font-nums text-xs"
+                            placeholder={manualDiscountKind === "percent" ? "مثلاً ۱۰" : "۰"}
+                            aria-label={manualDiscountKind === "percent" ? "درصد تخفیف دستی" : "مبلغ تخفیف دستی به تومان"}
+                          />
+                          {manualDiscountKind === "percent" && (
+                            <div className="flex gap-1">
+                              {[5, 10, 15].map((percent) => (
+                                <button
+                                  key={percent}
+                                  type="button"
+                                  onClick={() => setManualDiscount(String(percent))}
+                                  className="min-h-9 rounded-full border border-tart-charcoal/12 bg-white px-2.5 text-[10px] font-bold text-tart-charcoal transition hover:border-tart-red/40 hover:text-tart-red-dark"
+                                >
+                                  {faNumber(percent)}٪
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        {manualDiscountAmount > 0 && (
+                          <p className="text-[10px] text-tart-green">تخفیف دستی: {toman(manualDiscountAmount)}</p>
+                        )}
+                      </div>
                     )}
                   </div>
 
