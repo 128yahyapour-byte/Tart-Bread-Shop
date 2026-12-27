@@ -137,7 +137,7 @@ export default function PermissionPresetsManager({
             <div className="mt-4">
               <AdminEmptyState
                 title="هنوز پیش‌تنظیمی ساخته نشده است."
-                description="با ساخت یک پیش‌تنظیم نام‌دار، مجموعه‌ای از مجوزها (مثل «آشپزخانه» یا «رسید») بسازید و روی حساب‌ها اعمال کنید."
+                description="با ساخت یک پیش‌تنظیم نام‌دار، مجموعه‌ای از مجوزها (مثل «شاطر» یا «رسید») بسازید و روی حساب‌ها اعمال کنید."
                 action={{ label: "پیش‌تنظیم تازه", onClick: startCreate }}
               />
             </div>

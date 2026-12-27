@@ -94,7 +94,7 @@ export default async function AdminUsersPage({
           <p className="text-xs font-bold text-tart-red-dark">پنل مدیریت</p>
           <h1 className="mt-1 text-2xl font-extrabold">حساب‌ها و دسترسی‌ها</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-tart-muted">
-            حساب‌های پنل تیم، مجوز دقیق هر نفر و پیش‌تنظیم‌های دسترسی نام‌دار (مثل «آشپزخانه» یا «رسید») را یک‌جا مدیریت کنید.
+            حساب‌های پنل تیم، مجوز دقیق هر نفر و پیش‌تنظیم‌های دسترسی نام‌دار (مثل «شاطر» یا «رسید») را یک‌جا مدیریت کنید.
           </p>
         </div>
         <Link href="/admin/audit" className="rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red-dark">

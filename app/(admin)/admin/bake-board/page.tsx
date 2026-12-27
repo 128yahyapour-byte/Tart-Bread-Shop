@@ -14,7 +14,7 @@ export default async function BakeBoardPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-bold text-tart-red-dark">آشپزخانه</p>
+        <p className="text-xs font-bold text-tart-red-dark">شاطر</p>
         <h1 className="mt-1 text-2xl font-extrabold">تختهٔ پخت امروز</h1>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-tart-muted">
           {board

@@ -87,7 +87,7 @@ export async function getBakeBoardData(
     .eq("delivery_date", today)
     .in("status", [...BAKE_BOARD_STATUSES])
     .order("created_at");
-  if (error) return { data: null, error: "خواندن سفارش‌های آشپزخانه انجام نشد؛ دوباره تلاش کنید." };
+  if (error) return { data: null, error: "خواندن سفارش‌های شاطر انجام نشد؛ دوباره تلاش کنید." };
 
   const rows = (orders ?? []) as {
     id: string;

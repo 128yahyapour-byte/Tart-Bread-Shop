@@ -239,7 +239,7 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className={`text-tart-muted ${focus ? "text-sm font-bold" : "text-[11px]"}`}>
           به‌روزرسانی خودکار هر دقیقه · {faNumber(board.total)} سفارش در جریان
-          {focus ? " · حالت تمرکز آشپزخانه (Esc برای خروج)" : ""}
+          {focus ? " · حالت تمرکز شاطر (Esc برای خروج)" : ""}
         </p>
         <button
           type="button"
@@ -251,7 +251,7 @@ export default function BakeBoard({ initialBoard }: { initialBoard: BakeBoardDat
               : "border-tart-charcoal/12 bg-white text-tart-charcoal hover:border-tart-red/40 hover:text-tart-red"
           }`}
         >
-          {focus ? "خروج از حالت تمرکز (Esc)" : "حالت تمرکز آشپزخانه"}
+          {focus ? "خروج از حالت تمرکز (Esc)" : "حالت تمرکز شاطر"}
         </button>
       </div>
 

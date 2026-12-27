@@ -482,9 +482,9 @@ export default function CourierPanel({
         ) : null}
 
         {tab === "today" && pool.length > 0 && (
-          <section aria-label="سفارش‌های آمادهٔ بدون پیک" className="rounded-2xl border border-tart-charcoal/8 bg-white p-4">
+          <section aria-label="سفارش‌های در انتظار پیک" className="rounded-2xl border border-tart-charcoal/8 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold">سفارش‌های آمادهٔ بدون پیک</h2>
+              <h2 className="text-sm font-extrabold">سفارش‌های در انتظار پیک</h2>
               <span className="rounded-full bg-tart-gold/20 px-2.5 py-1 text-[10px] font-bold text-tart-brown">
                 {pool.length.toLocaleString("fa-IR")} سفارش
               </span>

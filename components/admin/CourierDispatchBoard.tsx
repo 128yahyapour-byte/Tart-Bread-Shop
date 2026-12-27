@@ -71,7 +71,7 @@ export default function CourierDispatchBoard({ initialBoard }: { initialBoard: C
         <div>
           <h2 id="courier-board-title" className="text-lg font-extrabold">میز فرمان زندهٔ پیک‌ها</h2>
           <p className="mt-1 text-xs leading-6 text-tart-muted">
-            بار کاری امروز هر پیک، سفارش‌های عقب‌افتاده و آماده‌های بدون پیک؛ صفحه هر دقیقه خودش تازه می‌شود.
+            بار کاری امروز هر پیک، سفارش‌های عقب‌افتاده و سفارش‌های در انتظار پیک؛ صفحه هر دقیقه خودش تازه می‌شود.
           </p>
         </div>
         <span className="rounded-full border border-tart-charcoal/10 bg-white px-3 py-1.5 text-[11px] font-bold text-tart-muted">
@@ -86,7 +86,7 @@ export default function CourierDispatchBoard({ initialBoard }: { initialBoard: C
           {[
             { label: "پیک‌های فعال", value: board.summary.activeCouriers, tone: "text-tart-charcoal" },
             { label: "سفارش باز امروز", value: board.summary.openOrders, tone: "text-tart-red-dark" },
-            { label: "آمادهٔ بدون پیک", value: board.summary.unassignedCount, tone: "text-tart-brown" },
+            { label: "در انتظار پیک", value: board.summary.unassignedCount, tone: "text-tart-brown" },
             { label: "عقب‌افتاده", value: board.summary.overdueCount, tone: "text-tart-red" }
           ].map((card) => (
             <div key={card.label} className="rounded-2xl border border-tart-charcoal/8 bg-white p-4 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
@@ -182,12 +182,12 @@ export default function CourierDispatchBoard({ initialBoard }: { initialBoard: C
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold">سفارش‌های آمادهٔ بدون پیک</h3>
+            <h3 className="text-sm font-extrabold">سفارش‌های در انتظار پیک</h3>
             <span className="rounded-full bg-tart-gold/15 px-2.5 py-1 text-[10px] font-bold text-tart-brown">{faNumber(board.unassigned.length)} سفارش</span>
           </div>
           {board.unassigned.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-tart-charcoal/15 bg-white/70 px-4 py-8 text-center text-sm leading-6 text-tart-muted">
-              سفارش آمادهٔ بدون پیکی برای امروز و روزهای عقب‌افتاده نیست.
+              سفارشی در انتظار پیک برای امروز و روزهای عقب‌افتاده نیست.
             </p>
           ) : (
             <div className="space-y-2">
