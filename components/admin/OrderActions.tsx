@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { showAdminToast, showUndoToast } from "@/components/admin/AdminToast";
+import { confirmAction } from "@/components/admin/AdminConfirm";
 
 const statusLabels: Record<string, string> = {
   new: "جدید", confirmed: "تأییدشده", baking: "در حال پخت", ready: "آمادهٔ تحویل",
@@ -18,7 +19,14 @@ export default function OrderActions({
   receiptStatus,
   receiptReviewNote,
   receiptUrl,
-  adminNotes
+  adminNotes,
+  orderNumber,
+  total,
+  hasCustomerAccount,
+  deliveryMethod,
+  couriers,
+  assignedCourierId,
+  assignedCourierName
 }: {
   orderId: string;
   status: string;
@@ -29,6 +37,13 @@ export default function OrderActions({
   receiptReviewNote: string | null;
   receiptUrl: string | null;
   adminNotes: string | null;
+  orderNumber: string;
+  total: number;
+  hasCustomerAccount: boolean;
+  deliveryMethod: string;
+  couriers: { id: string; fullName: string }[];
+  assignedCourierId: string | null;
+  assignedCourierName: string | null;
 }) {
   const router = useRouter();
   const [newStatus, setNewStatus] = useState(status);
@@ -37,6 +52,9 @@ export default function OrderActions({
   const [notes, setNotes] = useState(adminNotes ?? "");
   const [smsMessage, setSmsMessage] = useState("");
   const [receiptNote, setReceiptNote] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [refundPaid, setRefundPaid] = useState(true);
+  const [courierId, setCourierId] = useState(assignedCourierId ?? "");
   const [statusState, setStatusState] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,6 +74,64 @@ export default function OrderActions({
     setStatusState({ type: result.ok ? "ok" : "err", text: result.message });
     if (result.ok) router.refresh();
     return result;
+  }
+
+  /* لغو سفارش با دلیل و در صورت پرداخت، بازگشت مبلغ به کیف پول مشتری */
+  async function cancelOrder() {
+    if (!cancelReason.trim()) {
+      setStatusState({ type: "err", text: "برای لغو سفارش، دلیل لغو را بنویسید." });
+      return;
+    }
+    const refundLine = paymentStatus === "paid" && refundPaid
+      ? hasCustomerAccount
+        ? `\nمبلغ ${total.toLocaleString("fa-IR")} تومان به کیف پول مشتری برمی‌گردد.`
+        : `\nپرداخت به‌عنوان برگشت‌خورده علامت می‌خورد؛ بازگشت مبلغ را دستی انجام دهید.`
+      : "";
+    const confirmed = await confirmAction({
+      title: "لغو سفارش",
+      description: `سفارش «${orderNumber}» لغو شود؟ این کار در تاریخچه و گزارش رویداد ثبت می‌شود و به مشتری پیامک می‌رود.${refundLine}`,
+      confirmLabel: "بله، سفارش لغو شود"
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    setStatusState(null);
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: cancelReason, refund: paymentStatus === "paid" && refundPaid })
+      });
+      const result = await response.json();
+      setStatusState({ type: result.ok ? "ok" : "err", text: result.message });
+      if (result.ok) {
+        setCancelReason("");
+        router.refresh();
+      }
+    } catch {
+      setStatusState({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* سپردن سفارش به پیک موتوری یا برداشتن آن */
+  async function assignCourier() {
+    setBusy(true);
+    setStatusState(null);
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}/courier`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courierId: courierId || null })
+      });
+      const result = await response.json();
+      setStatusState({ type: result.ok ? "ok" : "err", text: result.message });
+      if (result.ok) router.refresh();
+    } catch {
+      setStatusState({ type: "err", text: "ارتباط برقرار نشد؛ دوباره تلاش کنید." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   /* رد رسید کارت‌به‌کارت با اعلان «برگردان»؛ برگرداندن از همان مسیر سرور است */
@@ -108,19 +184,56 @@ export default function OrderActions({
         </p>
       )}
 
+      {deliveryMethod === "courier" && !["cancelled", "returned", "delivered"].includes(status) && (
+        <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-2 text-base font-extrabold">پیک موتوری</h2>
+          <p className="mb-3 text-xs leading-6 text-tart-muted">
+            پس از سپردن سفارش، پیک آن را در پنل مستقل خود می‌بیند و «شروع ارسال» و «تحویل شد» را ثبت می‌کند.
+            {assignedCourierName ? ` اکنون با پیک «${assignedCourierName}» است.` : " هنوز پیکی انتخاب نشده است."}
+          </p>
+          {couriers.length === 0 ? (
+            <p className="rounded-xl bg-tart-cream p-3 text-xs text-tart-muted">
+              هنوز پیک فعالی ثبت نشده است؛ از بخش «پیک‌های موتوری» در منو پیک تازه بسازید.
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="block flex-1">
+                <span className={labelClass}>پیک</span>
+                <select value={courierId} onChange={(event) => setCourierId(event.target.value)} className={inputClass}>
+                  <option value="">بدون پیک</option>
+                  {couriers.map((courier) => (
+                    <option key={courier.id} value={courier.id}>{courier.fullName}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => void assignCourier()}
+                disabled={busy || (courierId || null) === (assignedCourierId ?? null)}
+                className="rounded-full bg-tart-charcoal px-6 py-2.5 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                ثبت ارجاع پیک
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
         <h2 className="mb-3 text-base font-extrabold">تغییر وضعیت</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>وضعیت جدید</span>
             <select value={newStatus} onChange={(event) => setNewStatus(event.target.value)} className={inputClass}>
-              {Object.entries(statusLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
+              {Object.entries(statusLabels)
+                .filter(([value]) => value !== "cancelled")
+                .map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
             </select>
           </label>
           <label className="block">
-            <span className={labelClass}>یادداشت ({newStatus === "cancelled" ? "دلیل لغو الزامی است" : "اختیاری"})</span>
+            <span className={labelClass}>یادداشت (اختیاری)</span>
             <input value={note} onChange={(event) => setNote(event.target.value)} className={inputClass} />
           </label>
         </div>
@@ -133,6 +246,49 @@ export default function OrderActions({
           اعمال وضعیت
         </button>
       </div>
+
+      {!["cancelled", "returned"].includes(status) && (
+        <div className="rounded-2xl border border-tart-red/20 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">
+          <h2 className="mb-2 text-base font-extrabold text-tart-red-dark">لغو سفارش</h2>
+          <p className="mb-3 text-xs leading-6 text-tart-muted">
+            سفارش لغو می‌شود، از شمارش ظرفیت بازهٔ تحویل کنار می‌رود و به مشتری پیامک اطلاع‌رسانی ارسال می‌شود.
+            {status === "delivered" ? " این سفارش تحویل شده است؛ در صورت نیاز به برگشت وجه، گزینهٔ بازگشت مبلغ را نگه دارید." : ""}
+          </p>
+          <label className="block">
+            <span className={labelClass}>دلیل لغو (الزامی)</span>
+            <textarea
+              rows={2}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              className={inputClass}
+              placeholder="مثلاً: درخواست مشتری، پایان موجودی، مشکل نشانی…"
+            />
+          </label>
+          {paymentStatus === "paid" && (
+            <label className="mt-3 flex items-start gap-2 rounded-xl bg-tart-cream px-3 py-2.5 text-xs leading-6 text-tart-charcoal">
+              <input
+                type="checkbox"
+                checked={refundPaid}
+                onChange={(event) => setRefundPaid(event.target.checked)}
+                className="mt-1 h-4 w-4 accent-tart-red"
+              />
+              <span>
+                {hasCustomerAccount
+                  ? `مبلغ ${total.toLocaleString("fa-IR")} تومان به کیف پول مشتری برگردد`
+                  : `پرداخت به‌عنوان برگشت‌خورده علامت بخورد (سفارش حساب مشتری ندارد؛ بازگشت مبلغ دستی انجام می‌شود)`}
+              </span>
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={() => void cancelOrder()}
+            disabled={busy || !cancelReason.trim()}
+            className="mt-3 rounded-full bg-tart-red px-6 py-2.5 text-xs font-bold text-white transition hover:bg-tart-red-dark disabled:opacity-50"
+          >
+            لغو سفارش
+          </button>
+        </div>
+      )}
 
       {["card_to_card", "bank_transfer"].includes(paymentMethod) && (
         <div className="rounded-2xl border border-tart-charcoal/6 bg-white p-5 shadow-[0_4px_24px_rgba(26,26,26,.05)]">

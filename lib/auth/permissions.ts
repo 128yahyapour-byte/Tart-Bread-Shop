@@ -361,6 +361,7 @@ export function navPermissionForHref(href: string): string | null {
     case "/admin/delivery-blackouts": return "delivery_blackouts.view";
     case "/admin/orders": return "orders.view";
     case "/admin/orders/calendar": return "orders.view";
+    case "/admin/couriers": return "orders.view";
     case "/admin/sms/inbox": return "orders.view";
     case "/admin/sms": return "orders.view";
     case "/admin/cash-drawer": return "cash_drawer.view";
@@ -396,6 +397,8 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "orders") {
     if (verb === "GET" && segments.length === 1) return "orders.view";
     if (segments.includes("status")) return "orders.status";
+    if (segments.includes("cancel")) return "orders.status";
+    if (segments.includes("courier")) return "orders.status";
     if (segments.includes("notes")) return "orders.notes";
     if (segments.includes("sms")) return "orders.sms";
     if (segments.includes("reminders")) return "orders.sms";
@@ -430,6 +433,7 @@ function apiPermission(pathname: string, method: string): string | null {
   if (first === "delivery-capacity") return verb === "GET" ? "delivery_capacity.view" : "delivery_capacity.edit";
   if (first === "delivery-blackouts") return `delivery_blackouts.${action}`;
   if (first === "bakeries") return verb === "GET" ? "bakeries.view" : "bakeries.edit";
+  if (first === "couriers") return verb === "GET" ? "orders.view" : "orders.status";
   if (first === "b2b" || first === "b2b-settings") return "wholesale.manage";
   if (first === "delivery-zones") return verb === "GET" ? "delivery_zones.view" : "delivery_zones.edit";
   if (first === "discounts") return verb === "GET" ? "discounts.view" : "discounts.edit";
@@ -473,6 +477,7 @@ function pagePermission(pathname: string): string | null {
     if (segments[1] === "phone") return "orders.create_phone";
     return "orders.view";
   }
+  if (first === "couriers") return "orders.view";
   if (first === "cash-drawer") return "cash_drawer.view";
   if (first === "sms") return "orders.view";
   if (first === "bake-board") return "bake_board.view";

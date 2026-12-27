@@ -33,14 +33,22 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const { data: order } = await supabase.from("orders").select("*").eq("id", params.id).maybeSingle();
   if (!order) notFound();
 
-  const [items, history] = await Promise.all([
+  const [items, history, couriersResult] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", params.id).order("id"),
     supabase
       .from("order_status_history")
       .select("id, from_status, to_status, note, created_at, admin_users(full_name)")
       .eq("order_id", params.id)
-      .order("created_at")
+      .order("created_at"),
+    supabase.from("delivery_persons").select("id, full_name, is_active").order("full_name")
   ]);
+  const allCouriers = ((couriersResult.data ?? []) as any[]).map((row) => ({
+    id: String(row.id),
+    fullName: String(row.full_name ?? ""),
+    isActive: row.is_active !== false
+  }));
+  const activeCouriers = allCouriers.filter((courier) => courier.isActive).map((courier) => ({ id: courier.id, fullName: courier.fullName }));
+  const assignedCourier = allCouriers.find((courier) => courier.id === String(order.delivery_person_id ?? "")) ?? null;
   // رسید از دیسک سرور و از مسیر احراز هویت‌شده سرو می‌شود (نه باکت عمومی).
   const receiptUrl = order.receipt_path ? `/api/receipts/${order.receipt_path}` : null;
 
@@ -200,6 +208,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             receiptReviewNote={order.receipt_review_note}
             receiptUrl={receiptUrl}
             adminNotes={order.admin_notes}
+            orderNumber={order.order_number}
+            total={Number(order.total) || 0}
+            hasCustomerAccount={Boolean(order.customer_id)}
+            deliveryMethod={order.delivery_method}
+            couriers={activeCouriers}
+            assignedCourierId={order.delivery_person_id ? String(order.delivery_person_id) : null}
+            assignedCourierName={assignedCourier?.fullName ?? null}
           />
         </div>
       </div>

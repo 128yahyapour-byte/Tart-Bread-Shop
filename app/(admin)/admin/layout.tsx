@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getAdminSession } from "@/lib/auth/session";
 import { hasAdminPermission, navPermissionForHref } from "@/lib/auth/permissions";
 import { roleCan } from "@/lib/auth/admin";
@@ -28,6 +29,7 @@ const fullNav: { group: string; items: { href: string; label: string; icon: stri
     items: [
       { href: "/admin/orders", label: "سفارش‌ها", icon: "▤" },
       { href: "/admin/orders/calendar", label: "تقویم سفارش‌ها", icon: "▦" },
+      { href: "/admin/couriers", label: "پیک‌های موتوری", icon: "⛟" },
       { href: "/admin/subscriptions", label: "اشتراک نان", icon: "↻" },
       { href: "/admin/subscription-calendar", label: "تقویم اشتراک‌ها", icon: "◧" },
       { href: "/admin/customers", label: "مشتریان", icon: "◉" },
@@ -126,7 +128,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <AdminNav groups={visibleGroups} />
         <div className="mt-auto border-t border-admin-sidebar-border pt-3 text-[11px] text-admin-sidebar-muted">
-          <a href="/" className="text-admin-sidebar-accent">نمایش سایت ↗</a>
+          <Link href="/" className="text-admin-sidebar-accent">نمایش سایت ↗</Link>
         </div>
       </aside>
       <AdminLiveProvider>
@@ -150,9 +152,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="hidden sm:block">
               <AdminKeyboardShortcuts hrefs={flatItems.map((item) => item.href)} />
             </span>
-            <a href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
+            <Link href="/" className="hidden rounded-full border border-tart-charcoal/10 bg-white px-4 py-2 text-xs font-bold transition hover:border-tart-red/40 hover:text-tart-red sm:inline">
               سایت ↗
-            </a>
+            </Link>
             <LogoutButton sessionType="admin" compactOnMobile />
           </div>
         </header>
